@@ -61,6 +61,7 @@ Plan format — attendee sets, several meetings per person, and rules:
     "meetings": [
       { "id": "ana-solo", "attendees": ["ana"] },
       { "id": "joint", "attendees": ["ana", "bo"], "allowedSlotOfDay": [1] },
+      { "id": "meal", "attendees": ["ana"], "durationSlots": 3 },
       { "id": "prep", "attendees": ["bo"], "countsTowardNeeds": false }
     ],
     "rules": [
@@ -79,13 +80,22 @@ Plan format — attendee sets, several meetings per person, and rules:
   whoever attends". "countsTowardNeeds": false makes it occupy a slot and block
   its attendees' time without counting towards anybody's "needs".
 
+  "durationSlots" is how long a meeting lasts, in slots, default 1. The block
+  starts where the meeting is placed and runs on from there, so a three-hour
+  lunch is one meeting rather than six chained together. Its whole block must
+  fit inside one day and must sit inside whatever the selectors allow — the
+  slot lists say what a meeting may *occupy*, not merely where it may begin, so
+  a block cannot start in a free slot and run through a busy one. Say the
+  duration rather than chaining: the search can shift a block in one move and
+  cannot shift a chain at all.
+
   "prefer" is the soft twin of availability, taking the same selectors: each of
   that person's meetings placed outside the selection costs "weight", so a
   preference bends the plan instead of breaking it. "together" makes a set of
   meetings all-or-nothing, which is the only way to say a meeting exists because
   another was chosen. "consecutive" puts "second" exactly "gap" slots after
-  "first" (default 1) on the same day, and says nothing about whether either
-  happens — pair it with "together" for "both, adjacent, in this order".
+  "first" ends (default 1) on the same day, and says nothing about whether
+  either happens — pair it with "together" for "both, adjacent, in this order".
 
 Availability — works with either format, so nobody writes out a complement:
   "availability": [
@@ -103,12 +113,14 @@ Availability — works with either format, so nobody writes out a complement:
 
 A meeting with no slot limit at all may use any slot.
 
-What costs the proof: "spacing", "not-same-day", "together", "consecutive", and
-any meeting with "countsTowardNeeds": false. Each of them either relates two
-meetings or makes one optional, which is what the exact solver scores
-independently, so a failure then reports that no plan was found rather than
-claiming none exists. The preference rules — "avoid", "prefer", "compact-days",
-"earliness" — do not affect feasibility and keep the exact route.
+What costs the proof: "spacing", "not-same-day", "together", "consecutive", any
+meeting with "countsTowardNeeds": false, and any "durationSlots" above 1. The
+rules either relate two meetings or make one optional, which is what the exact
+solver scores independently; a duration leaves its problem altogether, since
+matching pairs one meeting with one slot and a block is interval scheduling. A
+failure then reports that no plan was found rather than claiming none exists.
+The preference rules — "avoid", "prefer", "compact-days", "earliness" — do not
+affect feasibility and keep the exact route.
 
 Supply "slots" explicitly instead of "days"/"slotsPerDay" for an irregular grid.
 
@@ -161,10 +173,16 @@ const formatOutcome = (result: RequestResult): string => {
     ...plan.scheduled.map((entry) => entry.meeting.attendees.join(', ').length),
   );
 
-  const rows = plan.scheduled.map(
-    (entry) =>
-      `  ${entry.meeting.attendees.join(', ').padEnd(width)}  ${entry.slot.id}`,
-  );
+  // A meeting of one slot prints as that slot; a longer one prints the interval
+  // it occupies, since its start alone no longer says when the day is free.
+  const rows = plan.scheduled.map((entry) => {
+    const when =
+      entry.end.id === entry.slot.id ?
+        entry.slot.id
+      : `${entry.slot.id} -> ${entry.end.id}`;
+
+    return `  ${entry.meeting.attendees.join(', ').padEnd(width)}  ${when}`;
+  });
 
   const summary = [
     `Scheduled ${count(plan.scheduled.length, 'meeting', 'meetings')} across ${count(plan.days.length, 'day', 'days')} via ${outcome.method}.`,

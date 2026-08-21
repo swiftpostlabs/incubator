@@ -560,6 +560,13 @@ const parsePlan = (raw: RawSpec, slots: readonly Slot[]): MeetingPlanSpec => {
         throw new InputError(`${where} "countsTowardNeeds" must be a boolean`);
       }
 
+      if (
+        meeting.durationSlots !== undefined &&
+        typeof meeting.durationSlots !== 'number'
+      ) {
+        throw new InputError(`${where} "durationSlots" must be a number`);
+      }
+
       const { allowedDays, allowedSlotOfDay, ...plain } = meeting;
       const selector = parseSelector(
         {
