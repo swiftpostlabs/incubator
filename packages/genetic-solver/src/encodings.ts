@@ -21,6 +21,26 @@ export interface AssignmentEncodingOptions {
   readonly allowedValues?: readonly (readonly number[] | undefined)[];
   /** Expected number of mutated positions per mutation. Default 1. */
   readonly mutationStrength?: number;
+  /**
+   * Positions currently implicated in something broken, for local search to aim
+   * at. Omit it and local search keeps its generic behaviour.
+   *
+   * The encoding cannot work this out — it knows the shape of a candidate and
+   * nothing about what makes one wrong — so the caller supplies it. Which
+   * positions count is deliberately loose: return the ones a repair would have
+   * to touch. Two items sharing a slot, two boxes over a bin's capacity, a shift
+   * nobody can staff.
+   *
+   * The payoff is the difference between a lottery and a repair. A random move
+   * on a candidate with three faults among two hundred positions is wasted
+   * ninety-eight times in a hundred, and hill climbing keeps only strict
+   * improvements, so those steps buy nothing at all.
+   *
+   * Order does not matter and duplicates are harmless: one position is drawn at
+   * random, so repeating an item only weights it. Returning nothing means
+   * nothing is broken, and the move falls back to an ordinary mutation.
+   */
+  readonly conflicts?: (candidate: Assignment) => readonly number[];
 }
 
 const valuesFor = (
@@ -68,27 +88,56 @@ export const createAssignmentEncoding = (
   });
 
   const mutationStrength = options.mutationStrength ?? 1;
+  const { conflicts } = options;
+
+  const mutate = (candidate: Assignment, rng: Rng): Assignment => {
+    const mutated = [...candidate];
+    // At least one position always changes, so mutate() is never a no-op.
+    const positions = Math.max(1, Math.round(mutationStrength));
+
+    for (let step = 0; step < positions; step += 1) {
+      const index = rng.int(domainSizes.length);
+      mutated[index] = drawValue(index, options, rng);
+    }
+
+    return mutated;
+  };
+
+  /**
+   * Redraw one position that the caller says is in trouble.
+   *
+   * One position, not several: local search keeps a step only when it strictly
+   * improves, and moving two things at once means a repair can be masked by the
+   * damage done elsewhere. Repeated single moves reach the same place, one
+   * accepted improvement at a time.
+   */
+  const repair = (candidate: Assignment, rng: Rng): Assignment => {
+    const broken = conflicts?.(candidate) ?? [];
+
+    if (broken.length === 0) {
+      return mutate(candidate, rng);
+    }
+
+    const index = rng.pick(broken);
+    const repaired = [...candidate];
+    repaired[index] = drawValue(index, options, rng);
+
+    return repaired;
+  };
 
   return {
     create: (rng) =>
       domainSizes.map((_size, index) => drawValue(index, options, rng)),
 
-    mutate: (candidate, rng) => {
-      const mutated = [...candidate];
-      // At least one position always changes, so mutate() is never a no-op.
-      const positions = Math.max(1, Math.round(mutationStrength));
-
-      for (let step = 0; step < positions; step += 1) {
-        const index = rng.int(domainSizes.length);
-        mutated[index] = drawValue(index, options, rng);
-      }
-
-      return mutated;
-    },
+    mutate,
 
     crossover: (first, second, rng) =>
       domainSizes.map((_size, index) =>
         rng.next() < 0.5 ? first[index] : second[index],
       ),
+
+    // Left undefined without a conflict oracle, so the solver falls back to
+    // `mutate` rather than paying for a call that can only answer "no idea".
+    ...(conflicts && { neighbour: repair }),
   };
 };

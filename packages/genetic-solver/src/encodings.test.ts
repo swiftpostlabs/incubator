@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { createAssignmentEncoding } from './encodings.ts';
+import type { Assignment } from './encodings.ts';
 import { createRng } from './random.ts';
 
 describe('createAssignmentEncoding validation', () => {
@@ -255,5 +256,132 @@ describe('createAssignmentEncoding.crossover', () => {
       assert.ok([3, 7].includes(child[0]));
       assert.ok([1, 2].includes(child[1]));
     }
+  });
+});
+
+/**
+ * The conflict oracle, which is what turns local search from a lottery into a
+ * repair. The encoding stays domain-agnostic: it is told *which* positions are
+ * in trouble and never works it out.
+ */
+describe('conflict-directed neighbour', () => {
+  test('is absent without an oracle, so local search keeps its default', () => {
+    const encoding = createAssignmentEncoding({ domainSizes: [4, 4, 4] });
+
+    assert.ok(!('neighbour' in encoding));
+  });
+
+  test('moves only a position the oracle named', () => {
+    const encoding = createAssignmentEncoding({
+      domainSizes: [10, 10, 10, 10, 10],
+      conflicts: () => [2],
+    });
+    const rng = createRng(3);
+    const candidate = [0, 1, 2, 3, 4];
+
+    for (let draw = 0; draw < 100; draw += 1) {
+      const moved = encoding.neighbour?.(candidate, rng) ?? [];
+
+      assert.deepEqual(
+        moved.filter((_value, index) => index !== 2),
+        [0, 1, 3, 4],
+      );
+    }
+  });
+
+  test('spreads its attention over every position named', () => {
+    const encoding = createAssignmentEncoding({
+      domainSizes: [10, 10, 10, 10],
+      conflicts: () => [0, 3],
+    });
+    const rng = createRng(4);
+    const candidate = [5, 5, 5, 5];
+    const touched = new Set<number>();
+
+    for (let draw = 0; draw < 200; draw += 1) {
+      const moved = encoding.neighbour?.(candidate, rng) ?? [];
+
+      moved.forEach((value, index) => {
+        if (value !== candidate[index]) {
+          touched.add(index);
+        }
+      });
+    }
+
+    assert.deepEqual(
+      [...touched].sort((left, right) => left - right),
+      [0, 3],
+    );
+  });
+
+  test('falls back to an ordinary mutation when nothing is broken', () => {
+    // A feasible candidate has nothing to repair, but local search still has a
+    // budget to spend on soft improvements, so the move must not become a no-op.
+    const encoding = createAssignmentEncoding({
+      domainSizes: [10, 10, 10],
+      conflicts: () => [],
+    });
+    const rng = createRng(5);
+    const candidate = [0, 0, 0];
+    let sawChange = false;
+
+    for (let draw = 0; draw < 100; draw += 1) {
+      if (
+        (encoding.neighbour?.(candidate, rng) ?? candidate).some(
+          (value) => value !== 0,
+        )
+      ) {
+        sawChange = true;
+        break;
+      }
+    }
+
+    assert.ok(sawChange, 'a fallback move should still change something');
+  });
+
+  test('respects allowedValues, so a repair cannot leave the domain', () => {
+    const encoding = createAssignmentEncoding({
+      domainSizes: [10, 10],
+      allowedValues: [[3, 7], undefined],
+      conflicts: () => [0],
+    });
+    const rng = createRng(6);
+
+    for (let draw = 0; draw < 200; draw += 1) {
+      assert.ok([3, 7].includes((encoding.neighbour?.([3, 0], rng) ?? [])[0]));
+    }
+  });
+
+  test('does not modify the candidate it is given', () => {
+    const encoding = createAssignmentEncoding({
+      domainSizes: [10, 10],
+      conflicts: () => [0, 1],
+    });
+    const rng = createRng(7);
+    const candidate = [4, 4];
+
+    encoding.neighbour?.(candidate, rng);
+
+    assert.deepEqual(candidate, [4, 4]);
+  });
+
+  test('sees the candidate under repair, not the one search started from', () => {
+    const seen: Assignment[] = [];
+    const encoding = createAssignmentEncoding({
+      domainSizes: [10, 10],
+      conflicts: (candidate) => {
+        seen.push(candidate);
+        return [0];
+      },
+    });
+    const rng = createRng(8);
+
+    encoding.neighbour?.([1, 2], rng);
+    encoding.neighbour?.([3, 4], rng);
+
+    assert.deepEqual(seen, [
+      [1, 2],
+      [3, 4],
+    ]);
   });
 });
