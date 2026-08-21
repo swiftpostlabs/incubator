@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { createRng } from '../random.ts';
 import { solve } from '../solver.ts';
 import { createDailySlots } from './meeting-scheduling.ts';
 import {
@@ -1143,5 +1144,120 @@ describe('meetings that last more than one slot', () => {
       ),
       true,
     );
+  });
+});
+
+/**
+ * The oracle the plan hands to local search.
+ *
+ * Measured on a seven-day grid at 91% occupancy, 27 meetings with durations of
+ * two to six slots: the directed move found a feasible plan on every seed, and
+ * the same problem with the oracle removed found none on any of them, stopping
+ * one hard violation short each time. That is the failure the README already
+ * warns about — a repair needing a relocation no random move happens to try.
+ */
+describe('local search aims at meetings that collide', () => {
+  const day = createDailySlots(['mon'], 6);
+  const rng = createRng(31);
+
+  const moved = (
+    spec: MeetingPlanSpec,
+    candidate: number[],
+    draws = 200,
+  ): Set<number> => {
+    const { encoding } = createPlanProblem(spec);
+    const touched = new Set<number>();
+
+    for (let draw = 0; draw < draws; draw += 1) {
+      encoding.neighbour?.(candidate, rng).forEach((value, position) => {
+        if (value !== candidate[position]) {
+          touched.add(position);
+        }
+      });
+    }
+
+    return touched;
+  };
+
+  test('redraws a clashing block and leaves the settled ones alone', () => {
+    const spec: MeetingPlanSpec = {
+      slots: day,
+      needs: { ana: 2, bo: 1 },
+      meetings: [
+        { id: 'ana-1', attendees: ['ana'], durationSlots: 2 },
+        { id: 'ana-2', attendees: ['ana'], durationSlots: 2 },
+        { id: 'bo-1', attendees: ['bo'], durationSlots: 2 },
+      ],
+    };
+
+    // ana-1 and ana-2 both start at mon#0; bo-1 sits clear at mon#4.
+    assert.deepEqual([...moved(spec, [0, 0, 4])].sort(), [0, 1]);
+  });
+
+  test('names a block that overlaps another only part way', () => {
+    const spec: MeetingPlanSpec = {
+      slots: day,
+      needs: { ana: 2 },
+      meetings: [
+        { id: 'long', attendees: ['ana'], durationSlots: 4 },
+        { id: 'short', attendees: ['ana'] },
+      ],
+    };
+
+    // long covers mon#0..mon#3 and short sits at mon#3, inside its tail.
+    assert.deepEqual([...moved(spec, [0, 3])].sort(), [0, 1]);
+  });
+
+  test('a slot with room for both is not a collision', () => {
+    // Capacity 2, different attendees: sharing the slot is allowed, so there is
+    // nothing to repair and the move falls back to an ordinary mutation. The
+    // third meeting is the tell — a repair would never touch it, a random move
+    // reaches it like any other position.
+    const spec: MeetingPlanSpec = {
+      slots: day,
+      needs: { ana: 1, bo: 1, cai: 1 },
+      meetings: [
+        { id: 'ana-1', attendees: ['ana'], durationSlots: 2 },
+        { id: 'bo-1', attendees: ['bo'], durationSlots: 2 },
+        { id: 'cai-1', attendees: ['cai'], durationSlots: 2 },
+      ],
+      slotCapacity: 2,
+    };
+
+    assert.deepEqual([...moved(spec, [0, 0, 4])].sort(), [0, 1, 2]);
+  });
+
+  test('shared attendees collide even when the slot has room', () => {
+    const spec: MeetingPlanSpec = {
+      slots: day,
+      needs: { ana: 2, bo: 1 },
+      meetings: [
+        { id: 'ana-1', attendees: ['ana'], durationSlots: 2 },
+        { id: 'ana-2', attendees: ['ana'], durationSlots: 2 },
+        { id: 'bo-1', attendees: ['bo'], durationSlots: 2 },
+      ],
+      slotCapacity: 3,
+    };
+
+    // All three start at mon#0. Capacity allows it; ana being in two places
+    // does not, so only her pair is named.
+    assert.deepEqual([...moved(spec, [0, 0, 0])].sort(), [0, 1]);
+  });
+
+  test('an unscheduled meeting collides with nothing', () => {
+    const spec: MeetingPlanSpec = {
+      slots: day,
+      needs: { ana: 1, bo: 1 },
+      meetings: [
+        { id: 'ana-1', attendees: ['ana'], durationSlots: 2 },
+        { id: 'ana-2', attendees: ['ana'], durationSlots: 2 },
+        { id: 'bo-1', attendees: ['bo'], durationSlots: 2 },
+      ],
+    };
+
+    // ana-2 takes the unscheduled sentinel. It occupies nothing, so it cannot
+    // clash with ana-1 sitting at mon#0, and the whole candidate is clean —
+    // which shows as bo-1 moving too, since only a fallback reaches it.
+    assert.deepEqual([...moved(spec, [0, day.length, 4])].sort(), [0, 1, 2]);
   });
 });

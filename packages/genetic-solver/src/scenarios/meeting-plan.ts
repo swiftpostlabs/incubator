@@ -777,6 +777,75 @@ const buildRuleConstraints = (
   });
 
 /**
+ * Meetings whose blocks collide, for local search to aim at.
+ *
+ * Overlap is the fault worth naming. It is the one a single move can actually
+ * fix — a colliding meeting has somewhere else to be — and with duration it is
+ * also the common one, because a long block rules out far more of the day than
+ * the slot it starts in. Redrawing a clashing block instead of a random meeting
+ * is what the prototype found to be the difference between solving a real
+ * fortnight and stalling on it.
+ *
+ * Only overlap, deliberately. A spacing or ordering violation usually needs the
+ * *other* meeting to move, so naming this one would send the repair to the
+ * wrong place; those keep the ordinary random move, which is no worse than
+ * before. The oracle is a hint, not a specification — nothing depends on it
+ * being complete, and the constraints still score what it misses.
+ */
+const collidingMeetings = (
+  spec: MeetingPlanSpec,
+  index: PlanIndex,
+  capacity: number,
+): ((candidate: Assignment) => readonly number[]) => {
+  return (candidate) => {
+    const perSlot = new Map<number, number[]>();
+
+    for (const placement of placements(candidate, index)) {
+      for (const slot of occupied(placement, index)) {
+        const sharing = perSlot.get(slot);
+
+        if (sharing === undefined) {
+          perSlot.set(slot, [placement.meeting]);
+        } else {
+          sharing.push(placement.meeting);
+        }
+      }
+    }
+
+    const colliding: number[] = [];
+
+    for (const sharing of perSlot.values()) {
+      if (sharing.length < 2) {
+        continue;
+      }
+
+      if (sharing.length > capacity) {
+        colliding.push(...sharing);
+        continue;
+      }
+
+      // Inside capacity, so the slot is only a fault if two of the meetings
+      // sharing it want the same person in both places at once.
+      const owners = new Map<string, number>();
+
+      for (const meeting of sharing) {
+        for (const attendee of spec.meetings[meeting].attendees) {
+          const other = owners.get(attendee);
+
+          if (other === undefined) {
+            owners.set(attendee, meeting);
+          } else {
+            colliding.push(meeting, other);
+          }
+        }
+      }
+    }
+
+    return colliding;
+  };
+};
+
+/**
  * Turn a plan into a problem the generic solver can search.
  *
  * Three constraints are structural and always present: everyone ends up with
@@ -868,6 +937,7 @@ export const createPlanProblem = (
         ...allowed,
         index.unscheduled,
       ]),
+      conflicts: collidingMeetings(spec, index, capacity),
     }),
     constraints: [
       attendance,
