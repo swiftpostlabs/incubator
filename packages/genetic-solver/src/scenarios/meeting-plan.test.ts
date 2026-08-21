@@ -936,3 +936,212 @@ describe('describePlan', () => {
     assert.deepEqual(description.days, ['Mon']);
   });
 });
+
+/**
+ * Duration, which is an encoding change rather than a rule.
+ *
+ * The alternative — declaring one meeting per slot and chaining them with
+ * `consecutive` — was measured and abandoned: a chained block has no single
+ * move that shifts it, so the search stopped finding feasible plans at all on
+ * problems that plainly had one.
+ */
+describe('meetings that last more than one slot', () => {
+  const day = createDailySlots(['mon'], 6);
+
+  const blockSpec = (
+    meetings: MeetingPlanSpec['meetings'],
+    needs: MeetingPlanSpec['needs'],
+    extra: Partial<MeetingPlanSpec> = {},
+  ): MeetingPlanSpec => ({ slots: day, meetings, needs, ...extra });
+
+  const placedBlocks = (spec: MeetingPlanSpec) => {
+    const outcome = solvePlanRouted(spec, { seed: 5 });
+
+    assert.equal(outcome.scheduled, true);
+
+    return describePlan(spec, outcome.candidate ?? []).scheduled;
+  };
+
+  test('occupies every slot of its block, not only the first', () => {
+    // A three-slot block and a one-slot meeting on a six-slot day: the short
+    // one has to sit clear of all three, so only mon#3 onwards is left once the
+    // block takes the front.
+    const spec = blockSpec(
+      [
+        { id: 'long', attendees: ['ana'], durationSlots: 3 },
+        { id: 'short', attendees: ['bo'] },
+      ],
+      { ana: 1, bo: 1 },
+      { slotCapacity: 1 },
+    );
+
+    const scheduled = placedBlocks(spec);
+    const long = scheduled.find((entry) => entry.meeting.id === 'long');
+    const short = scheduled.find((entry) => entry.meeting.id === 'short');
+
+    assert.ok(long && short);
+    assert.equal(long.end.index - long.slot.index, 2);
+    assert.ok(
+      short.slot.index < long.slot.index || short.slot.index > long.end.index,
+      `short at ${String(short.slot.index)} overlaps the block ${String(long.slot.index)}-${String(long.end.index)}`,
+    );
+  });
+
+  test('keeps one attendee out of two overlapping blocks', () => {
+    // Both belong to ana, and two three-slot blocks exactly fill the day, so
+    // the only feasible arrangement is back to back.
+    const spec = blockSpec(
+      [
+        { id: 'first', attendees: ['ana'], durationSlots: 3 },
+        { id: 'second', attendees: ['ana'], durationSlots: 3 },
+      ],
+      { ana: 2 },
+    );
+
+    const scheduled = placedBlocks(spec);
+    const starts = scheduled
+      .map((entry) => entry.slot.index)
+      .sort((left, right) => left - right);
+
+    assert.deepEqual(starts, [0, 3]);
+  });
+
+  test('reports an interval, ending on the last slot it occupies', () => {
+    const spec = blockSpec(
+      [{ id: 'long', attendees: ['ana'], durationSlots: 4 }],
+      { ana: 1 },
+    );
+
+    const [entry] = placedBlocks(spec);
+
+    assert.equal(entry.end.index - entry.slot.index, 3);
+    assert.equal(entry.slot.day, entry.end.day);
+  });
+
+  test('a meeting of one slot ends where it starts', () => {
+    const spec = blockSpec([{ id: 'solo', attendees: ['ana'] }], { ana: 1 });
+    const [entry] = placedBlocks(spec);
+
+    assert.deepEqual(entry.end, entry.slot);
+  });
+
+  test('never runs past the end of its day', () => {
+    // Two days of three slots. A three-slot block fits either day exactly, so
+    // both legal starts are day openings and neither spills into the next day.
+    const twoDays = createDailySlots(['mon', 'tue'], 3);
+    const spec: MeetingPlanSpec = {
+      slots: twoDays,
+      needs: { ana: 1 },
+      meetings: [{ id: 'long', attendees: ['ana'], durationSlots: 3 }],
+    };
+
+    const outcome = solvePlanRouted(spec, { seed: 5 });
+    const [entry] = describePlan(spec, outcome.candidate ?? []).scheduled;
+
+    assert.equal(entry.slot.day, entry.end.day);
+    assert.equal(entry.slot.index % 3, 0);
+  });
+
+  test('needs its whole block allowed, not just its start', () => {
+    // mon#2 is withheld, so a three-slot block may only start at mon#3.
+    const spec = blockSpec(
+      [
+        {
+          id: 'long',
+          attendees: ['ana'],
+          durationSlots: 3,
+          allowedSlotIds: ['mon#0', 'mon#1', 'mon#3', 'mon#4', 'mon#5'],
+        },
+      ],
+      { ana: 1 },
+    );
+
+    const [entry] = placedBlocks(spec);
+
+    assert.equal(entry.slot.id, 'mon#3');
+  });
+
+  test('consecutive measures from the end of the block, not its start', () => {
+    const spec = blockSpec(
+      [
+        { id: 'prep', attendees: ['john'], durationSlots: 2 },
+        { id: 'dinner', attendees: ['john'] },
+      ],
+      { john: 2 },
+      { rules: [{ kind: 'consecutive', first: 'prep', second: 'dinner' }] },
+    );
+
+    const scheduled = placedBlocks(spec);
+    const prep = scheduled.find((entry) => entry.meeting.id === 'prep');
+    const dinner = scheduled.find((entry) => entry.meeting.id === 'dinner');
+
+    assert.ok(prep && dinner);
+    assert.equal(dinner.slot.index - prep.end.index, 1);
+  });
+
+  test('rejects a duration no start on any day can hold', () => {
+    assert.throws(
+      () =>
+        validatePlanSpec(
+          blockSpec([{ id: 'long', attendees: ['ana'], durationSlots: 7 }], {
+            ana: 1,
+          }),
+        ),
+      RangeError,
+    );
+  });
+
+  test('rejects a duration that is not a positive integer', () => {
+    for (const durationSlots of [0, -1, 1.5]) {
+      assert.throws(
+        () =>
+          validatePlanSpec(
+            blockSpec([{ id: 'long', attendees: ['ana'], durationSlots }], {
+              ana: 1,
+            }),
+          ),
+        RangeError,
+      );
+    }
+  });
+
+  test('rejects an allowed set with no room for the block anywhere in it', () => {
+    assert.throws(
+      () =>
+        validatePlanSpec(
+          blockSpec(
+            [
+              {
+                id: 'long',
+                attendees: ['ana'],
+                durationSlots: 3,
+                allowedSlotIds: ['mon#0', 'mon#2', 'mon#4'],
+              },
+            ],
+            { ana: 1 },
+          ),
+        ),
+      RangeError,
+    );
+  });
+
+  test('gives up the exact route, since an interval is not a matching', () => {
+    assert.equal(
+      planIsExactlySolvable(
+        blockSpec([{ id: 'long', attendees: ['ana'], durationSlots: 2 }], {
+          ana: 1,
+        }),
+      ),
+      false,
+    );
+
+    assert.equal(
+      planIsExactlySolvable(
+        blockSpec([{ id: 'solo', attendees: ['ana'], durationSlots: 1 }], {
+          ana: 1,
+        }),
+      ),
+      true,
+    );
+  });
+});

@@ -34,8 +34,32 @@ export interface PlannedMeeting {
   readonly id: string;
   /** Everyone required at this meeting. At least one. */
   readonly attendees: readonly string[];
-  /** Slot ids it may occupy. Defaults to every slot. */
+  /**
+   * Slot ids it may occupy. Defaults to every slot.
+   *
+   * *Occupy*, not *start in*: a meeting lasting several slots needs every slot
+   * of its block to be in this set. That is what makes availability mean
+   * anything for a long meeting — a five-slot block whose start is free but
+   * whose middle is not would otherwise be placed happily.
+   */
   readonly allowedSlotIds?: readonly string[];
+  /**
+   * Contiguous slots it occupies, starting at the one it is given. Integer >= 1,
+   * default 1.
+   *
+   * Duration lives in the *encoding*, not in the rules: the number the search
+   * assigns to a meeting is the slot it starts in, and the length is data
+   * hanging off it. Said as constraints instead — ten declared meetings chained
+   * by nine `consecutive` rules — a block has no single move that shifts it, and
+   * the search stops finding feasible plans at all rather than merely finding
+   * them slowly.
+   *
+   * A block never crosses a day boundary. Days are the unit every other rule
+   * reasons about, so a block that straddled two would make `spacing`,
+   * `not-same-day` and `compact-days` ambiguous for no gain; where a real day
+   * runs past midnight, that belongs in how the grid is cut, not here.
+   */
+  readonly durationSlots?: number;
   /**
    * Whether attending this satisfies part of what its attendees need. Default
    * true.
@@ -71,7 +95,7 @@ export type MeetingRule =
    */
   | { readonly kind: 'together'; readonly meetings: readonly string[] }
   /**
-   * Put `second` exactly `gap` slots after `first`, on the same day.
+   * Put `second` exactly `gap` slots after `first` ends, on the same day.
    *
    * The only rule that relates two meetings' *slots*. `spacing` is a minimum in
    * days with no maximum and no ordering, so it cannot say "the prep is the slot
@@ -85,7 +109,10 @@ export type MeetingRule =
       readonly kind: 'consecutive';
       readonly first: string;
       readonly second: string;
-      /** Slots between the two, counted by `Slot.index`. Integer >= 1. Default 1. */
+      /**
+       * Slots from the end of `first` to the start of `second`, counted by
+       * `Slot.index`. Integer >= 1. Default 1, which is back to back.
+       */
       readonly gap?: number;
     }
   /** Schedule this meeting only if the alternatives do not work out. */
@@ -138,10 +165,19 @@ export interface MeetingPlanSpec {
   readonly slotCapacity?: number;
 }
 
-/** A meeting that made it into the plan, with the slot it got. */
+/** A meeting that made it into the plan, with the block of slots it got. */
 export interface PlannedResult {
   readonly meeting: PlannedMeeting;
+  /** The slot it starts in. */
   readonly slot: Slot;
+  /**
+   * The last slot it occupies, inclusive — equal to `slot` for a meeting of one.
+   *
+   * Inclusive rather than one-past-the-end because a grid need not have a slot
+   * one past the end: the final block of a day ends at a slot that exists, and
+   * an exclusive end would have to name one that does not.
+   */
+  readonly end: Slot;
 }
 
 export interface PlanDescription {
@@ -157,6 +193,107 @@ const defaultAvoidWeight = 1;
 /** Meetings count towards `needs` unless they say otherwise. */
 const countsTowardNeeds = (meeting: PlannedMeeting): boolean =>
   meeting.countsTowardNeeds ?? true;
+
+/** Meetings take one slot unless they say otherwise. */
+const durationOf = (meeting: PlannedMeeting): number =>
+  meeting.durationSlots ?? 1;
+
+/**
+ * The slots of each day, in time order, and where each slot sits within its own.
+ *
+ * Blocks are contiguous *in time*, which is `Slot.index` order within a day —
+ * not position in `spec.slots`, which callers may hand over in any order, and
+ * not raw `Slot.index` arithmetic, which assumes a grid with no gaps. Resolving
+ * it once here is what lets everything downstream treat a block as a plain list
+ * of slot positions.
+ */
+interface DayLayout {
+  /** Day ordinal of each slot, by position in `spec.slots`. */
+  readonly dayOrdinalOf: readonly number[];
+  /** Slot positions of each day, ordered by `Slot.index`. */
+  readonly slotsOfDay: readonly (readonly number[])[];
+  /** Where each slot sits within its own day's ordering. */
+  readonly positionInDay: readonly number[];
+}
+
+const buildDayLayout = (slots: readonly Slot[]): DayLayout => {
+  const dayOrdinals = new Map<string, number>();
+  for (const slot of slots) {
+    if (!dayOrdinals.has(slot.day)) {
+      dayOrdinals.set(slot.day, dayOrdinals.size);
+    }
+  }
+
+  const dayOrdinalOf = slots.map((slot) => dayOrdinals.get(slot.day) ?? 0);
+
+  const slotsOfDay: number[][] = Array.from(
+    { length: dayOrdinals.size },
+    () => [],
+  );
+  slots.forEach((_slot, position) => {
+    slotsOfDay[dayOrdinalOf[position]].push(position);
+  });
+  for (const day of slotsOfDay) {
+    day.sort((left, right) => slots[left].index - slots[right].index);
+  }
+
+  const positionInDay = slots.map(() => 0);
+  for (const day of slotsOfDay) {
+    day.forEach((slot, position) => {
+      positionInDay[slot] = position;
+    });
+  }
+
+  return { dayOrdinalOf, slotsOfDay, positionInDay };
+};
+
+/**
+ * The slots a meeting of `length` occupies starting at `start`, or `undefined`
+ * when it does not fit inside that day.
+ */
+const spanAt = (
+  layout: DayLayout,
+  start: number,
+  length: number,
+): readonly number[] | undefined => {
+  const day = layout.slotsOfDay[layout.dayOrdinalOf[start]];
+  const from = layout.positionInDay[start];
+
+  return from + length <= day.length ?
+      day.slice(from, from + length)
+    : undefined;
+};
+
+/**
+ * Starts a meeting could legally take: the block fits in the day, and every
+ * slot it covers is one the meeting is allowed.
+ *
+ * Pruning here rather than penalising later is the cheap half of duration
+ * support. An illegal start never enters the search's domain, so no constraint
+ * has to score it and no candidate has to be repaired.
+ */
+const legalStarts = (
+  meeting: PlannedMeeting,
+  slots: readonly Slot[],
+  layout: DayLayout,
+  slotPositionById: ReadonlyMap<string, number>,
+): readonly number[] => {
+  const length = durationOf(meeting);
+  const candidates =
+    meeting.allowedSlotIds === undefined ?
+      slots.map((_slot, position) => position)
+    : meeting.allowedSlotIds.map((slotId) => slotPositionById.get(slotId) ?? 0);
+
+  if (length === 1) {
+    return candidates;
+  }
+
+  const allowed = new Set(candidates);
+
+  return candidates.filter((start) =>
+    spanAt(layout, start, length)?.every((slot) => allowed.has(slot)),
+  );
+};
 
 export const validatePlanSpec = (spec: MeetingPlanSpec): void => {
   if (spec.slots.length === 0) {
@@ -178,6 +315,11 @@ export const validatePlanSpec = (spec: MeetingPlanSpec): void => {
   if (meetingIds.size !== spec.meetings.length) {
     throw new RangeError('Meeting ids must be unique');
   }
+
+  const layout = buildDayLayout(spec.slots);
+  const slotPositionById = new Map(
+    spec.slots.map((slot, position) => [slot.id, position]),
+  );
 
   const capacity = spec.slotCapacity ?? 1;
 
@@ -215,6 +357,22 @@ export const validatePlanSpec = (spec: MeetingPlanSpec): void => {
     if (meeting.allowedSlotIds?.length === 0) {
       throw new RangeError(
         `Meeting '${meeting.id}' allows no slots, so it can never be scheduled`,
+      );
+    }
+
+    const length = durationOf(meeting);
+
+    if (!Number.isInteger(length) || length < 1) {
+      throw new RangeError(
+        `Meeting '${meeting.id}' needs an integer durationSlots >= 1, received ${String(meeting.durationSlots)}`,
+      );
+    }
+
+    if (
+      legalStarts(meeting, spec.slots, layout, slotPositionById).length === 0
+    ) {
+      throw new RangeError(
+        `Meeting '${meeting.id}' lasts ${String(length)} slots but no allowed start has that many in a row on one day`,
       );
     }
   }
@@ -356,27 +514,47 @@ interface PlanIndex {
   readonly unscheduled: number;
   readonly dayOrdinalOf: readonly number[];
   readonly allowedFor: readonly (readonly number[])[];
+  /**
+   * Slots each meeting occupies per start, as `spanFor[meeting][start]`.
+   *
+   * Precomputed because occupancy is read by two hard constraints on every
+   * candidate the search touches, and the answer depends only on the grid.
+   * Entries are shared between meetings of equal length, so this costs one list
+   * per distinct duration rather than one per meeting.
+   */
+  readonly spanFor: readonly (readonly (readonly number[] | undefined)[])[];
 }
 
 const buildIndex = (spec: MeetingPlanSpec): PlanIndex => {
-  const slotIndexById = new Map(
-    spec.slots.map((slot, index) => [slot.id, index]),
+  const slotPositionById = new Map(
+    spec.slots.map((slot, position) => [slot.id, position]),
   );
 
-  const dayOrdinals = new Map<string, number>();
-  for (const slot of spec.slots) {
-    if (!dayOrdinals.has(slot.day)) {
-      dayOrdinals.set(slot.day, dayOrdinals.size);
+  const layout = buildDayLayout(spec.slots);
+
+  const spansByLength = new Map<
+    number,
+    readonly (readonly number[] | undefined)[]
+  >();
+  for (const meeting of spec.meetings) {
+    const length = durationOf(meeting);
+
+    if (!spansByLength.has(length)) {
+      spansByLength.set(
+        length,
+        spec.slots.map((_slot, start) => spanAt(layout, start, length)),
+      );
     }
   }
 
   return {
     unscheduled: spec.slots.length,
-    dayOrdinalOf: spec.slots.map((slot) => dayOrdinals.get(slot.day) ?? 0),
+    dayOrdinalOf: layout.dayOrdinalOf,
     allowedFor: spec.meetings.map((meeting) =>
-      meeting.allowedSlotIds === undefined ?
-        spec.slots.map((_, index) => index)
-      : meeting.allowedSlotIds.map((slotId) => slotIndexById.get(slotId) ?? 0),
+      legalStarts(meeting, spec.slots, layout, slotPositionById),
+    ),
+    spanFor: spec.meetings.map(
+      (meeting) => spansByLength.get(durationOf(meeting)) ?? [],
     ),
   };
 };
@@ -389,6 +567,19 @@ const placements = (
   candidate.flatMap((slot, meeting) =>
     slot === index.unscheduled ? [] : [{ meeting, slot }],
   );
+
+/**
+ * Every slot a placement covers.
+ *
+ * Falls back to the start alone if the span is missing, which validation and
+ * domain pruning together rule out — a placement the search can reach always
+ * fits its day.
+ */
+const occupied = (
+  placement: { readonly meeting: number; readonly slot: number },
+  index: PlanIndex,
+): readonly number[] =>
+  index.spanFor[placement.meeting][placement.slot] ?? [placement.slot];
 
 const daysUsedBy = (
   person: string,
@@ -493,8 +684,16 @@ const buildRuleConstraints = (
             return 0;
           }
 
+          // Measured from where `first` *ends*, so a long meeting pushes its
+          // successor along instead of overlapping it. Identical to the start
+          // for a meeting of one slot, which is why nothing shorter changed.
+          const firstBlock = occupied(
+            { meeting: first, slot: firstSlot },
+            index,
+          );
           const distance =
-            spec.slots[secondSlot].index - spec.slots[firstSlot].index;
+            spec.slots[secondSlot].index -
+            spec.slots[firstBlock[firstBlock.length - 1]].index;
 
           // The same-day term is not redundant: on an irregular grid the last
           // slot of one day and the first of the next can be one index apart.
@@ -622,7 +821,9 @@ export const createPlanProblem = (
       const used = new Map<number, number>();
 
       for (const placement of placements(candidate, index)) {
-        used.set(placement.slot, (used.get(placement.slot) ?? 0) + 1);
+        for (const slot of occupied(placement, index)) {
+          used.set(slot, (used.get(slot) ?? 0) + 1);
+        }
       }
 
       return [...used.values()].reduce(
@@ -638,14 +839,15 @@ export const createPlanProblem = (
       const perSlot = new Map<number, Map<string, number>>();
 
       for (const placement of placements(candidate, index)) {
-        const attendees =
-          perSlot.get(placement.slot) ?? new Map<string, number>();
+        for (const slot of occupied(placement, index)) {
+          const attendees = perSlot.get(slot) ?? new Map<string, number>();
 
-        for (const attendee of spec.meetings[placement.meeting].attendees) {
-          attendees.set(attendee, (attendees.get(attendee) ?? 0) + 1);
+          for (const attendee of spec.meetings[placement.meeting].attendees) {
+            attendees.set(attendee, (attendees.get(attendee) ?? 0) + 1);
+          }
+
+          perSlot.set(slot, attendees);
         }
-
-        perSlot.set(placement.slot, attendees);
       }
 
       let violation = 0;
@@ -684,10 +886,15 @@ export const describePlan = (
   const index = buildIndex(spec);
 
   const scheduled = placements(candidate, index)
-    .map((placement) => ({
-      meeting: spec.meetings[placement.meeting],
-      slot: spec.slots[placement.slot],
-    }))
+    .map((placement) => {
+      const block = occupied(placement, index);
+
+      return {
+        meeting: spec.meetings[placement.meeting],
+        slot: spec.slots[placement.slot],
+        end: spec.slots[block[block.length - 1]],
+      };
+    })
     .sort((left, right) => left.slot.index - right.slot.index);
 
   const days: string[] = [];
@@ -710,7 +917,7 @@ export const describePlan = (
  * Whether this plan is still bipartite matching, and so provable rather than
  * merely searchable.
  *
- * All five conditions matter. Multi-attendee meetings and capacity above one
+ * All six conditions matter. Multi-attendee meetings and capacity above one
  * break the one-to-one structure; a person with more declared meetings than
  * they need makes *which* meetings happen a decision, which matching cannot
  * make; and a hard rule relating two meetings is exactly what matching scores
@@ -721,11 +928,21 @@ export const describePlan = (
  * every meeting or reports failure, but such a meeting is *optional*, so a plan
  * may well exist that simply drops it. Taking the matching's failure as a proof
  * would be claiming impossibility on the strength of a plan nobody required.
+ *
+ * Duration is the sixth condition and the one that rules out most real plans.
+ * Matching pairs one item with one slot; a block occupying several is interval
+ * scheduling, a different problem with a different algorithm. Proving those is
+ * what an interval or CP-SAT solver would be for — the genetic search already
+ * *finds* them, it simply cannot certify that a failure means impossible.
  */
 export const planIsExactlySolvable = (spec: MeetingPlanSpec): boolean => {
   validatePlanSpec(spec);
 
   if ((spec.slotCapacity ?? 1) !== 1) {
+    return false;
+  }
+
+  if (spec.meetings.some((meeting) => durationOf(meeting) > 1)) {
     return false;
   }
 
