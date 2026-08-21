@@ -17,6 +17,7 @@ that has an exact algorithm, and this library ships both so the choice is availa
 |---|---|
 | Each item needs its own distinct slot from a per-item allowed set, nothing else | `maximumBipartiteMatching` / `solveMeetingExactly` |
 | The same, plus preferences to trade off | Exact first, then `solve` seeded with `initialCandidates` |
+| Items occupying several consecutive slots — anything with a duration | `solve`; matching does not do intervals |
 | Anything else — arbitrary constraints, no known exact algorithm | `solve` |
 
 The difference is not academic. On a 1000-person schedule the genetic search ran for 56 seconds and
@@ -161,9 +162,31 @@ and burn its budget. Every step counts toward `evaluations`, so the cost is visi
 
 Where the win comes from is the *neighbour*, not the climbing. `Encoding.neighbour` defaults to
 `mutate`, which picks a random position — on a 150-person roster with one clash left, that touches the
-guilty pair essentially never. The meeting scenario supplies a conflict-directed neighbour that only
-ever moves somebody actually double-booked. If you write your own encoding and want local search to
-be worth its cost, define `neighbour` to target what your constraints actually punish.
+guilty pair essentially never.
+
+You do not have to write an encoding to get a better one. Pass `conflicts` to
+`createAssignmentEncoding` — a function returning the positions implicated in something broken — and
+it implements `neighbour` as a repair, redrawing one of those instead of a random position. Omit it
+and nothing changes. The encoding cannot work this out for itself: it knows the shape of a candidate
+and nothing about what makes one wrong, so the knowledge stays with you. Two items in one slot, two
+boxes over a bin, a shift nobody can staff — same hook.
+
+The measured case, a seven-day plan at 91% occupancy with 27 meetings of two to six slots:
+
+| seed | with `conflicts` | without |
+|---|---|---|
+| 1 | solved, 18.8s | 1 clash left, 29.4s |
+| 2 | solved, 33.1s | 1 clash left, 27.7s |
+| 3 | solved, 22.8s | 1 clash left, 28.4s |
+
+Every one of those failures is a single unresolved violation — within one relocation the random move
+never happens to try. At lower density both routes succeed and the directed one is three to four
+times quicker.
+
+Name only the faults a single move can fix. The meeting scenario names overlaps and deliberately not
+spacing or ordering violations, because those usually need the *other* meeting to move, so naming
+this one would send the repair to the wrong place. The oracle is a hint; nothing depends on it being
+complete, and the constraints still score whatever it misses.
 
 Local search has a hard limit, and it is worth knowing before relying on it: it cannot help when no
 free slot is within reach, because the fix is then a chain of relocations of unbounded length. Tight
@@ -282,6 +305,26 @@ Two corollaries from the same exercise:
   evaluated over candidate starts. It prunes the domain and costs the search
   nothing.
 
+This is what `PlannedMeeting.durationSlots` is. The integer the search assigns
+to a meeting is the slot it *starts* in; the length is data hanging off it, and
+`slot-capacity` and `no-double-booking` walk the block rather than the start.
+Two consequences that are easy to trip over:
+
+- **`allowedSlotIds` means occupy, not start in.** Every slot of a block must be
+  allowed. Read the other way, attendee availability would stop meaning anything
+  for a long meeting — a block whose start is free and whose middle is not would
+  be placed happily.
+- **A block never crosses a day boundary.** Days are the unit `spacing`,
+  `not-same-day` and `compact-days` all reason about. Where a real day runs past
+  midnight, cut the grid that way instead: give `createDailySlots` a day that
+  begins at 05:00 and an evening running to 01:00 is an ordinary slot.
+
+Duration costs the proof. `planIsExactlySolvable` returns false as soon as any
+duration exceeds one, because matching pairs one meeting with one slot and a
+block is interval scheduling — a different problem with a different algorithm.
+The search still *finds* these plans; it just cannot certify that a failure
+means impossible.
+
 ## Extending it
 
 Define your own problem by supplying an `Encoding` and constraints:
@@ -300,9 +343,10 @@ const problem = {
 const result = solve(problem, { seed: 1 });
 ```
 
-`createAssignmentEncoding` covers any "pick one option per item" problem. For anything else, implement
-`Encoding` directly — `create`, `mutate`, `crossover`, and `neighbour` must return new values and
-never modify their inputs. That last rule is not cosmetic: elitism carries candidate references
+`createAssignmentEncoding` covers any "pick one option per item" problem; give it `allowedValues` to
+confine the search to a feasible region and `conflicts` to aim local search at what is broken. For
+anything else, implement `Encoding` directly — `create`, `mutate`, `crossover`, and `neighbour` must
+return new values and never modify their inputs. That last rule is not cosmetic: elitism carries candidate references
 between generations, so an operator that edits in place silently corrupts the population.
 
 Before writing constraints, check whether your problem is really distinct assignment in disguise — one
