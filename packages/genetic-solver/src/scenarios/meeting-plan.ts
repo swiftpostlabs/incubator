@@ -929,6 +929,37 @@ const collidingMeetings = (
       colliding.push(meeting);
     };
 
+    // At capacity one — the default, and what nearly every real plan uses — two
+    // meetings in a slot is already a fault whoever attends them, so the whole
+    // question collapses into a single pass: claim each slot, and anyone
+    // claiming a taken one collides with its holder. The general path below
+    // makes three passes, and this runs on every local-search step rather than
+    // every evaluation, which is what made it the most expensive thing in a
+    // solve once the constraints were cheap.
+    if (capacity === 1) {
+      const stamp = nextStamp(scratch);
+
+      for (let meeting = 0; meeting < meetingCount; meeting += 1) {
+        const start = candidate[meeting];
+
+        if (start === index.unscheduled) {
+          continue;
+        }
+
+        for (const slot of index.spanFor[meeting][start] ?? [start]) {
+          if (claimStamp[slot] === stamp) {
+            add(meeting);
+            add(claimOwner[slot]);
+          } else {
+            claimStamp[slot] = stamp;
+            claimOwner[slot] = meeting;
+          }
+        }
+      }
+
+      return colliding ?? noCollisions;
+    }
+
     // Two passes over occupancy: one to find slots carrying more than they can,
     // one to name the meetings sitting in them. Splitting it this way avoids
     // holding a list of meetings per slot, which was the allocation that made
