@@ -523,6 +523,26 @@ interface PlanIndex {
    * per distinct duration rather than one per meeting.
    */
   readonly spanFor: readonly (readonly (readonly number[] | undefined)[])[];
+  /**
+   * People as small integers, and the lookups the hot constraints need in that
+   * form.
+   *
+   * The structural constraints ask the same questions on every candidate — who
+   * is in this meeting, which meetings is this person in, does this one count —
+   * and answering them with strings means hashing a name several times per
+   * placement. Interning once at build time turns each of those into an array
+   * index. Measured at 32% of a solve before, in `no-double-booking` alone.
+   */
+  readonly attendeeCount: number;
+  /** Attendee ids of each meeting. */
+  readonly attendeesOf: readonly Int32Array[];
+  /** Meetings each attendee belongs to. */
+  readonly meetingsOf: readonly Int32Array[];
+  /** 1 when a meeting counts towards `needs`, 0 when it is mere occupancy. */
+  readonly countsToward: Uint8Array;
+  /** Attendee ids named in `needs`, and how many meetings each one is owed. */
+  readonly neededBy: Int32Array;
+  readonly neededCount: Int32Array;
 }
 
 const buildIndex = (spec: MeetingPlanSpec): PlanIndex => {
@@ -547,6 +567,42 @@ const buildIndex = (spec: MeetingPlanSpec): PlanIndex => {
     }
   }
 
+  // `needs` first, so a person named there but in no meeting still gets an id
+  // and still has their shortfall counted.
+  const attendeeIds = new Map<string, number>();
+  const idOf = (person: string): number => {
+    const existing = attendeeIds.get(person);
+
+    if (existing !== undefined) {
+      return existing;
+    }
+
+    const assigned = attendeeIds.size;
+    attendeeIds.set(person, assigned);
+
+    return assigned;
+  };
+
+  for (const person of Object.keys(spec.needs)) {
+    idOf(person);
+  }
+
+  const attendeesOf = spec.meetings.map(
+    (meeting) => new Int32Array(meeting.attendees.map(idOf)),
+  );
+
+  const gathered: number[][] = Array.from(
+    { length: attendeeIds.size },
+    () => [],
+  );
+  attendeesOf.forEach((attendees, meeting) => {
+    for (const attendee of attendees) {
+      gathered[attendee].push(meeting);
+    }
+  });
+
+  const needed = Object.entries(spec.needs);
+
   return {
     unscheduled: spec.slots.length,
     dayOrdinalOf: layout.dayOrdinalOf,
@@ -556,7 +612,69 @@ const buildIndex = (spec: MeetingPlanSpec): PlanIndex => {
     spanFor: spec.meetings.map(
       (meeting) => spansByLength.get(durationOf(meeting)) ?? [],
     ),
+    attendeeCount: attendeeIds.size,
+    attendeesOf,
+    meetingsOf: gathered.map((meetings) => new Int32Array(meetings)),
+    countsToward: new Uint8Array(
+      spec.meetings.map((meeting) => (countsTowardNeeds(meeting) ? 1 : 0)),
+    ),
+    neededBy: new Int32Array(needed.map(([person]) => idOf(person))),
+    neededCount: new Int32Array(needed.map(([, count]) => count)),
   };
+};
+
+/**
+ * Counters the hot constraints reuse instead of building a `Map` per candidate.
+ *
+ * A stamp beside each counter says which pass last wrote it, so a pass costs
+ * only what it touches and never has to clear the array — the alternative,
+ * zeroing a slot-sized buffer per constraint per candidate, is the cost this
+ * exists to avoid.
+ *
+ * These buffers are shared and mutable, which is safe because constraints run
+ * one at a time on one candidate: `evaluateCandidate` calls them in sequence
+ * and nothing here is re-entrant or async. A caller who evaluates two
+ * candidates *concurrently* against the same problem would corrupt them, which
+ * is not something the solver does or the API offers.
+ */
+interface PlanScratch {
+  readonly slotCount: Int32Array;
+  readonly slotStamp: Int32Array;
+  readonly attendeeCount: Int32Array;
+  readonly attendeeStamp: Int32Array;
+  readonly claimStamp: Int32Array;
+  readonly claimOwner: Int32Array;
+  stamp: number;
+}
+
+const createScratch = (index: PlanIndex, slots: number): PlanScratch => ({
+  slotCount: new Int32Array(slots),
+  slotStamp: new Int32Array(slots),
+  attendeeCount: new Int32Array(index.attendeeCount),
+  attendeeStamp: new Int32Array(index.attendeeCount),
+  claimStamp: new Int32Array(slots),
+  claimOwner: new Int32Array(slots),
+  stamp: 0,
+});
+
+/**
+ * The next pass's stamp, wrapping safely.
+ *
+ * Stamps only ever have to differ from the previous pass's, so the counter can
+ * restart — but every buffer has to be cleared first, or a stale entry from
+ * two billion passes ago would read as current.
+ */
+const nextStamp = (scratch: PlanScratch): number => {
+  scratch.stamp += 1;
+
+  if (scratch.stamp >= 0x7fffffff) {
+    scratch.slotStamp.fill(0);
+    scratch.attendeeStamp.fill(0);
+    scratch.claimStamp.fill(0);
+    scratch.stamp = 1;
+  }
+
+  return scratch.stamp;
 };
 
 /** Meeting indices a candidate actually scheduled, paired with their slots. */
@@ -792,56 +910,97 @@ const buildRuleConstraints = (
  * before. The oracle is a hint, not a specification — nothing depends on it
  * being complete, and the constraints still score what it misses.
  */
+const noCollisions: readonly number[] = [];
+
 const collidingMeetings = (
   spec: MeetingPlanSpec,
   index: PlanIndex,
   capacity: number,
+  scratch: PlanScratch,
 ): ((candidate: Assignment) => readonly number[]) => {
+  const meetingCount = spec.meetings.length;
+
   return (candidate) => {
-    const perSlot = new Map<number, number[]>();
+    const { slotCount, slotStamp, claimStamp, claimOwner } = scratch;
+    let colliding: number[] | undefined;
 
-    for (const placement of placements(candidate, index)) {
-      for (const slot of occupied(placement, index)) {
-        const sharing = perSlot.get(slot);
+    const add = (meeting: number): void => {
+      colliding ??= [];
+      colliding.push(meeting);
+    };
 
-        if (sharing === undefined) {
-          perSlot.set(slot, [placement.meeting]);
+    // Two passes over occupancy: one to find slots carrying more than they can,
+    // one to name the meetings sitting in them. Splitting it this way avoids
+    // holding a list of meetings per slot, which was the allocation that made
+    // this as expensive as a constraint despite running on every local-search
+    // step rather than every evaluation.
+    const overStamp = nextStamp(scratch);
+
+    for (let meeting = 0; meeting < meetingCount; meeting += 1) {
+      const start = candidate[meeting];
+
+      if (start === index.unscheduled) {
+        continue;
+      }
+
+      for (const slot of index.spanFor[meeting][start] ?? [start]) {
+        if (slotStamp[slot] === overStamp) {
+          slotCount[slot] += 1;
         } else {
-          sharing.push(placement.meeting);
+          slotStamp[slot] = overStamp;
+          slotCount[slot] = 1;
         }
       }
     }
 
-    const colliding: number[] = [];
+    for (let meeting = 0; meeting < meetingCount; meeting += 1) {
+      const start = candidate[meeting];
 
-    for (const sharing of perSlot.values()) {
-      if (sharing.length < 2) {
+      if (start === index.unscheduled) {
         continue;
       }
 
-      if (sharing.length > capacity) {
-        colliding.push(...sharing);
+      for (const slot of index.spanFor[meeting][start] ?? [start]) {
+        if (slotCount[slot] > capacity) {
+          add(meeting);
+          break;
+        }
+      }
+    }
+
+    // Inside capacity a shared slot is still a fault when it puts one person in
+    // two places, so each attendee's own slots are walked for a repeat.
+    for (let attendee = 0; attendee < index.attendeeCount; attendee += 1) {
+      const owned = index.meetingsOf[attendee];
+
+      if (owned.length < 2) {
         continue;
       }
 
-      // Inside capacity, so the slot is only a fault if two of the meetings
-      // sharing it want the same person in both places at once.
-      const owners = new Map<string, number>();
+      const stamp = nextStamp(scratch);
 
-      for (const meeting of sharing) {
-        for (const attendee of spec.meetings[meeting].attendees) {
-          const other = owners.get(attendee);
+      for (const meeting of owned) {
+        const start = candidate[meeting];
 
-          if (other === undefined) {
-            owners.set(attendee, meeting);
+        if (start === index.unscheduled) {
+          continue;
+        }
+
+        for (const slot of index.spanFor[meeting][start] ?? [start]) {
+          if (claimStamp[slot] === stamp) {
+            add(meeting);
+            add(claimOwner[slot]);
           } else {
-            colliding.push(meeting, other);
+            claimStamp[slot] = stamp;
+            claimOwner[slot] = meeting;
           }
         }
       }
     }
 
-    return colliding;
+    // A feasible candidate is the common case once the search settles, and it
+    // should not pay an allocation to say "nothing to repair".
+    return colliding ?? noCollisions;
   };
 };
 
@@ -861,68 +1020,110 @@ export const createPlanProblem = (
 
   const index = buildIndex(spec);
   const capacity = spec.slotCapacity ?? 1;
+  const scratch = createScratch(index, spec.slots.length);
+  const meetingCount = spec.meetings.length;
 
   const attendance = hardConstraint<Assignment>('attendance', (candidate) => {
-    const placed = new Map<string, number>();
+    const stamp = nextStamp(scratch);
+    const { attendeeCount, attendeeStamp } = scratch;
 
-    for (const placement of placements(candidate, index)) {
-      const meeting = spec.meetings[placement.meeting];
-
-      if (!countsTowardNeeds(meeting)) {
+    for (let meeting = 0; meeting < meetingCount; meeting += 1) {
+      if (
+        candidate[meeting] === index.unscheduled ||
+        index.countsToward[meeting] === 0
+      ) {
         continue;
       }
 
-      for (const attendee of meeting.attendees) {
-        placed.set(attendee, (placed.get(attendee) ?? 0) + 1);
+      for (const attendee of index.attendeesOf[meeting]) {
+        if (attendeeStamp[attendee] === stamp) {
+          attendeeCount[attendee] += 1;
+        } else {
+          attendeeStamp[attendee] = stamp;
+          attendeeCount[attendee] = 1;
+        }
       }
     }
 
-    return Object.entries(spec.needs).reduce(
-      (total, [person, needed]) =>
-        total + Math.abs((placed.get(person) ?? 0) - needed),
-      0,
-    );
+    let violation = 0;
+    for (let entry = 0; entry < index.neededBy.length; entry += 1) {
+      const attendee = index.neededBy[entry];
+      const placed =
+        attendeeStamp[attendee] === stamp ? attendeeCount[attendee] : 0;
+
+      violation += Math.abs(placed - index.neededCount[entry]);
+    }
+
+    return violation;
   });
 
   const slotCapacity = hardConstraint<Assignment>(
     'slot-capacity',
     (candidate) => {
-      const used = new Map<number, number>();
+      const stamp = nextStamp(scratch);
+      const { slotCount, slotStamp } = scratch;
+      let violation = 0;
 
-      for (const placement of placements(candidate, index)) {
-        for (const slot of occupied(placement, index)) {
-          used.set(slot, (used.get(slot) ?? 0) + 1);
+      for (let meeting = 0; meeting < meetingCount; meeting += 1) {
+        const start = candidate[meeting];
+
+        if (start === index.unscheduled) {
+          continue;
+        }
+
+        for (const slot of index.spanFor[meeting][start] ?? [start]) {
+          if (slotStamp[slot] === stamp) {
+            slotCount[slot] += 1;
+          } else {
+            slotStamp[slot] = stamp;
+            slotCount[slot] = 1;
+          }
+
+          // Charged as it happens rather than swept up at the end: each
+          // occupancy past the capacity is one unit of surplus, which is the
+          // same total as summing max(0, count - capacity) per slot.
+          if (slotCount[slot] > capacity) {
+            violation += 1;
+          }
         }
       }
 
-      return [...used.values()].reduce(
-        (total, count) => total + Math.max(0, count - capacity),
-        0,
-      );
+      return violation;
     },
   );
 
   const doubleBooking = hardConstraint<Assignment>(
     'no-double-booking',
     (candidate) => {
-      const perSlot = new Map<number, Map<string, number>>();
+      const { claimStamp } = scratch;
+      let violation = 0;
 
-      for (const placement of placements(candidate, index)) {
-        for (const slot of occupied(placement, index)) {
-          const attendees = perSlot.get(slot) ?? new Map<string, number>();
+      // One pass per attendee, so a slot they claim twice is a repeat rather
+      // than a count to store. That drops the per-slot map of per-attendee
+      // counts the naive shape needs, and with it the string hashing.
+      for (let attendee = 0; attendee < index.attendeeCount; attendee += 1) {
+        const owned = index.meetingsOf[attendee];
 
-          for (const attendee of spec.meetings[placement.meeting].attendees) {
-            attendees.set(attendee, (attendees.get(attendee) ?? 0) + 1);
+        if (owned.length < 2) {
+          continue;
+        }
+
+        const stamp = nextStamp(scratch);
+
+        for (const meeting of owned) {
+          const start = candidate[meeting];
+
+          if (start === index.unscheduled) {
+            continue;
           }
 
-          perSlot.set(slot, attendees);
-        }
-      }
-
-      let violation = 0;
-      for (const attendees of perSlot.values()) {
-        for (const count of attendees.values()) {
-          violation += Math.max(0, count - 1);
+          for (const slot of index.spanFor[meeting][start] ?? [start]) {
+            if (claimStamp[slot] === stamp) {
+              violation += 1;
+            } else {
+              claimStamp[slot] = stamp;
+            }
+          }
         }
       }
 
@@ -937,7 +1138,7 @@ export const createPlanProblem = (
         ...allowed,
         index.unscheduled,
       ]),
-      conflicts: collidingMeetings(spec, index, capacity),
+      conflicts: collidingMeetings(spec, index, capacity, scratch),
     }),
     constraints: [
       attendance,
