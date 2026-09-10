@@ -193,6 +193,42 @@ free slot is within reach, because the fix is then a chain of relocations of unb
 instances (as many people as slots) and very large ones still stall. That is what the exact solver is
 for.
 
+## What a solve costs
+
+Two numbers decide how long a plan takes, and they want different fixes: how
+many candidates the search evaluates, and what one evaluation costs.
+
+Per evaluation, on a 14-day grid at 70% occupancy, the plan scenario:
+
+| Meetings | Per evaluation |
+|---|---|
+| 10 | 2.3µs |
+| 43 | 8.4µs |
+| 84 | 16.1µs |
+| 168 | 33.8µs |
+
+Rules are close to free — roughly 0.5µs each at 32 of them, against 8µs for the
+three structural constraints put together. That is not automatic, and the way it
+was achieved is worth copying if you write your own scenario: **constraints walk
+the candidate directly and index everything they can at construction.** No
+`Map`s built per candidate, no string keys in a loop, no intermediate arrays.
+People are interned to integers once; counters are typed arrays carrying a stamp
+that says which pass last wrote them, so a pass costs only what it touches and
+never clears the buffer. Doing this took a 14-day, 84-meeting solve from 53s to
+under a second per thousand evaluations.
+
+The evaluation *count* is the other half, and it is set by your budget:
+`populationSize × maxGenerations × localSearchSteps`. The defaults in
+`defaultPlanOptions` mean about 2.4M evaluations. A plan with no soft rules
+usually reaches zero and stops long before that; a plan with preferences keeps
+finding small improvements, so it runs to `stalled` or the generation cap. If a
+solve is taking longer than you want, lower the budget before optimising
+anything — the search reports `stopReason` so you can see which limit you hit.
+
+Note where that budget goes: with `localSearchSteps: 30`, **97% of all
+evaluations are local-search steps**, and each one differs from the candidate
+before it in exactly one position. They are currently scored from scratch.
+
 ## The exact solver
 
 `maximumBipartiteMatching` solves "give each left item a distinct right item from its own allowed set"
