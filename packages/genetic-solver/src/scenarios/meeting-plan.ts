@@ -543,6 +543,11 @@ interface PlanIndex {
   /** Attendee ids named in `needs`, and how many meetings each one is owed. */
   readonly neededBy: Int32Array;
   readonly neededCount: Int32Array;
+  /** Attendee id of a name, for rules that still arrive naming people. */
+  readonly idOfAttendee: ReadonlyMap<string, number>;
+  readonly dayCount: number;
+  /** `Slot.index` by slot position, so rules never dereference a `Slot`. */
+  readonly slotIndexOf: Int32Array;
 }
 
 const buildIndex = (spec: MeetingPlanSpec): PlanIndex => {
@@ -620,6 +625,9 @@ const buildIndex = (spec: MeetingPlanSpec): PlanIndex => {
     ),
     neededBy: new Int32Array(needed.map(([person]) => idOf(person))),
     neededCount: new Int32Array(needed.map(([, count]) => count)),
+    idOfAttendee: attendeeIds,
+    dayCount: layout.slotsOfDay.length,
+    slotIndexOf: new Int32Array(spec.slots.map((slot) => slot.index)),
   };
 };
 
@@ -644,16 +652,31 @@ interface PlanScratch {
   readonly attendeeStamp: Int32Array;
   readonly claimStamp: Int32Array;
   readonly claimOwner: Int32Array;
+  /**
+   * Two day-sized mark arrays, because `not-same-day` needs a person's day set
+   * and another person's deduplication live at the same time.
+   */
+  readonly dayStamp: Int32Array;
+  readonly dayMark: Int32Array;
+  /** One person's days, gathered before sorting. Never longer than the plan. */
+  readonly dayList: Int32Array;
   stamp: number;
 }
 
-const createScratch = (index: PlanIndex, slots: number): PlanScratch => ({
+const createScratch = (
+  index: PlanIndex,
+  slots: number,
+  meetings: number,
+): PlanScratch => ({
   slotCount: new Int32Array(slots),
   slotStamp: new Int32Array(slots),
   attendeeCount: new Int32Array(index.attendeeCount),
   attendeeStamp: new Int32Array(index.attendeeCount),
   claimStamp: new Int32Array(slots),
   claimOwner: new Int32Array(slots),
+  dayStamp: new Int32Array(index.dayCount),
+  dayMark: new Int32Array(index.dayCount),
+  dayList: new Int32Array(meetings),
   stamp: 0,
 });
 
@@ -671,13 +694,69 @@ const nextStamp = (scratch: PlanScratch): number => {
     scratch.slotStamp.fill(0);
     scratch.attendeeStamp.fill(0);
     scratch.claimStamp.fill(0);
+    scratch.dayStamp.fill(0);
+    scratch.dayMark.fill(0);
     scratch.stamp = 1;
   }
 
   return scratch.stamp;
 };
 
-/** Meeting indices a candidate actually scheduled, paired with their slots. */
+/**
+ * The days one person's scheduled meetings fall on, gathered into the shared
+ * buffer and sorted, with the count returned.
+ *
+ * Repeats are kept, and that is load-bearing: `spacing` reads consecutive
+ * entries as a gap, so two meetings on one day have to appear as a gap of zero
+ * and be charged. Deduplicating here would silently make same-day pairs free.
+ * `not-same-day` wants the opposite and does its own deduplication.
+ */
+const gatherDays = (
+  attendee: number,
+  candidate: Assignment,
+  index: PlanIndex,
+  scratch: PlanScratch,
+): number => {
+  const { dayList } = scratch;
+  let found = 0;
+
+  for (const meeting of index.meetingsOf[attendee]) {
+    const start = candidate[meeting];
+
+    if (start === index.unscheduled) {
+      continue;
+    }
+
+    dayList[found] = index.dayOrdinalOf[start];
+    found += 1;
+  }
+
+  // Insertion sort: a person's meeting count is small, and this avoids the
+  // closure and the boxing that sorting with a comparator would cost.
+  for (let position = 1; position < found; position += 1) {
+    const value = dayList[position];
+    let hole = position - 1;
+
+    while (hole >= 0 && dayList[hole] > value) {
+      dayList[hole + 1] = dayList[hole];
+      hole -= 1;
+    }
+
+    dayList[hole + 1] = value;
+  }
+
+  return found;
+};
+
+/**
+ * Meeting indices a candidate actually scheduled, paired with their slots.
+ *
+ * Convenient and **not for constraints**. It allocates an object per scheduled
+ * meeting, so a constraint calling it pays that on every candidate the search
+ * touches — measured at 15% of a solve when the structural constraints still
+ * used it. Constraints walk `candidate` directly and skip `index.unscheduled`;
+ * this is for describing a finished plan, where it runs once.
+ */
 const placements = (
   candidate: Assignment,
   index: PlanIndex,
@@ -699,36 +778,26 @@ const occupied = (
 ): readonly number[] =>
   index.spanFor[placement.meeting][placement.slot] ?? [placement.slot];
 
-const daysUsedBy = (
-  person: string,
-  spec: MeetingPlanSpec,
-  candidate: Assignment,
-  index: PlanIndex,
-): readonly number[] =>
-  placements(candidate, index)
-    .filter((placement) =>
-      spec.meetings[placement.meeting].attendees.includes(person),
-    )
-    .map((placement) => index.dayOrdinalOf[placement.slot]);
-
 const buildRuleConstraints = (
   spec: MeetingPlanSpec,
   index: PlanIndex,
+  scratch: PlanScratch,
 ): readonly Constraint<Assignment>[] =>
   (spec.rules ?? []).map((rule, ruleIndex) => {
     if (rule.kind === 'spacing') {
+      const person = index.idOfAttendee.get(rule.person) ?? 0;
+
       return hardConstraint<Assignment>(
         `spacing:${rule.person}`,
         (candidate) => {
-          const days = [
-            ...daysUsedBy(rule.person, spec, candidate, index),
-          ].sort((left, right) => left - right);
+          const found = gatherDays(person, candidate, index, scratch);
+          const { dayList } = scratch;
 
           let violation = 0;
-          for (let position = 1; position < days.length; position += 1) {
+          for (let position = 1; position < found; position += 1) {
             violation += Math.max(
               0,
-              rule.minDays - (days[position] - days[position - 1]),
+              rule.minDays - (dayList[position] - dayList[position - 1]),
             );
           }
 
@@ -738,18 +807,49 @@ const buildRuleConstraints = (
     }
 
     if (rule.kind === 'not-same-day') {
+      const group = new Int32Array(
+        rule.people.map((person) => index.idOfAttendee.get(person) ?? 0),
+      );
+
       return hardConstraint<Assignment>(
         `not-same-day:${rule.people.join('+')}`,
         (candidate) => {
-          const perPerson = rule.people.map(
-            (person) => new Set(daysUsedBy(person, spec, candidate, index)),
-          );
-
+          const { dayStamp, dayMark } = scratch;
           let violation = 0;
-          for (let left = 0; left < perPerson.length; left += 1) {
-            for (let right = left + 1; right < perPerson.length; right += 1) {
-              for (const day of perPerson[left]) {
-                if (perPerson[right].has(day)) {
+
+          for (let left = 0; left < group.length; left += 1) {
+            for (let right = left + 1; right < group.length; right += 1) {
+              // The right person's days become a membership test, the left
+              // person's are walked once each. Two mark arrays because both
+              // have to be live at the same time.
+              const rightStamp = nextStamp(scratch);
+
+              for (const meeting of index.meetingsOf[group[right]]) {
+                const start = candidate[meeting];
+
+                if (start !== index.unscheduled) {
+                  dayStamp[index.dayOrdinalOf[start]] = rightStamp;
+                }
+              }
+
+              const leftStamp = nextStamp(scratch);
+
+              for (const meeting of index.meetingsOf[group[left]]) {
+                const start = candidate[meeting];
+
+                if (start === index.unscheduled) {
+                  continue;
+                }
+
+                const day = index.dayOrdinalOf[start];
+
+                if (dayMark[day] === leftStamp) {
+                  continue;
+                }
+
+                dayMark[day] = leftStamp;
+
+                if (dayStamp[day] === rightStamp) {
                   violation += 1;
                 }
               }
@@ -826,32 +926,59 @@ const buildRuleConstraints = (
     }
 
     if (rule.kind === 'prefer') {
-      const preferred = new Set(rule.slotIds);
+      // The slot set becomes a bitmask over slot positions once, so the test
+      // per placement is an array read rather than hashing a slot id.
+      const named = new Set(rule.slotIds);
+      const preferred = new Uint8Array(
+        spec.slots.map((slot) => (named.has(slot.id) ? 1 : 0)),
+      );
+      const person = index.idOfAttendee.get(rule.person) ?? 0;
 
       return softConstraint<Assignment>(
         `prefer:${rule.person}:${String(ruleIndex)}`,
-        (candidate) =>
-          placements(candidate, index).filter(
-            (placement) =>
-              spec.meetings[placement.meeting].attendees.includes(
-                rule.person,
-              ) && !preferred.has(spec.slots[placement.slot].id),
-          ).length,
+        (candidate) => {
+          let violation = 0;
+
+          for (const meeting of index.meetingsOf[person]) {
+            const start = candidate[meeting];
+
+            if (start !== index.unscheduled && preferred[start] === 0) {
+              violation += 1;
+            }
+          }
+
+          return violation;
+        },
         rule.weight ?? defaultAvoidWeight,
       );
     }
 
     if (rule.kind === 'compact-days') {
+      const meetingCount = spec.meetings.length;
+
       return softConstraint<Assignment>(
         `compact-days:${String(ruleIndex)}`,
         (candidate) => {
-          const days = new Set(
-            placements(candidate, index).map(
-              (placement) => index.dayOrdinalOf[placement.slot],
-            ),
-          );
+          const stamp = nextStamp(scratch);
+          const { dayStamp } = scratch;
+          let distinct = 0;
 
-          return Math.max(0, days.size - 1);
+          for (let meeting = 0; meeting < meetingCount; meeting += 1) {
+            const start = candidate[meeting];
+
+            if (start === index.unscheduled) {
+              continue;
+            }
+
+            const day = index.dayOrdinalOf[start];
+
+            if (dayStamp[day] !== stamp) {
+              dayStamp[day] = stamp;
+              distinct += 1;
+            }
+          }
+
+          return Math.max(0, distinct - 1);
         },
         rule.weight ?? defaultAvoidWeight,
       );
@@ -859,25 +986,42 @@ const buildRuleConstraints = (
 
     if (rule.kind === 'earliness') {
       const latestIndex = Math.max(...spec.slots.map((slot) => slot.index));
+      const meetingCount = spec.meetings.length;
 
       return softConstraint<Assignment>(
         `earliness:${String(ruleIndex)}`,
         (candidate) => {
-          const placed = placements(candidate, index);
+          // Checked before dividing, not after: a single-slot grid has a
+          // latest index of zero and every term would be Infinity.
+          if (latestIndex === 0) {
+            return 0;
+          }
 
-          if (latestIndex === 0 || placed.length === 0) {
+          let total = 0;
+          let placed = 0;
+
+          for (let meeting = 0; meeting < meetingCount; meeting += 1) {
+            const start = candidate[meeting];
+
+            if (start === index.unscheduled) {
+              continue;
+            }
+
+            // Divided per term rather than once at the end, which is the same
+            // number in arithmetic but not in floating point — and this feeds a
+            // comparison in selection, so the rounding is kept exactly as it
+            // was rather than improved.
+            total += index.slotIndexOf[start] / latestIndex;
+            placed += 1;
+          }
+
+          if (placed === 0) {
             return 0;
           }
 
           // Normalised to [0, 1] per meeting so the weight means the same thing
           // regardless of how many slots the caller defined.
-          const total = placed.reduce(
-            (sum, placement) =>
-              sum + spec.slots[placement.slot].index / latestIndex,
-            0,
-          );
-
-          return total / placed.length;
+          return total / placed;
         },
         rule.weight ?? defaultAvoidWeight,
       );
@@ -1051,7 +1195,7 @@ export const createPlanProblem = (
 
   const index = buildIndex(spec);
   const capacity = spec.slotCapacity ?? 1;
-  const scratch = createScratch(index, spec.slots.length);
+  const scratch = createScratch(index, spec.slots.length, spec.meetings.length);
   const meetingCount = spec.meetings.length;
 
   const attendance = hardConstraint<Assignment>('attendance', (candidate) => {
@@ -1175,7 +1319,7 @@ export const createPlanProblem = (
       attendance,
       slotCapacity,
       doubleBooking,
-      ...buildRuleConstraints(spec, index),
+      ...buildRuleConstraints(spec, index, scratch),
     ],
   };
 };
