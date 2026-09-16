@@ -260,6 +260,10 @@ chain.
 
 ## The scheduling scenario
 
+> The scenarios have their own guide:
+> [what meeting scheduling can and cannot express](src/scenarios/README.md). Read that one if you are
+> deciding whether this will handle your problem; this section is about how the simplest model works.
+
 `src/scenarios/meeting-scheduling.ts` is both a worked example and the library's main correctness
 exercise. It models: a sequence of days offering slots, people available in only some of them, and a
 need to give everyone a one-to-one meeting.
