@@ -194,6 +194,43 @@ Every item here has been hit by a real scenario. None is hypothetical.
 alternatives.** The prototype that proved the duration encoding dropped all of that machinery —
 every activity was required and happened exactly once. The combination is the known risk.
 
+## The web page, and what it actually is
+
+There is a route at `packages/main/src/app/meeting-scheduler/` — two files, about 260 lines. It is a
+**JSON scratchpad**, and it is worth being precise about that because the name promises more.
+
+What it does: a textarea holding a spec, a Solve button, four buttons that load worked examples
+(roster, plan, availability, preference), and a rendered result. It calls the same `solveRequest`
+this directory exports, so there is no second copy of any scheduling logic, and it gets the part that
+matters most right — a proof and a failed search are worded differently, and an exact failure shows
+the bottleneck.
+
+What it is not:
+
+- **It runs the solver in the browser, on the main thread, synchronously.** No worker, no server. It
+  uses `defaultRunOptions`, which is about 2.4M evaluations. That is fine for the examples, which are
+  three slots a day and a handful of people. Point it at a real fortnight and the tab freezes for as
+  long as the solve takes — see the costs below.
+- **No day grouping and no clock times.** Output is a flat list of `attendees → slot id`, which is
+  unreadable past roughly fifteen entries.
+- **No group tally, no history, no pinning, no diff against a previous plan.** The only editing is
+  retyping the JSON.
+
+> [!WARNING]
+> **The page does not show how long a meeting is.** It renders the start slot only, so a block
+> occupying five slots looks identical to a one-slot meeting. The CLI was updated to print
+> `mon#3 -> mon#5` when duration landed; this was missed. It is a one-line change to render
+> `entry.end` the same way, and until it is made the page actively misleads about any plan using
+> `durationSlots`.
+
+The route's `metadata.description` is also stale — it still describes only the one-person roster
+model, from before the plan model existed.
+
+Where this is going is not "more of the same page". The conclusion from driving a real calendar was
+that planning is a loop — solve, read, correct, pin, re-solve — and that the page should **check** a
+plan rather than replace it. That needs `Constraint.explain`, so a rule can name its offenders
+instead of returning a bare number. Nothing in this directory offers that yet.
+
 ## What a solve costs
 
 Per evaluation, 14-day grid at 70% occupancy:
@@ -219,6 +256,9 @@ want, lower the budget before optimising anything**, and read `stopReason` to se
 | `meeting-plan.ts` | The general model: meetings, rules, duration, and the constraints. |
 | `meeting-request.ts` | JSON in, plan out. Selector compilation, availability, routing. |
 | `*.test.ts` | Behaviour, including the scenarios that motivated each rule. |
+
+Two front ends consume those, and neither holds scheduling logic of its own:
+`packages/genetic-solver/src/cli.ts` and `packages/main/src/app/meeting-scheduler/`.
 
 ### If you change the constraints
 
