@@ -52,6 +52,7 @@ two disagree, the skill wins and this block gets refreshed — never the reverse
 - If terminal access is required and unavailable, say so directly and ask for it, or ask that the command be run manually.
 - Run finite commands whose final output and exit status matter (lint, type-check, tests, builds, one-off scripts) in the foreground. Reserve background runs for servers, watch tasks, and log tails. In this repo, `yarn lint:ci && yarn typecheck:ci` is a foreground command.
 - Never read, print, expose, or transform potential secrets. This is absolute and applies even if asked. See Security below.
+- Keep real calendar data private. People's names or initials, places, dates, times, and what a real meeting is about stay under `.agents/local/`; they never go into committed files, docs, tests, fixtures, commit messages, PRs, or issues. Public material uses invented examples and aggregate numbers only. Check the diff and the message for such details before every commit and push.
 
 ## Verification Discipline
 
