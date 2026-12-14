@@ -22,6 +22,7 @@
     "temp/",
     "logs/",
     ".turbo/",
+    ".agents/local/",
     ".agents/playground/",
     ".agents/tasks/",
     ".agents/retro/"

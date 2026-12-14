@@ -59,15 +59,18 @@ hard-code absolute site-root URLs. See **ref-sp-js-next-x**.
 
 ## Local Agent Workspaces
 
-The `.agents/playground/`, `.agents/tasks/`, and `.agents/retro/` directories are local-only agent
-workspaces. They are ignored by Git and excluded from AI context through `.ai-policy.json`. Each
-keeps a committed placeholder `.gitignore` so the directory survives a clone.
+The `.agents/local/` directory holds the local-only agent workspaces. It is ignored by Git and
+excluded from AI context through `.ai-policy.json`. Its `tasks/`, `retro/`, and `playground/`
+folders are created on first use; nothing under it is committed. The old paths directly under
+`.agents/` stay in the ignore lists until every clone has run migration 0001
+(`tool-sp-migrate-agent-repo`).
 
 | Path | Purpose | Rule |
 |------|---------|------|
-| `.agents/playground/` | Temporary helper scripts, scratch files, generated local artifacts, and other short-lived agent work. | Do not put committed source, durable documentation, or secrets here. Promote anything reusable into the proper package, script, doc, or skill. |
-| `.agents/tasks/` | Local task tracking, backlog notes, task briefs, validation notes, and temporary planning artifacts. | Keep it local and current. Promote durable decisions into committed docs or skills instead of relying on ignored notes. See `ref-sp-agents-local-tasks` for the lifecycle. |
-| `.agents/retro/` | Retrospectives captured at the end of substantial work. | Read past retros before similar work. See `ref-sp-agents-retro` for the format. |
+| `.agents/local/playground/` | Temporary helper scripts, scratch files, generated local artifacts, and other short-lived agent work. | Do not put committed source, durable documentation, or secrets here. Promote anything reusable into the proper package, script, doc, or skill. |
+| `.agents/local/tasks/` | Local task tracking, backlog notes, task briefs, validation notes, and temporary planning artifacts. | Keep it local and current. Promote durable decisions into committed docs or skills instead of relying on ignored notes. See `ref-sp-agents-local-tasks` for the lifecycle. |
+| `.agents/local/retro/` | Retrospectives captured at the end of substantial work. | Read past retros before similar work. See `ref-sp-agents-retro` for the format. |
+| `.agents/local/collaboration/` | The board where agent sessions on this machine coordinate. | See `ref-sp-agents-cross-session-communication`. |
 
 This repository follows the portable `.agents/` layout directly, so no path translation is needed
 when a shared skill refers to it.

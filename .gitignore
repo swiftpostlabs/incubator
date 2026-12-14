@@ -38,7 +38,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local agent workspaces
+# local agent workspaces (old paths kept until every clone runs migration 0001)
+/.agents/local/
 /.agents/playground/
 /.agents/tasks/
 /.agents/retro/
