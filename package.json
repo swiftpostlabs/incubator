@@ -23,7 +23,7 @@
     "test": "turbo test",
     "test:ci": "turbo test --ui stream",
     "sync:skills": "agentic-tools skills sync",
-    "upgrade:agentic-tools": "yarn upgrade agentic-tools",
+    "update:skills": "agentic-tools skills update",
     "sync:ai-policy": "node --experimental-strip-types scripts/sync-ai-policy.mts",
     "sync:ai-policy:import-vscode": "node --experimental-strip-types scripts/sync-ai-policy.mts --import-vscode",
     "prepare": "yarn sync:ai-policy"
