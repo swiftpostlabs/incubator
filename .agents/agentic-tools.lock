@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "sources": {
+    "github:swiftpostlabs/agentic-tools": {
+      "ref": "main",
+      "commit": "1e3a0fa04a8d9e05513eed20566547c8903b6f84"
+    }
+  }
+}

@@ -37,7 +37,7 @@
     "@types/node": "^25",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "agentic-tools": "github:swiftpostlab/agentic-tools",
+    "agentic-tools": "git+https://github.com/swiftpostlabs/agentic-tools.git#1e3a0fa04a8d9e05513eed20566547c8903b6f84",
     "prettier": "^3.8",
     "turbo": "^2.7",
     "typescript": "^5.9.3"
