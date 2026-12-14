@@ -1,5 +1,6 @@
 {
   "chat.useAgentsMdFile": true,
+  "chat.useNestedAgentsMdFiles": true,
   "files.eol": "\n",
   "files.insertFinalNewline": true,
   "editor.codeActionsOnSave": {
