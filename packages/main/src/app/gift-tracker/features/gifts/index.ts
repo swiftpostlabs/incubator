@@ -3,6 +3,7 @@ export * from './types.ts';
 export * from './utils/gifts.ts';
 export { getCsvRows } from './services/exportCsv.ts';
 export { parseGiftData } from './services/parseGiftData.ts';
+export { getKnownGivers, getReceived } from './services/received.ts';
 export { hasRecipient } from './services/recipients.ts';
 export { getYears, importYear } from './services/years.ts';
 export * from './statistics/analytics.ts';

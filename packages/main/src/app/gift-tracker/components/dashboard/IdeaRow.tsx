@@ -6,6 +6,7 @@ import {
   toSafeUrl,
 } from '../../features/gifts';
 import type { Idea } from '../../features/gifts';
+import { formatDay } from '../formatDay';
 import { formatMoney } from '../formatMoney';
 import StatusBadge from '../StatusBadge';
 import styles from '../../GiftTracker.module.css';
@@ -19,13 +20,6 @@ interface Props {
   onDelete: () => void;
   onCopy: () => void;
 }
-
-/** Follows the browser's regional format, not the site language. */
-const formatDay = (date: string): string =>
-  new Date(`${date}T00:00`).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  });
 
 const IdeaRow: React.FC<Props> = ({
   idea,

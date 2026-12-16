@@ -3,8 +3,13 @@ import { importYear } from '../features/gifts';
 import styles from '../GiftTracker.module.css';
 import { useGiftTracker } from '../GiftTrackerContext';
 
+interface Props {
+  /** Whether to offer copying the people of the year before. */
+  canImport?: boolean;
+}
+
 /** Picks the year the page shows, and adds, fills, or deletes one. */
-const YearNavigation: React.FC = () => {
+const YearNavigation: React.FC<Props> = ({ canImport = true }) => {
   const t = useTranslations('giftTracker.year');
   const {
     data,
@@ -76,7 +81,7 @@ const YearNavigation: React.FC = () => {
         </button>
       </div>
       <div className={styles.yearActions}>
-        {previousYear !== undefined && (
+        {canImport && previousYear !== undefined && (
           <button
             type="button"
             className={`${styles.yearTab} ${styles.importBtn}`}
@@ -101,4 +106,5 @@ const YearNavigation: React.FC = () => {
   );
 };
 
+export type YearNavigationProps = Props;
 export default YearNavigation;

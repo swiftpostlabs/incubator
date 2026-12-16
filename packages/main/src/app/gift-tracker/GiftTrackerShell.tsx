@@ -29,16 +29,21 @@ const STORAGE_KEY = 'gift-tracker';
 
 const driveFormat: SyncFormat<GiftData> = {
   fileName: 'gift-tracker.json',
-  version: 1,
+  // 2 added received gifts, which an older page would drop.
+  version: 2,
   parse: parseGiftData,
-  isEmpty: ({ recipients, manualYears }) =>
-    recipients.length === 0 && manualYears.length === 0,
+  isEmpty: ({ recipients, manualYears, household, received }) =>
+    [recipients, manualYears, household, received].every(
+      (list) => list.length === 0,
+    ),
 };
 
 const createFreshData = (year: number): GiftData => ({
   recipients: [],
   budgets: { [year]: DEFAULT_YEAR_BUDGET },
   manualYears: [],
+  household: [],
+  received: [],
 });
 
 interface Props {

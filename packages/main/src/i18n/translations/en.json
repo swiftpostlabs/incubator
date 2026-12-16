@@ -162,6 +162,7 @@
     "nav": {
       "label": "Views",
       "dashboard": "Dashboard",
+      "received": "Received",
       "stats": "Stats",
       "history": "History",
       "hallOfFame": "Hall of Fame",
@@ -233,7 +234,7 @@
       "imported": "{count, plural, =0 {Everyone is already here.} one {Imported # person.} other {Imported # people.}}",
       "delete": "× Delete {year}",
       "deleteHint": "Delete all data for {year}",
-      "confirmDelete": "Delete {year}, with everyone in it?",
+      "confirmDelete": "Delete {year}, with everyone and every gift in it?",
       "deleted": "Deleted {year}."
     },
     "people": {
@@ -300,6 +301,25 @@
       "category": "Category",
       "status": "Status",
       "notes": "Notes (e.g., Size M, Blue color...)"
+    },
+    "received": {
+      "heading": "Received in {year}",
+      "household": "Us",
+      "householdHelp": "Add the people whose gifts you want to track: you, your partner, or the whole family.",
+      "memberName": "Add one of us",
+      "memberRemoved": "Removed {name}. Gifts already received stay.",
+      "addName": "Add",
+      "removeName": "Remove {name}",
+      "add": "+ Add Received Gift",
+      "empty": "No received gifts here yet.",
+      "receivers": "Who received it?",
+      "givers": "Who gave it?",
+      "giverName": "Add a giver",
+      "date": "Received On",
+      "notes": "Notes (e.g., Occasion, thank-you sent...)",
+      "missingPeople": "Choose at least one person who received it and one who gave it.",
+      "summary": "From {givers} to {receivers}",
+      "deleted": "Deleted gift."
     },
     "dialog": {
       "copyTitle": "Copy \"{title}\" to...",

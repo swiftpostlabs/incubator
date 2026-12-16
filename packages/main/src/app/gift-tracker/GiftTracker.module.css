@@ -1216,7 +1216,7 @@ input[type='range'].scoreRange::-webkit-slider-thumb {
   max-height: none;
   margin: 0 0 0 auto;
 }
-.sidebar .modalContent {
+.modal.sidebar .modalContent {
   position: relative;
   width: 100%;
   max-width: none;
@@ -1227,12 +1227,16 @@ input[type='range'].scoreRange::-webkit-slider-thumb {
   overflow-y: auto;
 }
 .sidebar .modalTitle {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-right: 44px;
   text-align: left;
 }
 .sidebarClose {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 20px;
+  right: 20px;
   width: 44px;
   height: 44px;
   padding: 0;
@@ -1247,16 +1251,67 @@ input[type='range'].scoreRange::-webkit-slider-thumb {
   border-top: 1px solid var(--border);
 }
 .sidebarSection h2 {
+  text-align: left;
   margin: 0;
   font-size: 1rem;
 }
 .sidebarSection p {
+  text-align: left;
   margin: 0;
   color: var(--text-muted);
   font-size: 0.9rem;
 }
 .sidebarSection button {
   min-height: 44px;
+}
+.householdPanel {
+  margin-bottom: 20px;
+  padding: 15px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 12px;
+}
+.householdHelp {
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+.nameList,
+ul.ideasList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nameList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.namePill {
+  display: flex;
+  align-items: center;
+  padding-left: 12px;
+  background: rgba(99, 102, 241, 0.2);
+  border: 1px solid var(--primary);
+  border-radius: 20px;
+  font-size: 0.9rem;
+}
+.namePill button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+}
+.namePill button:hover {
+  color: var(--text);
+}
+.receivedHeading {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.receivedRow {
+  cursor: default;
 }
 button.driveWarning {
   border-color: var(--warning);
