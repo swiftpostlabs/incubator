@@ -520,14 +520,12 @@ const calculateFlags = (company: Company): Flags => {
   // F2: Capex/Revenue > 35% for 2 quarters
   const capexRatioLatest = (latest.capex / latest.revenue) * 100;
   const capexRatioPrevious =
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     previous ? (previous.capex / previous.revenue) * 100 : 0;
   if (capexRatioLatest > 35 && capexRatioPrevious > 35) {
     flags.F2 = true;
   }
 
   // F3: Revenue growth < 10% while capex growth > 25%
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (previous) {
     const revenueGrowth =
       ((latest.revenue - previous.revenue) / previous.revenue) * 100;
@@ -555,7 +553,6 @@ const calculateFlags = (company: Company): Flags => {
   const debtEbitdaLatest =
     latest.ebitda > 0 ? latest.debt / latest.ebitda : Infinity;
   const debtEbitdaPrevious =
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     previous && previous.ebitda > 0 ? previous.debt / previous.ebitda : 0;
   if (debtEbitdaLatest > 3 && debtEbitdaPrevious > 3) {
     flags.F6 = true;

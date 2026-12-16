@@ -143,12 +143,14 @@ const DataQualityCharts: React.FC<Props> = ({ result }) => {
               cx="50%"
               cy="50%"
               labelLine={false}
-              label={(entry) => `${entry.name}: ${entry.value.toFixed(1)}%`}
+              label={({ name, value }: { name: string; value: number }) =>
+                `${name}: ${value.toFixed(1)}%`
+              }
               outerRadius={100}
               fill="#8884d8"
               dataKey="value"
             >
-              {completenessData.map((entry, index) => (
+              {completenessData.map((_entry, index) => (
                 <Cell
                   key={`cell-${index}`}
                   fill={index === 0 ? COLORS[4] : COLORS[2]}

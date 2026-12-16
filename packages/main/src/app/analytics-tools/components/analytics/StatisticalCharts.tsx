@@ -14,9 +14,6 @@ import {
   Tooltip,
   Legend,
   ResponsiveContainer,
-  ScatterChart,
-  Scatter,
-  Cell,
 } from 'recharts';
 import { staticTheme } from '@/styles/staticTheme';
 import type { StatisticalAnalysisResult } from '../../types/analytics';

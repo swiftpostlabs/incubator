@@ -24,14 +24,7 @@ import { performStatisticalAnalysis } from './features/statistical-analysis/stat
 import { performDataQualityAnalysis } from './features/data-quality/dataQualityAnalysis';
 import { performBusinessAnalytics } from './features/business-analytics/businessAnalytics';
 import { performTimeSeriesAnalysis } from './features/time-series/timeSeriesAnalysis';
-import type {
-  AnalysisType,
-  AnalysisResult,
-  StatisticalAnalysisResult,
-  DataQualityResult,
-  BusinessAnalyticsResult,
-  TimeSeriesResult,
-} from './types/analytics';
+import type { AnalysisType, AnalysisResult } from './types/analytics';
 
 const steps = ['Upload Data', 'Select Analyses', 'View Results'];
 
@@ -53,7 +46,7 @@ const AnalyticsPage: React.FC = () => {
 
   const handleFileUpload = useCallback(
     (file: File) => {
-      uploadFile(file);
+      void uploadFile(file);
       setActiveStep(1);
       setSelectedAnalyses(new Set());
       setAnalysisResults(new Map());
@@ -74,7 +67,7 @@ const AnalyticsPage: React.FC = () => {
     });
   }, []);
 
-  const handleRunAnalyses = useCallback(async () => {
+  const handleRunAnalyses = useCallback(() => {
     if (!dataset || selectedAnalyses.size === 0) {
       return;
     }
