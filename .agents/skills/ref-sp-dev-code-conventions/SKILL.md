@@ -142,6 +142,18 @@ export const useCustomFeature = <TValue,>(initialValue: TValue) => {
 };
 ```
 
+## Test Ids
+
+Browser tests and scripts find controls by `data-testid`, never by label or placeholder: those change
+with the wording and the language. Asserting on text a user must read is fine.
+
+- Ids are kebab-case and say what the control does: `person-add`, `settings-open`.
+- Tell repeated controls apart with `data-name`, and expose a state a test waits for with
+  `data-status`, instead of building either into the id.
+- A control whose action changes gets the id of its current action.
+- A component that picks its props must pass `data-testid` on. TypeScript does not report an unknown
+  hyphenated attribute, so a dropped one shows only in the page. Elysium's `Link` passes it on.
+
 ## General Patterns
 
 - **No unnecessary libraries.** Before proposing a new dependency, always ask the user and do a
