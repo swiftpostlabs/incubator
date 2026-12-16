@@ -1,0 +1,280 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import { getCsvRows } from './services/exportCsv.ts';
+import { createGroup, dismissGroup } from './services/groups.ts';
+import { parseGiftData } from './services/parseGiftData.ts';
+import { addIdea, copyIdea, createRecipient } from './services/recipients.ts';
+import { getYears, importYear, removeYear } from './services/years.ts';
+import * as analytics from './statistics/analytics.ts';
+import { getHistory } from './statistics/history.ts';
+import { getHallOfFame, getYearlyStats } from './statistics/yearly.ts';
+import { IdeaSchema } from './types.ts';
+import type { GiftData, Idea, Recipient } from './types.ts';
+import { membersFromName, toSafeUrl } from './utils/gifts.ts';
+
+const idea = (overrides: Partial<Idea> & { id: string }): Idea =>
+  IdeaSchema.parse({ title: overrides.id, ...overrides });
+
+const person = (name: string, ideas: Idea[] = [], year = 2026): Recipient =>
+  createRecipient(name, year, { id: `${name}-${year}`, ideas });
+
+const dataOf = (...recipients: Recipient[]): GiftData => ({
+  recipients,
+  budgets: {},
+  manualYears: [],
+});
+
+const findCard = (data: GiftData, name: string): Recipient => {
+  const card = data.recipients.find((recipient) => recipient.name === name);
+  assert.ok(card, `no card for ${name}`);
+  return card;
+};
+
+describe('parseGiftData', () => {
+  test('reads a v43 backup', () => {
+    const data = parseGiftData({
+      recipients: [
+        {
+          id: 'r1',
+          name: 'Ada & Bruno',
+          year: 2025,
+          ideas: [
+            { id: 'a', title: 'Lamp', price: '12.5', hasIt: true },
+            { id: 'b', title: 'Mug', price: '', assignee: 'Ada', qty: 2 },
+            { id: 'c', title: 'Map', assignee: 'all', selected: true },
+          ],
+        },
+      ],
+      budgets: { 2025: 300 },
+      manualYears: [2024],
+    });
+    const [card] = data?.recipients ?? [];
+    assert.deepEqual(card.members, ['Ada', 'Bruno']);
+    assert.equal(card.ideas[0].price, 12.5);
+    assert.equal(card.ideas[0].rejectionReason, 'hasIt');
+    assert.equal(card.ideas[1].price, 0);
+    assert.deepEqual(card.ideas[1].assignees, ['Ada']);
+    assert.equal(card.ideas[2].assignees, null);
+    assert.equal(card.ideas[2].likelihood, 5);
+    assert.deepEqual(data?.budgets, { 2025: 300 });
+  });
+
+  test('returns its own output unchanged', () => {
+    const data = dataOf(person('Ada', [idea({ id: 'a', price: 3 })]));
+    assert.deepEqual(parseGiftData(JSON.parse(JSON.stringify(data))), data);
+  });
+
+  test('rejects anything else', () => {
+    for (const value of [null, [], 'x', {}, { recipients: [{ name: 1 }] }]) {
+      assert.equal(parseGiftData(value), null);
+    }
+  });
+});
+
+describe('groups', () => {
+  test('a custom name does not change who is in the group', () => {
+    const data = createGroup(
+      dataOf(person('Ada'), person('Bruno')),
+      ['Ada-2026', 'Bruno-2026'],
+      'Grandparents',
+    );
+    assert.deepEqual(findCard(data, 'Grandparents').members, ['Ada', 'Bruno']);
+  });
+
+  test('the same gift on two cards becomes one, at the average price', () => {
+    const data = createGroup(
+      dataOf(
+        person('Ada', [idea({ id: 'a', title: 'Mug', price: 10 })]),
+        person('Bruno', [idea({ id: 'b', title: 'mug ', price: 20 })]),
+      ),
+      ['Ada-2026', 'Bruno-2026'],
+      '',
+    );
+    const [mug, ...others] = findCard(data, 'Ada & Bruno').ideas;
+    assert.equal(others.length, 0);
+    assert.equal(mug.qty, 2);
+    assert.equal(mug.price, 15);
+    assert.deepEqual(mug.assignees, ['Ada', 'Bruno']);
+  });
+
+  const grouped = (ideas: Idea[]): GiftData =>
+    dataOf(
+      createRecipient('Trio', 2026, {
+        id: 'trio',
+        members: ['Ada', 'Bruno', 'Carla'],
+        ideas,
+      }),
+    );
+
+  test('dismissing keeps the total spent, to the cent', () => {
+    const before = grouped([
+      idea({ id: 'a', price: 100, selected: true }),
+      idea({ id: 'b', price: 7, qty: 2, selected: true, assignees: ['Ada'] }),
+    ]);
+    const after = dismissGroup(before, 'trio');
+    assert.equal(getYearlyStats(before, 2026).spent, 114);
+    assert.equal(getYearlyStats(after, 2026).spent.toFixed(2), '114.00');
+    assert.deepEqual(
+      ['Ada', 'Bruno', 'Carla'].map((n) => findCard(after, n).ideas[0].price),
+      [33.34, 33.33, 33.33],
+    );
+    assert.equal(findCard(after, 'Ada').ideas[1].qty, 2);
+  });
+
+  test('dismissing adds to an existing card without changing the old data', () => {
+    const before = grouped([idea({ id: 'a', price: 9 })]);
+    before.recipients.push(person('Ada', [idea({ id: 'own' })]));
+    const snapshot = structuredClone(before);
+    const after = dismissGroup(before, 'trio');
+    assert.equal(findCard(after, 'Ada').ideas.length, 2);
+    assert.equal(after.recipients.length, 3);
+    assert.deepEqual(before, snapshot);
+  });
+});
+
+describe('cards and years', () => {
+  test('only the first idea on a card starts selected', () => {
+    const draft = idea({ id: 'x' });
+    const once = addIdea(dataOf(person('Ada')), 'Ada-2026', draft);
+    const twice = addIdea(once, 'Ada-2026', draft);
+    assert.deepEqual(
+      findCard(twice, 'Ada').ideas.map((i) => i.selected),
+      [true, false],
+    );
+  });
+
+  test('a copied idea forgets who it was for', () => {
+    const data = copyIdea(
+      dataOf(person('Ada')),
+      idea({ id: 'x', assignees: ['Bruno'] }),
+      ['Ada-2026'],
+    );
+    assert.equal(findCard(data, 'Ada').ideas[0].assignees, null);
+  });
+
+  test('importing a year skips people already there', () => {
+    const { data, count } = importYear(
+      dataOf(person('Ada', [], 2025), person('Bruno', [], 2025), person('ada')),
+      2025,
+      2026,
+    );
+    assert.equal(count, 1);
+    assert.equal(data.recipients.length, 4);
+  });
+
+  test('removing a year removes its budget too', () => {
+    const data = { ...dataOf(person('Ada')), budgets: { 2026: 5, 2025: 6 } };
+    const after = removeYear(data, 2026);
+    assert.deepEqual(after.budgets, { 2025: 6 });
+    assert.deepEqual(getYears(after, 2027), [2027, 2025]);
+  });
+});
+
+describe('statistics', () => {
+  const couple = createRecipient('Ada & Bruno', 2026, {
+    id: 'couple',
+    ideas: [
+      idea({
+        id: 'dinner',
+        price: 90,
+        selected: true,
+        appreciation: 8,
+        likelihood: 8,
+        notes: 'Friday',
+      }),
+      idea({
+        id: 'phone',
+        price: 400,
+        rejectionReason: 'expensive',
+        appreciation: 9,
+        likelihood: 3,
+      }),
+    ],
+  });
+  const data = { ...dataOf(couple, person('Carla')), budgets: { 2026: 60 } };
+
+  test('splits shared gifts and lists people with none', () => {
+    const stats = getYearlyStats(data, 2026);
+    assert.equal(stats.isOver, true);
+    assert.equal(stats.percent, 150);
+    assert.deepEqual(
+      stats.ranking.map((share) => [share.person, share.title, share.price]),
+      [
+        ['Ada', 'dinner', 45],
+        ['Bruno', 'dinner', 45],
+        ['Carla', null, 0],
+      ],
+    );
+    assert.equal(getHallOfFame(data).length, 2);
+  });
+
+  test('history filters by person and reason, and carries notes', () => {
+    const [row, ...others] = getHistory(data, {
+      mode: 'bought',
+      people: ['Ada'],
+      reasons: [],
+    });
+    assert.equal(others.length, 0);
+    assert.equal(row.notes, 'Friday');
+    const rejected = (reasons: ('expensive' | 'hasIt')[]) =>
+      getHistory(data, { mode: 'rejected', people: [], reasons }).length;
+    assert.equal(rejected(['hasIt']), 0);
+    assert.equal(rejected(['expensive']), 2);
+  });
+
+  test('analytics', () => {
+    assert.deepEqual(analytics.getKpis(data), {
+      totalSpent: 90,
+      giftCount: 1,
+      averageCost: 90,
+    });
+    const intuition = analytics.getIntuition(data);
+    assert.deepEqual(
+      [intuition.spotOn, intuition.under, intuition.over],
+      [50, 50, 0],
+    );
+    assert.equal(analytics.getMissedGifts(data)[0].title, 'phone');
+    assert.equal(analytics.getProfiles(data)[0].indecision, 2);
+    assert.equal(analytics.getProfiles(data)[2].indecision, null);
+  });
+
+  test('planning habits sort by days before the event', () => {
+    const planned = (boughtDate: string) =>
+      idea({ id: boughtDate, boughtDate, deliveryDate: '2026-12-24' });
+    const habits = analytics.getPlanningHabits(
+      dataOf(
+        person('Ada', [
+          planned('2026-12-22'),
+          planned('2026-12-17'),
+          planned('2026-11-24'),
+          planned('2026-11-23'),
+          planned('2026-12-25'),
+          planned(''),
+        ]),
+      ),
+    );
+    assert.deepEqual(
+      habits.map(({ count }) => count),
+      [1, 1, 1, 1],
+    );
+  });
+
+  test('CSV has one row per card', () => {
+    const rows = getCsvRows(data, (reason) => reason);
+    assert.equal(rows.length, 3);
+    assert.deepEqual(rows[1].slice(0, 4), [
+      2026,
+      'Ada & Bruno',
+      'dinner (x1)',
+      90,
+    ]);
+  });
+});
+
+test('names and links', () => {
+  assert.deepEqual(membersFromName('Ada e Bruno'), ['Ada', 'Bruno']);
+  assert.deepEqual(membersFromName('Andrea'), ['Andrea']);
+  assert.equal(toSafeUrl('shop.example/x'), 'https://shop.example/x');
+  assert.equal(toSafeUrl('javascript:alert(1)'), null);
+});

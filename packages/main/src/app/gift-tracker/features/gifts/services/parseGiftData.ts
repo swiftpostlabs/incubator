@@ -1,0 +1,66 @@
+import { GiftDataSchema } from '../types.ts';
+import type { GiftData } from '../types.ts';
+import { getAssignees, membersFromName } from '../utils/gifts.ts';
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** v43 marked owned gifts with `hasIt` and single assignees with `assignee`. */
+const upgradeIdea = (idea: unknown): unknown => {
+  if (!isRecord(idea)) {
+    return idea;
+  }
+  const { hasIt, assignee, ...rest } = idea;
+  return {
+    ...rest,
+    rejectionReason: rest.rejectionReason || (hasIt === true ? 'hasIt' : ''),
+    assignees:
+      Array.isArray(rest.assignees) ? rest.assignees
+      : typeof assignee === 'string' && assignee !== 'all' ? [assignee]
+      : null,
+  };
+};
+
+const upgradeRecipient = (recipient: unknown): unknown => {
+  if (!isRecord(recipient)) {
+    return recipient;
+  }
+  return {
+    ...recipient,
+    members:
+      recipient.members ??
+      (typeof recipient.name === 'string' ?
+        membersFromName(recipient.name)
+      : undefined),
+    ideas:
+      Array.isArray(recipient.ideas) ? recipient.ideas.map(upgradeIdea) : [],
+  };
+};
+
+/**
+ * Reads current data or a GiftTracker v43 backup. Returns null when the value
+ * is neither, so callers never replace good data with something half-read.
+ */
+export const parseGiftData = (value: unknown): GiftData | null => {
+  if (!isRecord(value) || !Array.isArray(value.recipients)) {
+    return null;
+  }
+  const result = GiftDataSchema.safeParse({
+    recipients: value.recipients.map(upgradeRecipient),
+    budgets: value.budgets ?? {},
+    manualYears: value.manualYears ?? [],
+  });
+  if (!result.success) {
+    return null;
+  }
+  return {
+    ...result.data,
+    recipients: result.data.recipients.map((recipient) => ({
+      ...recipient,
+      ideas: recipient.ideas.map((idea) => ({
+        ...idea,
+        assignees: idea.assignees && getAssignees(idea, recipient.members),
+      })),
+    })),
+  };
+};
