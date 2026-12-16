@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Publishes main again by hand, for example after a repository variable changed.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -41,35 +43,31 @@ jobs:
       - name: Build website
         run: yarn build
 
+      - name: Upload the site
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./packages/main/out
+
+  # Needs the repository's Settings → Pages → Source set to "GitHub Actions".
   deploy:
     name: Deploy
     needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    # One publish at a time: two merges in a row each start one.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
-      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: 'yarn'
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-
-      - name: Build website
-        run: yarn build
-
-      - name: Deploy
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./packages/main/out
+      - id: deployment
+        uses: actions/deploy-pages@v5
 
   dependabot-automerge:
     needs: build

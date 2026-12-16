@@ -63,7 +63,7 @@ See more: <https://stackoverflow.com/a/51508426/2219492>
 
 ### Issues with your first deploy
 
-However, for the first setup, you my need to follow [these additional steps](https://github.com/peaceiris/actions-gh-pages?tab=readme-ov-file#%EF%B8%8F-first-deployment-with-github_token).
+For the first setup, set the repository's Settings → Pages → Source to "GitHub Actions".
 
 ### Issues with subpath (broken assets)
 
