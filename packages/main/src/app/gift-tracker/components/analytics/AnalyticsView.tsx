@@ -1,18 +1,16 @@
+'use client';
+
 import { useTranslations } from 'next-intl';
 import { getKpis } from '../../features/gifts';
-import type { GiftData } from '../../features/gifts';
 import { formatMoney } from '../formatMoney';
 import styles from '../../GiftTracker.module.css';
+import { useGiftTracker } from '../../GiftTrackerContext';
 import CategoryInsights from './CategoryInsights';
 import GeneralTrends from './GeneralTrends';
 import RiskAndEfficiency from './RiskAndEfficiency';
 
-interface Props {
-  data: GiftData;
-  years: number[];
-}
-
-const AnalyticsView: React.FC<Props> = ({ data, years }) => {
+const AnalyticsView: React.FC = () => {
+  const { data, years } = useGiftTracker();
   const t = useTranslations('giftTracker.analytics');
   const { totalSpent, giftCount, averageCost } = getKpis(data);
   const kpis = [
@@ -38,5 +36,4 @@ const AnalyticsView: React.FC<Props> = ({ data, years }) => {
   );
 };
 
-export type AnalyticsViewProps = Props;
 export default AnalyticsView;

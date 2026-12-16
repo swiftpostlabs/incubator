@@ -1,15 +1,14 @@
+'use client';
+
 import { useTranslations } from 'next-intl';
 import { getHallOfFame } from '../../features/gifts';
-import type { GiftData } from '../../features/gifts';
 import styles from '../../GiftTracker.module.css';
+import { useGiftTracker } from '../../GiftTrackerContext';
 import GiftName from './GiftName';
 import ScoreBar from './ScoreBar';
 
-interface Props {
-  data: GiftData;
-}
-
-const HallOfFameView: React.FC<Props> = ({ data }) => {
+const HallOfFameView: React.FC = () => {
+  const { data } = useGiftTracker();
   const t = useTranslations('giftTracker');
   return (
     <div className={styles.rankingSection}>
@@ -46,5 +45,4 @@ const HallOfFameView: React.FC<Props> = ({ data }) => {
   );
 };
 
-export type HallOfFameViewProps = Props;
 export default HallOfFameView;

@@ -1,22 +1,14 @@
 import { useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import Link from '@swiftpost/elysium/ui/Link';
 import styles from '../GiftTracker.module.css';
+import { routeKeys, routes } from '../routes';
 import SettingsSidebar from './SettingsSidebar';
 
-export const views = [
-  'dashboard',
-  'stats',
-  'history',
-  'hallOfFame',
-  'analytics',
-] as const;
-export type View = (typeof views)[number];
-
 interface Props {
-  view: View;
   driveControl?: React.ReactNode;
   showArchived: boolean;
-  onViewChange: (view: View) => void;
   onShowArchivedChange: (showArchived: boolean) => void;
   onExportCsv: () => void;
   onBackup: () => void;
@@ -25,10 +17,8 @@ interface Props {
 }
 
 const AppHeader: React.FC<Props> = ({
-  view,
   driveControl,
   showArchived,
-  onViewChange,
   onShowArchivedChange,
   onExportCsv,
   onBackup,
@@ -38,20 +28,15 @@ const AppHeader: React.FC<Props> = ({
   const t = useTranslations('giftTracker');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
-  const getViewClassName = (option: View) =>
-    [
-      option === 'analytics' && styles.analyticsTab,
-      option === view && styles.active,
-    ]
-      .filter(Boolean)
-      .join(' ');
+  // The path ends in a slash once exported, but not always in development.
+  const path = usePathname().replace(/\/$/, '');
 
   return (
     <header className={styles.appHeader}>
       <h1>🎁 {t('heading')}</h1>
       <div className={styles.headerColumn}>
         <nav className={styles.headerRow} aria-label={t('nav.label')}>
-          {view === 'dashboard' && (
+          {path === routes.dashboard && (
             <label
               className={styles.checkboxLabel}
               title={t('nav.showDoneHint')}
@@ -66,19 +51,25 @@ const AppHeader: React.FC<Props> = ({
               {t('nav.showDone')}
             </label>
           )}
-          {views.map((option) => (
-            <button
-              key={option}
-              type="button"
-              className={getViewClassName(option)}
-              aria-current={option === view ? 'page' : undefined}
-              onClick={() => {
-                onViewChange(option);
-              }}
-            >
-              {t(`nav.${option}`)}
-            </button>
-          ))}
+          {routeKeys.map((key) => {
+            const isCurrent = routes[key] === path;
+            return (
+              <Link
+                key={key}
+                href={routes[key]}
+                className={[
+                  styles.navLink,
+                  key === 'analytics' && styles.analyticsTab,
+                  isCurrent && styles.active,
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                aria-current={isCurrent ? 'page' : undefined}
+              >
+                {t(`nav.${key}`)}
+              </Link>
+            );
+          })}
         </nav>
         <div className={styles.headerRow}>
           {driveControl}

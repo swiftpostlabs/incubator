@@ -10,6 +10,8 @@ interface Props {
   external?: boolean;
   blank?: boolean;
   sx?: SxProps;
+  className?: string;
+  'aria-current'?: React.AriaAttributes['aria-current'];
 }
 
 const Link: React.FC<Props> = ({
@@ -19,10 +21,14 @@ const Link: React.FC<Props> = ({
   inheritStyle,
   blank,
   sx,
+  className,
+  'aria-current': ariaCurrent,
 }) => {
   return (
     <BaseLink
       href={href}
+      className={className}
+      aria-current={ariaCurrent}
       {...(!external && { component: NextLink })}
       {...(inheritStyle && {
         color: 'inherit',

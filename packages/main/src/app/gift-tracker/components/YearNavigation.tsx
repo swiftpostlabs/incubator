@@ -1,24 +1,20 @@
 import { useTranslations } from 'next-intl';
+import { importYear } from '../features/gifts';
 import styles from '../GiftTracker.module.css';
+import { useGiftTracker } from '../GiftTrackerContext';
 
-interface Props {
-  years: number[];
-  selectedYear: number;
-  onSelect: (year: number) => void;
-  onAdd: (year: number) => void;
-  onImport: (from: number) => void;
-  onDelete: () => void;
-}
-
-const YearNavigation: React.FC<Props> = ({
-  years,
-  selectedYear,
-  onSelect,
-  onAdd,
-  onImport,
-  onDelete,
-}) => {
+/** Picks the year the page shows, and adds, fills, or deletes one. */
+const YearNavigation: React.FC = () => {
   const t = useTranslations('giftTracker.year');
+  const {
+    data,
+    years,
+    selectedYear,
+    currentYear,
+    setSelectedYear,
+    actions,
+    runUndoable,
+  } = useGiftTracker();
   // Newest first, so the next entry is the year before.
   const previousYear = years[years.indexOf(selectedYear) + 1];
 
@@ -32,7 +28,27 @@ const YearNavigation: React.FC<Props> = ({
       window.alert(t('invalid'));
       return;
     }
-    onAdd(Number(answer));
+    actions.addYear(Number(answer));
+    setSelectedYear(Number(answer));
+  };
+
+  const handleImport = (from: number) => {
+    if (window.confirm(t('confirmImport', { year: String(from) }))) {
+      const { count } = importYear(data, from, selectedYear);
+      runUndoable(t('imported', { count }), () => {
+        actions.importYear(from, selectedYear);
+      });
+    }
+  };
+
+  const handleDelete = () => {
+    const year = String(selectedYear);
+    if (window.confirm(t('confirmDelete', { year }))) {
+      runUndoable(t('deleted', { year }), () => {
+        actions.removeYear(selectedYear);
+        setSelectedYear(currentYear);
+      });
+    }
   };
 
   return (
@@ -45,7 +61,7 @@ const YearNavigation: React.FC<Props> = ({
             className={`${styles.yearTab} ${year === selectedYear ? styles.active : ''}`}
             aria-pressed={year === selectedYear}
             onClick={() => {
-              onSelect(year);
+              setSelectedYear(year);
             }}
           >
             {year}
@@ -66,7 +82,7 @@ const YearNavigation: React.FC<Props> = ({
             className={`${styles.yearTab} ${styles.importBtn}`}
             title={t('importHint', { year: String(previousYear) })}
             onClick={() => {
-              onImport(previousYear);
+              handleImport(previousYear);
             }}
           >
             {t('import', { year: String(previousYear) })}
@@ -76,7 +92,7 @@ const YearNavigation: React.FC<Props> = ({
           type="button"
           className={`${styles.yearTab} ${styles.deleteYearBtn}`}
           title={t('deleteHint', { year: String(selectedYear) })}
-          onClick={onDelete}
+          onClick={handleDelete}
         >
           {t('delete', { year: String(selectedYear) })}
         </button>
@@ -85,5 +101,4 @@ const YearNavigation: React.FC<Props> = ({
   );
 };
 
-export type YearNavigationProps = Props;
 export default YearNavigation;
