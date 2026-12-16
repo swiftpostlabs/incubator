@@ -23,7 +23,8 @@ Each experiment is a route folder under `src/app/<subproject>/`, listed on the h
 | Bringing in an app from elsewhere | `tool-sp-adopt-web-project` |
 
 Removing a subproject means deleting its route folder, its entry in the home list, its strings, and
-its row above — plus its domain folder in `src/features/`, if it has one. So:
+its row above — plus its domain folder in `src/features/` and that folder's row in the guide there, if
+it has one. Then search the docs and skills for its name: some use it as an example. So:
 
 - Keep a subproject's own code under its own folder (`components/`, `features/`, `types/`).
 - Put a capability that knows nothing about the subproject (storage, sync, downloads, undo) in
@@ -33,10 +34,11 @@ its row above — plus its domain folder in `src/features/`, if it has one. So:
 - Add new user-facing strings to **every** catalog in `src/i18n/translations/`.
 - Logic that has no React or Next dependency and could serve more than one subproject belongs in
   its own package (as `@swiftpost/genetic-solver` does), not here.
-- Give each view its own route when a subproject has several, with the shared state in a layout.
-- A page that saves user data offers Google Drive as the main way to load and save, and saves by
+- In a new subproject, give each view its own route, with the shared state in a layout.
+- A new page that saves user data offers Google Drive as the main way to load and save, and saves by
   itself while connected. Local backup and restore are secondary options. The README of
-  `src/features/google-drive-sync/` says how to present it.
+  `src/features/google-drive-sync/` says how to present it. The expense tracker keeps its data in
+  the browser only.
 - Each subproject, and each feature in it, has an `AGENTS.md` with the rules that the code does not
   show. Update it in the same change as the rule, and add its row above.
 
