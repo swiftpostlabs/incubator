@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createDriveClient } from '../services/driveClient.ts';
 import { loadGoogleSignIn, requestToken } from '../services/googleSignIn.ts';
-import { sessionStore } from '../services/sessionStore.ts';
+import { SESSION_KEY, sessionStore } from '../services/sessionStore.ts';
 import { syncOnce, toComparableText } from '../services/syncOnce.ts';
 import type { SyncFormat } from '../services/syncOnce.ts';
 import { SyncBaseSchema, SyncError } from '../types.ts';
 import type {
   SyncBase,
+  SyncConflict,
   SyncErrorCode,
   SyncSide,
   SyncStatus,
@@ -14,6 +15,7 @@ import type {
 
 /** Long enough to send a burst of edits once. */
 const UPLOAD_DELAY_MS = 1500;
+const RETRY_DELAY_MS = 30_000;
 
 const getBaseKey = (fileName: string) => `google-drive-sync:${fileName}`;
 
@@ -47,7 +49,15 @@ interface Options<TData> {
   data: TData;
   /** False until `data` holds what this device stored. */
   isReady: boolean;
-  onRemoteData: (data: TData) => void;
+  /**
+   * Whether `data` was found on this device when the page loaded. If not, it may
+   * have been lost, so it does not count as a change made here.
+   */
+  wasStored: boolean;
+  /** Whether this device holds the current `data`, not only the page. */
+  isSaved: boolean;
+  /** Stores the data and returns whether that worked. */
+  onRemoteData: (data: TData) => boolean;
 }
 
 /**
@@ -55,28 +65,53 @@ interface Options<TData> {
  *
  * Google's access lasts about an hour. Until then a reload stays connected;
  * afterwards it takes one click, since a page without a server cannot renew it.
- * `isLinked` tells whether this device has synced before.
+ * `isLinked` tells whether this device has synced before. All open tabs of a page
+ * connect and disconnect together.
  */
 export const useDriveSync = <TData>({
   clientId,
   format,
   data,
   isReady,
+  wasStored,
+  isSaved,
   onRemoteData,
 }: Options<TData>) => {
   const [status, setStatus] = useState<SyncStatus>('disconnected');
   const [errorCode, setErrorCode] = useState<SyncErrorCode | null>(null);
-  const [conflictSavedAt, setConflictSavedAt] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<SyncConflict | null>(null);
   const [isLinked, setIsLinked] = useState(false);
 
   const token = useRef<string | null>(null);
   const isRunning = useRef(false);
   const isQueued = useRef(false);
-  const hasConflict = useRef(false);
-  const latest = useRef({ data, onRemoteData });
+  const openConflict = useRef<SyncConflict | null>(null);
+  const mayEmptyDrive = useRef(false);
+  /** The last sync, while this device could not store the data it was about. */
+  const unsavedBase = useRef<SyncBase | null>(null);
+  const latest = useRef({ data, isSaved, onRemoteData });
   useEffect(() => {
-    latest.current = { data, onRemoteData };
-  }, [data, onRemoteData]);
+    latest.current = { data, isSaved, onRemoteData };
+  }, [data, isSaved, onRemoteData]);
+  useEffect(() => {
+    if (!format.isEmpty(data)) {
+      mayEmptyDrive.current = false;
+    }
+  }, [data, format]);
+
+  const getBase = useCallback(
+    () => unsavedBase.current ?? readBase(format.fileName),
+    [format],
+  );
+
+  /** Forgets what the last sync held, but not that there was one. */
+  const forgetLastCopy = useCallback(() => {
+    const base = getBase();
+    unsavedBase.current = null;
+    if (base !== null) {
+      writeBase(format.fileName, { ...base, text: null });
+    }
+  }, [format, getBase]);
 
   const isAvailable = clientId !== undefined && clientId !== '';
 
@@ -100,12 +135,15 @@ export const useDriveSync = <TData>({
   }, []);
 
   const sync = useCallback(
-    async (keep?: SyncSide) => {
+    async (side?: SyncSide) => {
       if (isRunning.current) {
         isQueued.current = true;
         return;
       }
       isRunning.current = true;
+      const answered = openConflict.current;
+      let keep =
+        side && answered ? { side, savedAt: answered.savedAt } : undefined;
       try {
         do {
           isQueued.current = false;
@@ -118,8 +156,9 @@ export const useDriveSync = <TData>({
             drive: createDriveClient(session),
             format,
             getLocal: () => latest.current.data,
-            base: readBase(format.fileName),
+            base: getBase(),
             keep,
+            mayEmptyDrive: () => mayEmptyDrive.current,
           });
           keep = undefined;
           if (token.current !== session) {
@@ -128,19 +167,27 @@ export const useDriveSync = <TData>({
           }
           setErrorCode(null);
           if (result.kind === 'conflict') {
-            hasConflict.current = true;
-            setConflictSavedAt(result.savedAt);
+            const { savedAt, reason } = result;
+            openConflict.current = { savedAt, reason };
+            setConflict(openConflict.current);
             setStatus('conflict');
             return;
           }
-          hasConflict.current = false;
-          setConflictSavedAt(null);
-          writeBase(format.fileName, result.base);
-          setIsLinked(true);
+          openConflict.current = null;
+          setConflict(null);
           if (result.kind === 'downloaded') {
             latest.current.data = result.data;
-            latest.current.onRemoteData(result.data);
+            latest.current.isSaved = latest.current.onRemoteData(result.data);
           }
+          // Recorded only with the data stored here: otherwise, after a reload,
+          // the older data on this device would look like a newer change.
+          if (latest.current.isSaved) {
+            unsavedBase.current = null;
+            writeBase(format.fileName, result.base);
+          } else {
+            unsavedBase.current = result.base;
+          }
+          setIsLinked(true);
           setStatus('synced');
         } while (isQueued.current);
       } catch (error) {
@@ -151,7 +198,7 @@ export const useDriveSync = <TData>({
         isRunning.current = false;
       }
     },
-    [fail, format],
+    [fail, format, getBase],
   );
 
   useEffect(() => {
@@ -162,22 +209,25 @@ export const useDriveSync = <TData>({
     if (readBase(format.fileName) === null) {
       return;
     }
+    if (!wasStored) {
+      forgetLastCopy();
+    }
     token.current = sessionStore.read();
     if (token.current !== null) {
       void sync();
     }
-  }, [format, isAvailable, isReady, sync]);
+  }, [forgetLastCopy, format, isAvailable, isReady, sync, wasStored]);
 
   /** Uploads local changes; does nothing when there are none. */
   const syncIfChanged = useCallback(() => {
-    if (token.current === null || hasConflict.current) {
+    if (token.current === null || openConflict.current) {
       return;
     }
     const text = toComparableText(latest.current.data, format.parse);
-    if (readBase(format.fileName)?.text !== text) {
+    if (getBase()?.text !== text) {
       void sync();
     }
-  }, [format, sync]);
+  }, [format, getBase, sync]);
 
   useEffect(() => {
     if (!isReady) {
@@ -194,7 +244,7 @@ export const useDriveSync = <TData>({
       if (document.visibilityState === 'hidden') {
         // The page may never come back, so do not wait for the timer.
         syncIfChanged();
-      } else if (token.current !== null && !hasConflict.current) {
+      } else if (token.current !== null && !openConflict.current) {
         // Another device may have saved meanwhile.
         void sync();
       }
@@ -204,6 +254,26 @@ export const useDriveSync = <TData>({
       document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [sync, syncIfChanged]);
+
+  // A failed save must not wait for the next edit.
+  useEffect(() => {
+    if (status !== 'error' || errorCode !== 'request') {
+      return;
+    }
+    const retry = () => {
+      void sync();
+    };
+    const timer = setInterval(() => {
+      if (navigator.onLine) {
+        retry();
+      }
+    }, RETRY_DELAY_MS);
+    window.addEventListener('online', retry);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('online', retry);
+    };
+  }, [errorCode, status, sync]);
 
   /** Call it directly in a click handler, after `prepare` has resolved. */
   const connect = useCallback(async () => {
@@ -226,17 +296,70 @@ export const useDriveSync = <TData>({
     await sync();
   }, [clientId, fail, isReady, sync]);
 
-  /** Stops syncing on this device. Both copies stay as they are. */
-  const disconnect = useCallback(() => {
+  const stop = useCallback(() => {
     token.current = null;
-    sessionStore.clear();
-    hasConflict.current = false;
-    writeBase(format.fileName, null);
-    setConflictSavedAt(null);
+    openConflict.current = null;
+    unsavedBase.current = null;
+    setConflict(null);
     setErrorCode(null);
     setIsLinked(false);
     setStatus('disconnected');
-  }, [format]);
+  }, []);
+
+  /**
+   * Stops syncing on this device, in every tab. Both copies stay as they are, and
+   * so does the permission in the user's Google account.
+   */
+  const disconnect = useCallback(() => {
+    sessionStore.clear();
+    writeBase(format.fileName, null);
+    stop();
+  }, [format, stop]);
+
+  // Storage events come from other tabs only.
+  useEffect(() => {
+    if (!isAvailable || !isReady) {
+      return;
+    }
+    const handleStorage = ({ key }: StorageEvent) => {
+      const isBase = key === getBaseKey(format.fileName) || key === null;
+      if (!isBase && key !== SESSION_KEY) {
+        return;
+      }
+      if (readBase(format.fileName) === null) {
+        if (isBase) {
+          stop();
+        }
+        return;
+      }
+      setIsLinked(true);
+      const wasConnected = token.current !== null;
+      token.current ??= sessionStore.read();
+      // Another tab connected, or answered the question this one still shows.
+      if (token.current !== null && (!wasConnected || openConflict.current)) {
+        void sync();
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [format, isAvailable, isReady, stop, sync]);
+
+  const isConnected = status === 'syncing' || status === 'synced';
+
+  /**
+   * Call it before deleting everything, once the user agreed. While connected the
+   * Drive file is emptied too. Otherwise it keeps its copy, and this device
+   * forgets the one it last synced.
+   */
+  const acceptDeletion = useCallback(() => {
+    if (isConnected) {
+      mayEmptyDrive.current = true;
+    } else {
+      forgetLastCopy();
+    }
+  }, [forgetLastCopy, isConnected]);
 
   return {
     status,
@@ -246,12 +369,15 @@ export const useDriveSync = <TData>({
       (status === 'disconnected' ||
         (status === 'error' && errorCode === 'expired')),
     errorCode,
-    conflictSavedAt,
+    conflict,
+    /** Changes made now reach Drive. */
+    isConnected,
     isAvailable,
     isLinked,
     prepare: loadGoogleSignIn,
     connect,
     disconnect,
+    acceptDeletion,
     sync,
   };
 };

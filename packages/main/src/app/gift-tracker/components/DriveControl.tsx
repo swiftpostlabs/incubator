@@ -38,7 +38,8 @@ const DriveControl: React.FC<Props> = ({
   const {
     status,
     errorCode,
-    conflictSavedAt,
+    conflict,
+    isConnected,
     isLinked,
     needsReconnect,
     prepare,
@@ -46,8 +47,7 @@ const DriveControl: React.FC<Props> = ({
   const [isSignInReady, setIsSignInReady] = useState(false);
   const [hasLoadError, setHasLoadError] = useState(false);
 
-  const isConnected = status === 'syncing' || status === 'synced';
-  const isConflict = status === 'conflict' && conflictSavedAt !== null;
+  const isConflict = status === 'conflict' && conflict !== null;
   // Other errors can be retried with the session there is.
   const canRetry =
     status === 'error' && errorCode !== 'expired' && errorCode !== 'signIn';
@@ -81,7 +81,9 @@ const DriveControl: React.FC<Props> = ({
 
   const getDescription = () => {
     if (isConflict) {
-      return t('drive.conflict', { date: formatSavedAt(conflictSavedAt) });
+      return t(`drive.conflicts.${conflict.reason}`, {
+        date: formatSavedAt(conflict.savedAt),
+      });
     }
     if (hasLoadError) {
       return t('drive.errors.signIn');
@@ -98,6 +100,7 @@ const DriveControl: React.FC<Props> = ({
         <>
           <button
             type="button"
+            data-testid="drive-keep-remote"
             className={styles.secondary}
             onClick={() => {
               close();
@@ -108,6 +111,7 @@ const DriveControl: React.FC<Props> = ({
           </button>
           <button
             type="button"
+            data-testid="drive-keep-local"
             className={styles.secondary}
             onClick={() => {
               close();
@@ -124,6 +128,7 @@ const DriveControl: React.FC<Props> = ({
         {isLinked && (
           <button
             type="button"
+            data-testid="drive-disconnect"
             className={styles.secondary}
             onClick={() => {
               drive.disconnect();
@@ -139,6 +144,9 @@ const DriveControl: React.FC<Props> = ({
         {isConnected || canRetry ?
           <button
             type="button"
+            data-testid={
+              errorCode === 'permission' ? 'drive-connect' : 'drive-sync'
+            }
             disabled={status === 'syncing'}
             onClick={() => {
               close();
@@ -154,6 +162,7 @@ const DriveControl: React.FC<Props> = ({
           </button>
         : <button
             type="button"
+            data-testid="drive-connect"
             disabled={!isSignInReady || status === 'connecting'}
             onClick={() => {
               close();
@@ -174,6 +183,8 @@ const DriveControl: React.FC<Props> = ({
     <>
       <button
         type="button"
+        data-testid="drive-button"
+        data-status={needsReconnect ? 'reconnect' : status}
         className={
           status === 'error' || status === 'conflict' ?
             styles.driveWarning

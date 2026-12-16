@@ -187,6 +187,7 @@
       "invalidFile": "Questo file non è un backup di GiftTracker. Non è stato modificato nulla.",
       "confirmReset": "⚠️ Eliminare TUTTI i dati di Gift Tracker su questo dispositivo?",
       "confirmResetDrive": "⚠️ Eliminare TUTTI i dati dei regali su questo dispositivo e nel tuo Google Drive?",
+      "confirmResetLinked": "⚠️ Eliminare TUTTI i dati dei regali su questo dispositivo? Google Drive non è collegato, quindi la sua copia resta e verrà ricaricata quando ti ricolleghi.",
       "wiped": "Dati eliminati.",
       "saveFailed": "Le modifiche non vengono salvate: il browser ha bloccato la memoria o lo spazio è esaurito. Scarica un backup prima di chiudere la pagina."
     },
@@ -195,7 +196,10 @@
       "title": "Google Drive",
       "intro": "Conserva i tuoi regali nel tuo Google Drive e usali su tutti i tuoi dispositivi. L'app vede solo il proprio file nascosto, mai gli altri tuoi file.",
       "connected": "Le modifiche su questo dispositivo vengono salvate automaticamente nel tuo Google Drive.",
-      "conflict": "Questo dispositivo e il tuo Google Drive (salvato {date}) hanno entrambi modifiche che l'altro non ha. Quale copia vuoi tenere? Sostituirà l'altra.",
+      "conflicts": {
+        "bothChanged": "Questo dispositivo e il tuo Google Drive (salvato {date}) hanno entrambi modifiche che l'altro non ha. Quale copia vuoi tenere? Sostituirà l'altra.",
+        "emptyDevice": "Su questo dispositivo non ci sono dati, ma il tuo Google Drive ne ha una copia (salvata {date}). Quale vuoi tenere? Se scegli questo dispositivo, la copia in Drive viene svuotata."
+      },
       "keepLocal": "Dispositivo",
       "keepRemote": "Google Drive",
       "connect": "Collega",

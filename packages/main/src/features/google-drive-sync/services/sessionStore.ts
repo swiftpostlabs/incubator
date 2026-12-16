@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const SESSION_KEY = 'google-drive-sync.session';
+export const SESSION_KEY = 'google-drive-sync.session';
 /** Stops using a token slightly early, so it cannot expire mid-request. */
 const MARGIN_MS = 60_000;
 

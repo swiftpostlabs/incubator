@@ -187,6 +187,7 @@
       "invalidFile": "This file is not a GiftTracker backup. Nothing was changed.",
       "confirmReset": "⚠️ Delete ALL gift tracker data on this device?",
       "confirmResetDrive": "⚠️ Delete ALL gift tracker data on this device and in your Google Drive?",
+      "confirmResetLinked": "⚠️ Delete ALL gift tracker data on this device? Google Drive is not connected, so its copy stays and loads again when you reconnect.",
       "wiped": "Data deleted.",
       "saveFailed": "Your changes are not being saved: this browser blocked storage or it is full. Download a backup before closing this page."
     },
@@ -195,7 +196,10 @@
       "title": "Google Drive",
       "intro": "Keep your gift tracker in your own Google Drive and use it on all your devices. The app can only see its own hidden file, never your other files.",
       "connected": "Changes on this device are saved to your Google Drive automatically.",
-      "conflict": "This device and your Google Drive (saved {date}) both have changes the other lacks. Which copy do you want to keep? It replaces the other one.",
+      "conflicts": {
+        "bothChanged": "This device and your Google Drive (saved {date}) both have changes the other lacks. Which copy do you want to keep? It replaces the other one.",
+        "emptyDevice": "There is no data on this device, but your Google Drive has a copy (saved {date}). Which one do you want to keep? Choosing this device empties the copy in Drive."
+      },
       "keepLocal": "This device",
       "keepRemote": "Google Drive",
       "connect": "Connect",
