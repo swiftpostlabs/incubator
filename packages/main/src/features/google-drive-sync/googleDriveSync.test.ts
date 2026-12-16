@@ -130,6 +130,15 @@ describe('syncOnce', () => {
     assert.equal(result.kind, 'conflict');
   });
 
+  it('compares with a copy saved before a field was added', async () => {
+    const { result } = await run({
+      remote: save(note('new')),
+      local: 'old',
+      base: { fileId: 'file-1', text: '{"text":"old"}' },
+    });
+    assert.equal(result.kind, 'downloaded');
+  });
+
   it('ignores key order', async () => {
     const { result } = await run({
       remote: save({ tags: [], text: 'same' }),

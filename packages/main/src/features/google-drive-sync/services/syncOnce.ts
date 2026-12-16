@@ -32,6 +32,18 @@ export const toComparableText = <TData>(
   parse: SyncFormat<TData>['parse'],
 ): string => JSON.stringify(parse(data) ?? data);
 
+/** An older page may have written the text, before fields were added. */
+const upgradeText = <TData>(
+  text: string,
+  parse: SyncFormat<TData>['parse'],
+): string => {
+  try {
+    return toComparableText(JSON.parse(text) as TData, parse);
+  } catch {
+    return text;
+  }
+};
+
 const readSavedFile = <TData>(text: string, format: SyncFormat<TData>) => {
   let json: unknown;
   try {
@@ -103,7 +115,8 @@ export const syncOnce = async <TData>({
     return keep === 'local' ? upload() : download;
   }
   // Another file means another account, so the old copy says nothing here.
-  const baseText = base?.fileId === fileId ? base.text : null;
+  const baseText =
+    base?.fileId === fileId ? upgradeText(base.text, format.parse) : null;
   if (baseText === null) {
     if (format.isEmpty(local)) {
       return download;
