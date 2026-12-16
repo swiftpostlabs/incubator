@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Public by design: it ends up in the page. Unset, the page hides Drive sync.
+  NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+
 jobs:
   build:
     name: Build
