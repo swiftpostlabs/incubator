@@ -1,6 +1,5 @@
 import type { GiftData, Idea, Recipient } from '../types.ts';
 import {
-  createId,
   getAssignees,
   getCost,
   isSameName,
@@ -8,6 +7,11 @@ import {
   sumCost,
 } from '../utils/gifts.ts';
 import { createRecipient } from './recipients.ts';
+
+/** Parts of a shared idea are named after it, so any copy can be traced back. */
+const PART_SEPARATOR = '~';
+export const getSourceId = (ideaId: string): string =>
+  ideaId.split(PART_SEPARATOR)[0];
 
 const firstFilled = (texts: string[]): string =>
   texts.find((text) => text !== '') ?? '';
@@ -72,10 +76,8 @@ export const createGroup = (
       members: [
         ...new Set(participants.flatMap((recipient) => recipient.members)),
       ],
-      ideas: [...sameIdeas.values()].map((ideas) => ({
-        ...mergeSameIdea(ideas),
-        id: createId(),
-      })),
+      // Ideas keep their ids, so that a merge recognises them on another device.
+      ideas: [...sameIdeas.values()].map(mergeSameIdea),
       // Someone without a limit leaves the group without one.
       targetBudget:
         limits.includes(0) ? 0 : limits.reduce((sum, limit) => sum + limit, 0),
@@ -120,9 +122,12 @@ export const dismissGroup = (data: GiftData, groupId: string): GiftData => {
     assignees.forEach((member, index) => {
       returned.get(member)?.push({
         ...idea,
-        id: createId(),
         assignees: null,
-        ...(assignees.length > 1 && { qty: 1, price: shares[index] }),
+        ...(assignees.length > 1 && {
+          id: `${idea.id}${PART_SEPARATOR}${member}`,
+          qty: 1,
+          price: shares[index],
+        }),
       });
     });
   }

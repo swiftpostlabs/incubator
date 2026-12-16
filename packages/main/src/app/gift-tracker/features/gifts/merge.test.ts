@@ -3,8 +3,8 @@ import { describe, test } from 'node:test';
 
 import { mergeData } from '../../../../features/google-drive-sync/services/mergeData.ts';
 import type { MergeAnswers } from '../../../../features/google-drive-sync/types.ts';
-import { alignCopies } from './services/alignCopies.ts';
-import { createGroup } from './services/groups.ts';
+import { createGroup, dismissGroup } from './services/groups.ts';
+import { giftMergeRules } from './services/mergeRules.ts';
 import { parseGiftData } from './services/parseGiftData.ts';
 import { addMembers, addReceived } from './services/received.ts';
 import * as recipients from './services/recipients.ts';
@@ -45,15 +45,10 @@ const merge = (
   before: GiftData | null = base,
   answers: MergeAnswers = {},
 ) => {
-  const { data, conflicts } = mergeData({
-    ...alignCopies({ base: before, local, remote }),
-    linked: [
-      ['selected', 'rejectionReason'],
-      ['date', 'year'],
-    ],
-    answers,
-  });
-  const merged = parseGiftData(data);
+  const { linked, whole, prepare } = giftMergeRules;
+  const { finish, ...copies } = prepare({ base: before, local, remote });
+  const { data, conflicts } = mergeData({ ...copies, linked, whole, answers });
+  const merged = parseGiftData(finish(data));
   assert.ok(merged);
   return { merged, conflicts };
 };
@@ -205,14 +200,118 @@ describe('merging two devices', () => {
     assert.equal(merged.recipients.length, 1);
   });
 
+  test('regrouped here and changed there is one question about the cards', () => {
+    const people = ['ada', 'bruno'];
+    const withCarla = recipients.addRecipient(base, 'Carla', 2026);
+    const carla = withCarla.recipients[2].id;
+    const pair = createGroup(withCarla, people, 'Parents');
+    const pairId = pair.recipients[1].id;
+    const cases: [before: GiftData, here: GiftData, there: GiftData][] = [
+      // Grouped, and grouped with someone else.
+      [withCarla, pair, createGroup(withCarla, ['ada', carla], 'Friends')],
+      // Grouped, and a price changed.
+      [
+        withCarla,
+        pair,
+        recipients.updateIdea(withCarla, 'ada', 'Scarf', { price: 25 }),
+      ],
+      // Dismissed, and an option added.
+      [
+        pair,
+        dismissGroup(pair, pairId),
+        recipients.addIdea(pair, pairId, draft('Lamp')),
+      ],
+    ];
+    for (const [before, here, there] of cases) {
+      const { conflicts } = merge(here, there, before);
+      assert.deepEqual(
+        conflicts.map(({ path }) => path[0]),
+        ['regrouped'],
+      );
+      for (const side of ['local', 'remote'] as const) {
+        const merged = mergeCleanly(here, there, before, {
+          [conflicts[0].key]: side,
+        });
+        const kept = side === 'local' ? here : there;
+        const sort = (data: GiftData) =>
+          [...data.recipients].sort((a, b) => a.id.localeCompare(b.id));
+        assert.deepEqual(sort(merged), sort(kept));
+      }
+    }
+  });
+
+  test('an edit before grouping the same people on both devices is kept', () => {
+    const edited = recipients.updateIdea(base, 'ada', 'Scarf', { price: 25 });
+    const people = ['ada', 'bruno'];
+    const merged = mergeCleanly(
+      createGroup(base, people, 'Parents'),
+      createGroup(edited, people, 'Parents'),
+    );
+    const { ideas } = getCard(merged, 'Parents');
+    assert.deepEqual(
+      ideas.map(({ title, price }) => [title, price]),
+      [
+        ['Scarf', 25],
+        ['Mug', 0],
+      ],
+    );
+  });
+
+  test('two choices of people are a question, not a sum', () => {
+    const pair = createGroup(base, ['ada', 'bruno'], 'Parents');
+    const { id, ideas } = pair.recipients[0];
+    const assign = (name: string) =>
+      recipients.updateIdea(pair, id, ideas[0].id, { assignees: [name] });
+    const before = recipients.updateIdea(pair, id, ideas[0].id, {
+      assignees: null,
+    });
+    const { conflicts } = merge(assign('Ada'), assign('Bruno'), before);
+    assert.deepEqual(
+      conflicts.map(({ path }) => path.at(-1)),
+      ['assignees'],
+    );
+  });
+
+  test('a new option reopens a card marked as done elsewhere', () => {
+    const done = recipients.updateRecipient(base, 'ada', (card) => ({
+      ...card,
+      isArchived: true,
+    }));
+    const added = recipients.addIdea(base, 'ada', draft('Map'));
+    for (const merged of [
+      mergeCleanly(done, added),
+      mergeCleanly(added, done),
+    ]) {
+      assert.equal(getCard(merged, 'Ada').isArchived, false);
+    }
+    assert.equal(
+      getCard(mergeCleanly(done, addYear(base, 2024)), 'Ada').isArchived,
+      true,
+    );
+  });
+
+  test('different years and names removed on each device all go', () => {
+    const before = {
+      ...base,
+      manualYears: [2023, 2024],
+      household: ['A', 'B'],
+    };
+    const merged = mergeCleanly(
+      { ...before, manualYears: [2024], household: ['B'] },
+      { ...before, manualYears: [2023], household: ['A'] },
+      before,
+    );
+    assert.deepEqual([merged.manualYears, merged.household], [[], []]);
+  });
+
   test('received gifts, our names, and budgets merge too', () => {
-    const receive = (data: GiftData, title: string) =>
+    const receive = (data: GiftData, title: string, receiver = 'Gus') =>
       addReceived(
         data,
         {
           title,
           date: '2026-12-25',
-          receivers: ['Gus'],
+          receivers: [receiver],
           givers: ['Ada'],
           category: 'NONE',
           appreciation: 0,
@@ -221,7 +320,11 @@ describe('merging two devices', () => {
         },
         2026,
       );
-    const here = receive(addMembers(base, ['Hal']), 'Pen');
+    const here = receive(
+      receive(addMembers(base, ['Hal']), 'Pen'),
+      'Hat',
+      'Hal',
+    );
     const there = setYearBudget(
       receive(receive(addMembers(base, ['hal', 'Ivy']), 'Pen'), 'Jam'),
       2026,
@@ -230,8 +333,12 @@ describe('merging two devices', () => {
     const merged = mergeCleanly(here, there);
     assert.deepEqual(merged.household, ['Gus', 'hal', 'Ivy']);
     assert.deepEqual(
-      merged.received.map(({ title }) => title),
-      ['Pen', 'Jam'],
+      merged.received.map(({ title, receivers }) => [title, ...receivers]),
+      [
+        ['Pen', 'Gus'],
+        ['Jam', 'Gus'],
+        ['Hat', 'hal'],
+      ],
     );
     assert.equal(merged.budgets[2026], 400);
   });

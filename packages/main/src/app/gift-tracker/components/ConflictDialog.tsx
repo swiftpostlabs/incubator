@@ -5,7 +5,8 @@ import type {
   MergeConflict,
   SyncSide,
 } from '@/features/google-drive-sync';
-import type { Idea, ReceivedGift } from '../features/gifts';
+import { getBoughtIdeas, sumCost } from '../features/gifts';
+import type { Idea, ReceivedGift, Recipient } from '../features/gifts';
 import styles from '../GiftTracker.module.css';
 import { formatDay } from './formatDay';
 import { formatMoney } from './formatMoney';
@@ -39,7 +40,12 @@ const fieldKeys = [
   'givers',
 ] as const;
 
-type FieldKey = (typeof fieldKeys)[number] | 'entry' | 'budget' | 'other';
+type FieldKey =
+  | (typeof fieldKeys)[number]
+  | 'entry'
+  | 'budget'
+  | 'cards'
+  | 'other';
 
 const getField = ({
   path,
@@ -49,6 +55,9 @@ const getField = ({
 }: MergeConflict): FieldKey => {
   if (path[0] === 'budgets') {
     return 'budget';
+  }
+  if (path[0] === 'regrouped') {
+    return 'cards';
   }
   if (entries.length > 0 && (local === undefined || remote === undefined)) {
     return 'entry';
@@ -81,7 +90,20 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onClose }) => {
       .map(({ key }) => [key, answers[key]]),
   );
 
-  const getTitle = ({ path, entries }: MergeConflict): string => {
+  const getTitle = ({
+    path,
+    entries,
+    local,
+    remote,
+  }: MergeConflict): string => {
+    if (path[0] === 'regrouped') {
+      const cards = [local, remote].flat() as Recipient[];
+      const people = new Set(cards.flatMap(({ members }) => members));
+      return t('drive.merge.card', {
+        name: [...people].join(', '),
+        year: String(cards[0].year),
+      });
+    }
     if (path[0] === 'budgets') {
       return t('drive.merge.yearBudget', { year: path[1] });
     }
@@ -123,24 +145,36 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onClose }) => {
         return t(value ? 'drive.merge.done' : 'drive.merge.notDone');
       case 'selected': {
         const { selected, rejectionReason } = value as Idea;
-        if (rejectionReason !== '') {
-          return t(`reasons.${rejectionReason}`);
-        }
-        return t(selected ? 'drive.merge.selected' : 'drive.merge.notSelected');
+        const pick = t(
+          selected ? 'drive.merge.selected' : 'drive.merge.notSelected',
+        );
+        return rejectionReason === '' ? pick : (
+            `${pick}, ${t(`reasons.${rejectionReason}`)}`
+          );
       }
       case 'date': {
         const { date, year } = value as ReceivedGift;
-        return date === '' ? String(year) : formatDay(date);
+        return date === '' ? String(year) : formatDay(date, true);
       }
       case 'boughtDate':
       case 'deliveryDate':
         return value === '' ?
             t('drive.merge.empty')
-          : formatDay(value as string);
+          : formatDay(value as string, true);
       case 'assignees':
         return value === null || (value as string[]).length === 0 ?
             t('idea.forEveryone')
           : (value as string[]).join(', ');
+      case 'cards':
+        return (value as Recipient[])
+          .map((card) =>
+            t('drive.merge.cardSummary', {
+              name: card.name,
+              count: card.ideas.length,
+              amount: formatMoney(sumCost(getBoughtIdeas(card))),
+            }),
+          )
+          .join('\n');
       case 'other':
         return Array.isArray(value) ?
             t('drive.merge.entries', { count: value.length })
@@ -207,10 +241,12 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onClose }) => {
               data-testid="conflict"
               data-name={field}
             >
-              <legend>{getTitle(conflict)}</legend>
-              <span className={styles.fieldLabel}>
-                {t(`drive.merge.fields.${field}`)}
-              </span>
+              <legend>
+                {getTitle(conflict)}
+                <span className={styles.fieldLabel}>
+                  {t(`drive.merge.fields.${field}`)}
+                </span>
+              </legend>
               <div className={styles.conflictSides}>
                 {sides.map(({ side, label }) => (
                   <label

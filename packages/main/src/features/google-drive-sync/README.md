@@ -71,10 +71,13 @@ Drive is the main way to load and save, in every page that uses this feature:
 | Both changed one field differently | Conflict: the user chooses for that field |
 | One deleted an entry, the other changed it | Conflict: the user chooses for that entry |
 
-Entries in a list need a string `id` to merge one by one. The format can add two things:
+Entries in a list need a string `id` to merge one by one. The format's `merge` can add rules:
 
 - `linked`: fields that only make sense together, which are then kept or replaced as one.
-- `align`: gives things both devices added separately the same id, so they do not appear twice.
+- `whole`: lists that are one choice, such as who a gift is for. Others gain and lose items one by
+  one.
+- `prepare`: changes the copies first, for example to give what both devices added separately the
+  same id, so it does not appear twice.
 
 Conflicts arrive in `conflict.items` when `conflict.reason` is `sameItems`; answer them with
 `resolve`. The other reasons are about a whole copy, and take `sync('local')` or `sync('remote')`.

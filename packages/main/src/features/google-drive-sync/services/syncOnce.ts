@@ -15,13 +15,24 @@ export interface SyncFormat<TData> {
   parse: (stored: unknown) => TData | null;
   /** True when there is nothing to lose by replacing the data. */
   isEmpty: (data: TData) => boolean;
+  merge?: MergeRules<TData>;
+}
+
+export interface MergeRules<TData> {
   /** Fields that only make sense together, so a merge never mixes them. */
   linked?: string[][];
+  /** Fields that are one choice, even when they hold a list. */
+  whole?: string[];
   /**
-   * Called before a merge to match what both sides added separately, by giving
-   * this device's entries the ids they have in Drive.
+   * Changes the copies before a merge, for example to give what both sides added
+   * separately the same id. `finish` turns the result into the page's data.
    */
-  align?: (copies: MergeCopies<TData>) => MergeCopies<TData>;
+  prepare?: (copies: MergeCopies<TData>) => {
+    base: unknown;
+    local: unknown;
+    remote: unknown;
+    finish: (merged: unknown) => unknown;
+  };
 }
 
 export interface MergeCopies<TData> {
@@ -94,9 +105,8 @@ const readSavedFile = <TData>(text: string, format: SyncFormat<TData>) => {
  * Brings this device and Drive to the same data. Compares both with the copy
  * they last agreed on: if one side changed it wins, and if both did their changes
  * are merged. What cannot be merged is reported as a conflict, and then nothing
- * changes. A file it cannot read is never overwritten, and
- * one with data is never emptied without asking: the data here may be lost rather
- * than deleted.
+ * changes. A file it cannot read is never overwritten, and one with data is never
+ * emptied without asking: the data here may be lost rather than deleted.
  */
 export const syncOnce = async <TData>({
   drive,
@@ -113,7 +123,9 @@ export const syncOnce = async <TData>({
       readSavedFile(await drive.readFile(fileId), format)
     );
 
-  const local = getLocal();
+  // Parsed like the other copies, since they are compared as text.
+  const stored = getLocal();
+  const local = format.parse(stored) ?? stored;
   const localText = toComparableText(local, format.parse);
 
   const upload = async (): Promise<SyncResult<TData>> => {
@@ -176,9 +188,12 @@ export const syncOnce = async <TData>({
   }
 
   const copies = { base: agreedData, local, remote: remote.data };
+  const { linked, whole, prepare } = format.merge ?? {};
+  const prepared = prepare?.(copies);
   const { data, conflicts } = mergeData({
-    ...(format.align?.(copies) ?? copies),
-    linked: format.linked,
+    ...(prepared ?? copies),
+    linked,
+    whole,
     answers,
   });
   if (conflicts.length > 0) {
@@ -189,7 +204,7 @@ export const syncOnce = async <TData>({
       items: conflicts,
     };
   }
-  const merged = format.parse(data);
+  const merged = format.parse(prepared ? prepared.finish(data) : data);
   return merged === null ? conflict : (
       { kind: 'merged', base: agreed, data: merged }
     );

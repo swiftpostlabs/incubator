@@ -196,6 +196,8 @@ export const useDriveSync = <TData>({
           if (result.kind === 'merged') {
             // This device has both sides' changes now; Drive still needs them.
             isQueued.current = true;
+            // Both sides' deletions left nothing: that was asked for, not lost.
+            mayEmptyDrive.current ||= format.isEmpty(result.data);
           } else {
             setStatus('synced');
           }

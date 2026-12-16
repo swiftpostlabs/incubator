@@ -142,6 +142,17 @@ describe('syncOnce', () => {
     assert.equal(next.result.kind, 'uploaded');
   });
 
+  it('compares data whatever the order of its keys', async () => {
+    const { drive } = createFakeDrive(save({ text: 'old', tags: ['new'] }));
+    const result = await syncOnce({
+      drive,
+      format,
+      getLocal: () => ({ tags: [], text: 'mine' }),
+      base: { fileId: 'file-1', text: '{"tags":[],"text":"old"}' },
+    });
+    assert.equal(result.kind, 'merged');
+  });
+
   it('merges changes that do not touch each other', async () => {
     const theirs = { text: 'old', tags: ['new'] };
     const { result, state } = await run({
@@ -285,9 +296,18 @@ describe('mergeData', () => {
     });
   });
 
-  it('asks when two removals would leave a list empty', () => {
-    const { asked } = merge({ l: ['a', 'b'] }, { l: ['a'] }, { l: ['b'] });
-    assert.deepEqual(asked, ['l']);
+  it('asks about a list that is one choice', () => {
+    const copies = {
+      base: { l: ['a'] },
+      local: { l: ['b'] },
+      remote: { l: [] },
+    };
+    assert.deepEqual(mergeData(copies).data, { l: ['b'] });
+    const { conflicts } = mergeData({ ...copies, whole: ['l'] });
+    assert.deepEqual(
+      conflicts.map(({ path }) => path),
+      [['l']],
+    );
   });
 
   it('asks about a list as a whole when its ids are unusable', () => {
