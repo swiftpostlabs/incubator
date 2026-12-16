@@ -13,6 +13,8 @@ export type View = (typeof views)[number];
 
 interface Props {
   view: View;
+  /** Shown after the other data buttons. */
+  driveControl?: React.ReactNode;
   showArchived: boolean;
   onViewChange: (view: View) => void;
   onShowArchivedChange: (showArchived: boolean) => void;
@@ -24,6 +26,7 @@ interface Props {
 
 const AppHeader: React.FC<Props> = ({
   view,
+  driveControl,
   showArchived,
   onViewChange,
   onShowArchivedChange,
@@ -109,6 +112,7 @@ const AppHeader: React.FC<Props> = ({
               }
             }}
           />
+          {driveControl}
           <button type="button" className={styles.dangerZone} onClick={onReset}>
             {t('data.reset')}
           </button>

@@ -7,12 +7,15 @@ import {
   downloadJson,
   readJsonFile,
 } from '@/features/file-transfer';
+import { useDriveSync } from '@/features/google-drive-sync';
+import type { SyncFormat } from '@/features/google-drive-sync';
 import { usePersistedState } from '@/features/persisted-state';
 import { useUndoToast } from '@/features/undo-toast';
 import AnalyticsView from './components/analytics/AnalyticsView';
 import AppHeader from './components/AppHeader';
 import type { View } from './components/AppHeader';
 import DashboardView from './components/dashboard/DashboardView';
+import DriveControl from './components/DriveControl';
 import HallOfFameView from './components/statistics/HallOfFameView';
 import HistoryView from './components/statistics/HistoryView';
 import StatsView from './components/statistics/StatsView';
@@ -29,6 +32,14 @@ import type { GiftData } from './features/gifts';
 import styles from './GiftTracker.module.css';
 
 const STORAGE_KEY = 'gift-tracker';
+
+const driveFormat: SyncFormat<GiftData> = {
+  fileName: 'gift-tracker.json',
+  version: 1,
+  parse: parseGiftData,
+  isEmpty: ({ recipients, manualYears }) =>
+    recipients.length === 0 && manualYears.length === 0,
+};
 
 const createFreshData = (year: number): GiftData => ({
   recipients: [],
@@ -80,6 +91,18 @@ const GiftTrackerClient: React.FC<Props> = ({ fontClassName }) => {
     });
   };
 
+  const drive = useDriveSync({
+    clientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
+    format: driveFormat,
+    data,
+    isReady: isLoaded,
+    onRemoteData: (remote) => {
+      runUndoable(t('drive.updated'), () => {
+        setData(() => remote);
+      });
+    },
+  });
+
   const years = getYears(data, currentYear);
 
   const handleRestore = async (file: File) => {
@@ -96,7 +119,11 @@ const GiftTrackerClient: React.FC<Props> = ({ fontClassName }) => {
   };
 
   const handleReset = () => {
-    if (window.confirm(t('data.confirmReset'))) {
+    if (
+      window.confirm(
+        drive.isLinked ? t('data.confirmResetDrive') : t('data.confirmReset'),
+      )
+    ) {
       runUndoable(t('data.wiped'), () => {
         setData(() => freshData);
         setSelectedYear(currentYear);
@@ -159,6 +186,9 @@ const GiftTrackerClient: React.FC<Props> = ({ fontClassName }) => {
       <div className={styles.appContainer}>
         <AppHeader
           view={view}
+          driveControl={
+            drive.isAvailable ? <DriveControl drive={drive} /> : undefined
+          }
           showArchived={showArchived}
           onViewChange={setView}
           onShowArchivedChange={setShowArchived}
