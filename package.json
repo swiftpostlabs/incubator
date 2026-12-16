@@ -22,6 +22,7 @@
     "typecheck:ci": "yarn tsc --project scripts/tsconfig.json --noEmit && turbo typecheck --ui stream",
     "test": "turbo test",
     "test:ci": "turbo test --ui stream",
+    "playwright": "playwright-cli",
     "sync:skills": "agentic-tools skills sync",
     "update:skills": "agentic-tools skills update",
     "sync:ai-policy": "node --experimental-strip-types scripts/sync-ai-policy.mts",
@@ -34,6 +35,7 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@playwright/cli": "^0.1.26",
     "@types/node": "^25",
     "@types/react": "^19",
     "@types/react-dom": "^19",
