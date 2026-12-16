@@ -1,11 +1,14 @@
 import { useEffect, useId, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import styles from '../GiftTracker.module.css';
 
 interface Props {
   title: string;
   description?: string;
   /** The buttons, in one row at the bottom. */
-  actions: React.ReactNode;
+  actions?: React.ReactNode;
+  /** Opens at the side of the screen, with a close button at the top. */
+  isSidebar?: boolean;
   onClose: () => void;
   children?: React.ReactNode;
 }
@@ -15,9 +18,11 @@ const Modal: React.FC<Props> = ({
   title,
   description,
   actions,
+  isSidebar = false,
   onClose,
   children,
 }) => {
+  const t = useTranslations('giftTracker');
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -32,7 +37,7 @@ const Modal: React.FC<Props> = ({
   return (
     <dialog
       ref={dialogRef}
-      className={styles.modal}
+      className={`${styles.modal} ${isSidebar ? styles.sidebar : ''}`}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
@@ -49,11 +54,23 @@ const Modal: React.FC<Props> = ({
         <div id={titleId} className={styles.modalTitle}>
           {title}
         </div>
+        {isSidebar && (
+          <button
+            type="button"
+            className={styles.sidebarClose}
+            aria-label={t('close')}
+            onClick={onClose}
+          >
+            ×
+          </button>
+        )}
         {description !== undefined && (
           <p className={styles.modalDescription}>{description}</p>
         )}
         {children}
-        <div className={styles.modalActions}>{actions}</div>
+        {actions !== undefined && (
+          <div className={styles.modalActions}>{actions}</div>
+        )}
       </div>
     </dialog>
   );

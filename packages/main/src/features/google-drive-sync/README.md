@@ -27,6 +27,16 @@ The page supplies the buttons; `gift-tracker/components/DriveControl.tsx` is an 
 `prepare()` before the user can press Connect, and `connect()` directly in the click, or the browser
 blocks Google's window.
 
+## How a page should present it
+
+Drive is the main way to load and save, in every page that uses this feature:
+
+- Put the Drive button first. Keep backup and restore from local files, and other occasional
+  settings, in a sidebar.
+- On an empty page, or when the connection has lapsed, invite the user to load from Drive.
+- While connected, every change saves by itself. Do not add a Save button.
+- Ask before an action that replaces or deletes a lot, and say that it also changes the Drive copy.
+
 ## What it guarantees
 
 - It compares this device and Drive with the copy they last agreed on. One side changed: that side

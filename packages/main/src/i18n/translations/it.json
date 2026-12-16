@@ -146,6 +146,7 @@
     "loading": "Caricamento...",
     "save": "Salva",
     "cancel": "Annulla",
+    "close": "Chiudi",
     "copy": "Copia",
     "undo": "Annulla",
     "total": "Totale",
@@ -161,12 +162,19 @@
       "showDone": "Mostra completati",
       "showDoneHint": "Mostra le persone segnate come completate"
     },
+    "settings": {
+      "title": "Impostazioni",
+      "localFiles": "File locali",
+      "localFilesHelp": "Scarica una copia dei dati su questo dispositivo, oppure sostituiscili da un file.",
+      "deleteData": "Elimina dati"
+    },
     "data": {
       "csv": "CSV",
       "backup": "Backup",
       "restore": "Ripristina",
       "reset": "Azzera",
       "confirmRestore": "Sostituire tutti i dati attuali con questo backup?",
+      "confirmRestoreDrive": "Sostituire tutti i dati su questo dispositivo e nel tuo Google Drive con questo backup?",
       "restored": "Backup ripristinato.",
       "invalidFile": "Questo file non è un backup di GiftTracker. Non è stato modificato nulla.",
       "confirmReset": "⚠️ Eliminare TUTTI i dati di Gift Tracker su questo dispositivo?",
@@ -202,7 +210,10 @@
         "unreadable": "Il file nel tuo Google Drive non è leggibile, quindi non è stato modificato nulla né lì né qui.",
         "newerVersion": "Il tuo Google Drive contiene dati di una versione più recente di questa pagina. Ricarica la pagina per aggiornarla.",
         "request": "Google Drive non è raggiungibile. Le modifiche sono al sicuro su questo dispositivo."
-      }
+      },
+      "noticeEmpty": "Usi già GiftTracker su un altro dispositivo? Carica i tuoi dati da Google Drive. È la prima volta? Collegati per salvare automaticamente.",
+      "noticeLinked": "Non collegato a Google Drive. Ricollegati per caricare i dati più recenti e salvare automaticamente le modifiche.",
+      "noticeAction": "Apri Google Drive"
     },
     "year": {
       "label": "Anni",

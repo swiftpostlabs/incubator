@@ -146,6 +146,7 @@
     "loading": "Loading...",
     "save": "Save",
     "cancel": "Cancel",
+    "close": "Close",
     "copy": "Copy",
     "undo": "Undo",
     "total": "Total",
@@ -161,12 +162,19 @@
       "showDone": "Show Done",
       "showDoneHint": "Show people marked as done"
     },
+    "settings": {
+      "title": "Settings",
+      "localFiles": "Local files",
+      "localFilesHelp": "Download a copy of your data to this device, or replace it from a file.",
+      "deleteData": "Delete data"
+    },
     "data": {
       "csv": "CSV",
       "backup": "Backup",
       "restore": "Restore",
       "reset": "Reset",
       "confirmRestore": "Replace all current data with this backup?",
+      "confirmRestoreDrive": "Replace all data on this device and in your Google Drive with this backup?",
       "restored": "Backup restored.",
       "invalidFile": "This file is not a GiftTracker backup. Nothing was changed.",
       "confirmReset": "⚠️ Delete ALL gift tracker data on this device?",
@@ -202,7 +210,10 @@
         "unreadable": "The file in your Google Drive cannot be read, so nothing was changed there or here.",
         "newerVersion": "Your Google Drive holds data from a newer version of this page. Reload the page to update it.",
         "request": "Google Drive could not be reached. Your changes are safe on this device."
-      }
+      },
+      "noticeEmpty": "Already use GiftTracker on another device? Load your data from Google Drive. New here? Connect to save automatically.",
+      "noticeLinked": "Not connected to Google Drive. Reconnect to load the latest data and save your changes automatically.",
+      "noticeAction": "Open Google Drive"
     },
     "year": {
       "label": "Years",
