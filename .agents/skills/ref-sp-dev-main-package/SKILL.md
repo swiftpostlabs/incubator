@@ -34,7 +34,7 @@ Clarify the role of `packages/main` as the deployed Next.js app package that hos
 - `src/app/` for App Router pages and layouts. `src/app/page.tsx` plus `src/app/HomeLinksList.tsx`
   form the index of subprojects; each other folder under `src/app/` is one subproject.
 - `src/components/` for shared app-level presentational components.
-- `src/features/` for shared or substantial domain modules.
+- `src/features/` for generic capabilities and shared or substantial domain modules.
 - `src/templates/` for reusable page templates.
 - `src/i18n/` for `next-intl` config, the locale provider, and the message catalogs.
 - `src/styles/` for app-local theme wrappers like `staticTheme`.
@@ -43,11 +43,12 @@ Clarify the role of `packages/main` as the deployed Next.js app package that hos
 ## Package-Specific Notes
 
 - The app depends on `@swiftpost/elysium` for UI and `@swiftpost/config` for tooling.
-- `next.config.ts` sets `output: 'export'`, a production `basePath` of `/incubator`, and wraps the
-  config in the `next-intl` plugin.
+- `next.config.ts` sets `output: 'export'`, a production `basePath` of `/incubator`,
+  `trailingSlash: true`, and wraps the config in the `next-intl` plugin.
 - Prefer thin route entry points and keep reusable UI logic out of the route file when possible.
 - **Adding a subproject** means adding a folder under `src/app/`, registering it in
-  `HomeLinksList.tsx`, and adding its strings to every catalog in `src/i18n/translations/`.
+  `HomeLinksList.tsx`, adding its strings to every catalog in `src/i18n/translations/`, and writing
+  its `AGENTS.md` with a row in `packages/main/AGENTS.md`.
   Removing one should be the exact inverse — keep it that way.
 - Subproject-only dependencies still land in `packages/main/package.json`; there is one app package,
   so weigh a new dependency against the whole site, not just the experiment asking for it.
