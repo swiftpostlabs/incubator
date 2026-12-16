@@ -1,0 +1,229 @@
+import assert from 'node:assert/strict';
+import { afterEach, describe, it } from 'node:test';
+import { createDriveClient } from './services/driveClient.ts';
+import type { DriveClient } from './services/driveClient.ts';
+import { syncOnce } from './services/syncOnce.ts';
+import type { SyncFormat } from './services/syncOnce.ts';
+import { SyncError } from './types.ts';
+
+interface Note {
+  text: string;
+  tags: string[];
+}
+
+const format: SyncFormat<Note> = {
+  fileName: 'note.json',
+  version: 2,
+  parse: (stored) => {
+    const note = stored as Partial<Note> | null;
+    return typeof note?.text === 'string' ?
+        { text: note.text, tags: note.tags ?? [] }
+      : null;
+  },
+  isEmpty: ({ text }) => text === '',
+};
+
+const note = (text: string): Note => ({ text, tags: [] });
+const textOf = (text: string) => JSON.stringify(note(text));
+const save = (data: unknown, version = 2) =>
+  JSON.stringify({ version, savedAt: '2026-01-02T03:04:05.000Z', data });
+
+const createFakeDrive = (content: string | null) => {
+  const state = { content, writes: 0 };
+  const drive: DriveClient = {
+    findFile: () => Promise.resolve(state.content === null ? null : 'file-1'),
+    readFile: () => Promise.resolve(state.content ?? ''),
+    writeFile: (_name, next) => {
+      state.content = next;
+      state.writes += 1;
+      return Promise.resolve('file-1');
+    },
+  };
+  return { state, drive };
+};
+
+interface Scenario {
+  remote: string | null;
+  local: string;
+  base?: { fileId: string; text: string } | null;
+  keep?: 'local' | 'remote';
+}
+
+const run = async ({ remote, local, base = null, keep }: Scenario) => {
+  const { state, drive } = createFakeDrive(remote);
+  const result = await syncOnce({
+    drive,
+    format,
+    getLocal: () => note(local),
+    base,
+    keep,
+  });
+  return { result, state };
+};
+
+const base = { fileId: 'file-1', text: textOf('old') };
+
+describe('syncOnce', () => {
+  it('creates the file on first use', async () => {
+    const { result, state } = await run({ remote: null, local: 'mine' });
+    assert.equal(result.kind, 'uploaded');
+    const saved = JSON.parse(state.content ?? '') as Record<string, unknown>;
+    assert.equal(saved.version, 2);
+    assert.deepEqual(saved.data, note('mine'));
+  });
+
+  it('fills an empty device from Drive', async () => {
+    const { result, state } = await run({
+      remote: save(note('theirs')),
+      local: '',
+    });
+    assert.equal(result.kind, 'downloaded');
+    assert.equal(state.writes, 0);
+  });
+
+  it('uploads when only this device changed, even to empty', async () => {
+    for (const local of ['new', '']) {
+      const { result } = await run({ remote: save(note('old')), local, base });
+      assert.equal(result.kind, 'uploaded');
+    }
+  });
+
+  it('downloads when only Drive changed', async () => {
+    const { result } = await run({
+      remote: save(note('new')),
+      local: 'old',
+      base,
+    });
+    assert.equal(result.kind, 'downloaded');
+    assert.deepEqual(result.kind === 'downloaded' && result.data, note('new'));
+  });
+
+  it('reports a conflict when both changed, and writes nothing', async () => {
+    const { result, state } = await run({
+      remote: save(note('theirs')),
+      local: 'mine',
+      base,
+    });
+    assert.deepEqual(result, {
+      kind: 'conflict',
+      savedAt: '2026-01-02T03:04:05.000Z',
+    });
+    assert.equal(state.writes, 0);
+  });
+
+  it('follows the answer to a conflict', async () => {
+    const scenario = { remote: save(note('theirs')), local: 'mine', base };
+    const local = await run({ ...scenario, keep: 'local' });
+    assert.equal(local.result.kind, 'uploaded');
+    const remote = await run({ ...scenario, keep: 'remote' });
+    assert.equal(remote.result.kind, 'downloaded');
+    assert.equal(remote.state.writes, 0);
+  });
+
+  it('asks when the last sync was with another account', async () => {
+    const { result } = await run({
+      remote: save(note('theirs')),
+      local: 'old',
+      base: { ...base, fileId: 'other-account-file' },
+    });
+    assert.equal(result.kind, 'conflict');
+  });
+
+  it('ignores key order', async () => {
+    const { result } = await run({
+      remote: save({ tags: [], text: 'same' }),
+      local: 'same',
+    });
+    assert.equal(result.kind, 'unchanged');
+  });
+
+  it('never overwrites a file it cannot read', async () => {
+    const cases = [
+      ['not json', 'unreadable'],
+      ['{}', 'unreadable'],
+      [save({ nope: 1 }), 'unreadable'],
+      [save(note('x'), 3), 'newerVersion'],
+    ] as const;
+    for (const [remote, code] of cases) {
+      const { state, drive } = createFakeDrive(remote);
+      await assert.rejects(
+        syncOnce({
+          drive,
+          format,
+          getLocal: () => note('mine'),
+          base: null,
+          keep: 'local',
+        }),
+        (error) => error instanceof SyncError && error.code === code,
+      );
+      assert.equal(state.writes, 0);
+    }
+  });
+
+  it('counts changes made while downloading', async () => {
+    let local = note('old');
+    const { drive } = createFakeDrive(save(note('theirs')));
+    const result = await syncOnce({
+      drive: {
+        ...drive,
+        readFile: (id) => {
+          local = note('typed meanwhile');
+          return drive.readFile(id);
+        },
+      },
+      format,
+      getLocal: () => local,
+      base,
+    });
+    assert.equal(result.kind, 'conflict');
+  });
+});
+
+describe('createDriveClient', () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  const mockFetch = (status: number, body: unknown) => {
+    const calls: { url: URL; init: RequestInit }[] = [];
+    globalThis.fetch = (url, init = {}) => {
+      calls.push({ url: new URL(url as string), init });
+      return Promise.resolve(Response.json(body, { status }));
+    };
+    return calls;
+  };
+
+  it('looks only in the hidden app folder', async () => {
+    const calls = mockFetch(200, { files: [{ id: 'a' }, { id: 'b' }] });
+    const id = await createDriveClient('token').findFile("it's.json");
+    assert.equal(id, 'a');
+    assert.equal(calls[0].url.searchParams.get('spaces'), 'appDataFolder');
+    assert.match(calls[0].url.searchParams.get('q') ?? '', /it\\'s\.json/);
+    const headers = new Headers(calls[0].init.headers);
+    assert.equal(headers.get('Authorization'), 'Bearer token');
+  });
+
+  it('creates in the app folder and updates in place', async () => {
+    const calls = mockFetch(200, { id: 'new' });
+    const client = createDriveClient('token');
+    assert.equal(await client.writeFile('n.json', '{"a":1}', null), 'new');
+    assert.equal(calls[0].init.method, 'POST');
+    assert.match(calls[0].init.body as string, /"appDataFolder"/);
+    assert.match(calls[0].init.body as string, /\{"a":1\}/);
+    assert.equal(await client.writeFile('n.json', '{}', 'old'), 'old');
+    assert.equal(calls[1].init.method, 'PATCH');
+    assert.equal(calls[1].init.body, '{}');
+  });
+
+  it('tells an expired session from other failures', async () => {
+    const codes = { 401: 'expired', 403: 'request', 500: 'request' };
+    for (const [status, code] of Object.entries(codes)) {
+      mockFetch(Number(status), {});
+      await assert.rejects(
+        createDriveClient('token').findFile('n.json'),
+        (error) => error instanceof SyncError && error.code === code,
+      );
+    }
+  });
+});

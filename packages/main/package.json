@@ -9,7 +9,7 @@
     "lint": "next lint",
     "lint:fix": "yarn lint --fix",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/**/*.test.ts"
+    "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@mui/icons-material": "^7",
