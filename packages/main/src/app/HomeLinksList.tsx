@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 const HomeLinksList: React.FC = () => {
   const tDashboard = useTranslations('dashboard');
   const tAnalyticsTools = useTranslations('analyticsTools');
+  const tGiftTracker = useTranslations('giftTracker');
   const tEconomicBubbleAnalysis = useTranslations('economicBubbleAnalysis');
   return (
     <BasePageTemplate>
@@ -17,6 +18,7 @@ const HomeLinksList: React.FC = () => {
         <Link href="/economic-bubble-analysis">
           {tEconomicBubbleAnalysis('title')}
         </Link>
+        <Link href="/gift-tracker">{tGiftTracker('title')}</Link>
         {/* Add here more links when creating new features */}
       </Stack>
     </BasePageTemplate>
