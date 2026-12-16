@@ -26,6 +26,13 @@
     "investmentLog": "Investment Log",
     "settings": "Settings"
   },
+  "home": {
+    "expenseTracker": "Expense Tracker",
+    "analyticsTools": "Analytics Tools",
+    "economicBubbleAnalysis": "Economic Bubble Analysis",
+    "meetingScheduler": "Meeting Scheduler",
+    "giftTracker": "Gift Tracker"
+  },
   "dashboard": {
     "title": "Dashboard",
     "overviewDash": "Overview of your financial status",
