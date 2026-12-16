@@ -95,8 +95,8 @@ Check the names in `.agents/config.json` before adding one; see `ref-sp-agents-s
 Each experiment is a route folder under `packages/main/src/app/<subproject>/`, listed on the home
 page via `HomeLinksList.tsx`. The governing rule is **deletability**: removing a subproject means
 deleting its route folder, its entry in the home list, its strings, and its row in
-`packages/main/AGENTS.md`, plus its domain folder in `src/features/` if it has one. Never import
-across subprojects. The full rules are in `packages/main/AGENTS.md`.
+`packages/main/AGENTS.md`, plus its domain folder and row in `src/features/` if it has one.
+Never import across subprojects. The full rules are in `packages/main/AGENTS.md`.
 
 ## Workflow
 

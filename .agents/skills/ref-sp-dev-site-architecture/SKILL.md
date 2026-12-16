@@ -41,8 +41,8 @@ baseline stack and tooling. Expect subprojects to be added, reshaped, and remove
 for isolation, not for reuse across them.
 
 Each subproject is a route under `packages/main/src/app/<subproject>/` and is linked from the home
-page. A subproject must be deletable by removing its route folder and its entry in the home page
-list, plus any of its own feature folders.
+page. A subproject must be deletable by removing its route folder, its entry in the home page list,
+its strings, its row in `packages/main/AGENTS.md`, and any of its own feature folders.
 
 ## Monorepo Overview
 
