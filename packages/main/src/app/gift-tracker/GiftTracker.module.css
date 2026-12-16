@@ -1,0 +1,1565 @@
+/* The GiftTracker v43 stylesheet, scoped to this page. The design has its own
+   dark palette, so it does not use the site theme. */
+.root {
+  --bg: #0f172a;
+  --card-bg: #1e293b;
+  --input-bg: #0b1120;
+  --primary: #6366f1;
+  --accent: #10b981;
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --danger: #ef4444;
+  --border: #334155;
+  --focus-ring: #818cf8;
+  --chart-line: #38bdf8;
+  --warning: #f59e0b;
+  --idea: #a855f7;
+  --shared: #ec4899;
+  --individual: #3b82f6;
+  --likelihood: #06b6d4;
+}
+
+.root {
+  width: 100%;
+  min-height: 100vh;
+  font-family: var(--font-inter), 'Inter', sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+/* The site resets every margin; these are the browser defaults the design
+   was drawn with. */
+:where(.root) h1 {
+  font-size: 2em;
+  margin: 0.67em 0;
+}
+:where(.root) h2 {
+  margin: 0.83em 0;
+}
+:where(.root) h3 {
+  margin: 1em 0;
+}
+:where(.root) p {
+  margin: 1em 0;
+}
+:where(.root) input[type='checkbox'] {
+  margin: 3px 3px 3px 4px;
+}
+.appContainer {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 20px 100px 20px;
+}
+
+/* HEADER */
+.appHeader {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(8px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+  padding: 20px 0;
+}
+.headerColumn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+.headerRow {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* YEAR NAVIGATION */
+.yearNavigation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+  gap: 15px;
+}
+.yearTabs {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 5px;
+  align-items: center;
+  flex: 1;
+}
+.yearActions {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.yearTab {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.yearTab.active {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+.addYearBtn {
+  border-style: dashed;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.importBtn {
+  border-style: solid;
+  border-color: var(--border);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+.importBtn:hover {
+  border-color: var(--text);
+  color: var(--text);
+}
+.deleteYearBtn {
+  border-style: solid;
+  border-color: var(--danger);
+  color: var(--danger);
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+.deleteYearBtn:hover {
+  background: var(--danger);
+  color: white;
+  opacity: 1;
+}
+
+/* BUTTONS */
+:where(.root) button {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+button.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: white;
+}
+button.secondary {
+  background: transparent;
+}
+button.dangerZone {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: rgba(239, 68, 68, 0.1);
+}
+button.dangerZone:hover {
+  background: var(--danger);
+  color: white;
+}
+/* FORMS & INPUTS */
+:where(.root) input,
+:where(.root) select {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  color: white;
+  padding: 10px;
+  border-radius: 8px;
+  width: 100%;
+  font-size: 14px;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+:where(.root) input:focus,
+:where(.root) select:focus {
+  outline: none;
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+}
+/* NEW: Date input specific style */
+:where(.root) input[type='date'] {
+  color-scheme: dark; /* Ensures calendar picker is dark mode */
+  min-width: 130px;
+  color: var(--text-muted);
+}
+:where(.root) input[type='date']:focus,
+:where(.root) input[type='date']:valid {
+  color: var(--text);
+}
+
+:where(.root) option {
+  background-color: var(--card-bg);
+  color: var(--text);
+  text-align: left;
+}
+
+.checkboxLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  user-select: none;
+}
+.checkboxLabel input {
+  width: auto;
+}
+
+/* GRID */
+.gridLayout {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 20px;
+}
+.emptyState {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--text-muted);
+  padding: 40px;
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+}
+
+/* RECIPIENT CARD */
+.recipientCard {
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  border: 1px solid transparent;
+  transition: border 0.2s;
+  position: relative;
+}
+.recipientCard:hover {
+  border-color: var(--border);
+}
+.recipientCard.archived {
+  opacity: 0.6;
+  border: 1px dashed var(--border);
+}
+
+/* CARD HEADER - REFACTORED FOR BUDGET/SORT */
+.cardHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cardHeaderTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.cardHeader h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cardActions {
+  display: flex;
+  gap: 5px;
+}
+
+/* BUDGET & SORT ROW */
+.cardMetaRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  background: rgba(0, 0, 0, 0.2);
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+.budgetControl {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.budgetInput {
+  background: transparent;
+  border: none;
+  border-bottom: 1px dashed var(--text-muted);
+  color: var(--text);
+  width: 50px;
+  padding: 0;
+  text-align: right;
+  font-size: 0.85rem;
+  border-radius: 0;
+}
+.budgetInput:focus {
+  box-shadow: none;
+  border-bottom: 1px solid var(--primary);
+}
+
+.budgetWarningText {
+  color: var(--danger);
+  font-weight: bold;
+  font-size: 0.8rem;
+  animation: pulse 2s infinite;
+}
+.budgetSuccessText {
+  color: var(--accent);
+  font-weight: bold;
+  font-size: 0.8rem;
+}
+@keyframes pulse {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.sortSelect {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  padding: 0 5px;
+  cursor: pointer;
+  text-align: left;
+  width: auto;
+}
+.sortSelect:hover {
+  color: var(--text);
+}
+
+.iconBtn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: 4px;
+}
+.iconBtn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+}
+.iconBtn.delete:hover {
+  background: rgba(239, 68, 68, 0.2);
+  color: var(--danger);
+}
+.iconBtn.edit:hover {
+  background: rgba(245, 158, 11, 0.2);
+  color: #f59e0b;
+}
+.iconBtn.copy:hover {
+  background: rgba(56, 189, 248, 0.2);
+  color: #38bdf8;
+}
+.iconBtn.split:hover {
+  background: rgba(236, 72, 153, 0.2);
+  color: var(--shared);
+}
+.iconBtn.archive {
+  font-size: 0.9rem;
+}
+.iconBtn.archive:hover {
+  color: var(--accent);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+/* SELECTED PREVIEW */
+.selectedGiftPreview {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+.previewContent {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 5px;
+}
+.previewEmpty {
+  color: var(--text-muted);
+  font-style: italic;
+  text-align: center;
+  font-size: 0.85rem;
+}
+.previewTotal {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  margin-top: 8px;
+  padding-top: 8px;
+  font-weight: bold;
+  text-align: right;
+  color: var(--accent);
+}
+
+.selectedGiftPreview a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.selectedGiftPreview a:hover {
+  text-decoration: underline;
+}
+
+/* IDEAS LIST */
+.ideasList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ideaRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  position: relative;
+  overflow: hidden;
+}
+.ideaRow.active {
+  border-color: var(--accent);
+  background: rgba(16, 185, 129, 0.05);
+}
+.ideaRow.rejected {
+  opacity: 0.7;
+  background: rgba(0, 0, 0, 0.4);
+}
+.ideaRow:hover .rowActions {
+  opacity: 1;
+}
+
+/* NEW: Likelihood Bar in IdeaRow */
+.likelihoodBar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--likelihood);
+  opacity: 0.6;
+  transition: width 0.3s ease;
+}
+
+/* CHECKBOX STYLE */
+.radioCircle {
+  padding: 0;
+  background: transparent;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--text-muted);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  z-index: 1;
+}
+.ideaRow.active .radioCircle {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  background: white;
+  border-radius: 1px;
+}
+
+.ideaDetails {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  z-index: 1;
+}
+.ideaDetails span {
+  font-size: 0.95rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ideaDetails small {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+.qtyBadge {
+  font-size: 0.75rem;
+  color: var(--warning);
+  font-weight: bold;
+  margin-right: 4px;
+}
+/* NEW: Date Badge */
+.dateBadge {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-left: 5px;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.categoryIcon {
+  margin-right: 6px;
+  font-size: 1rem;
+}
+
+/* REJECTION BADGES */
+.statusBadge {
+  font-size: 0.8rem;
+  min-width: 24px;
+  width: auto;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  margin-left: 6px;
+  color: #fff;
+  cursor: help;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0 6px;
+}
+
+.assigneeBadge {
+  font-size: 0.65rem;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-weight: bold;
+  margin-left: 6px;
+  border: 1px solid transparent;
+}
+.assigneeBadge.shared {
+  /* background: rgba(255, 255, 255, 0.1); */
+  color: var(--text);
+  /* border-color: var(--border); */
+}
+.assigneeBadge.individual {
+  background: rgba(59, 130, 246, 0.15);
+  color: var(--individual);
+  border-color: rgba(59, 130, 246, 0.3);
+}
+
+.rowActions {
+  display: flex;
+  gap: 2px;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+  z-index: 1;
+}
+
+.ideaRow a {
+  color: var(--accent);
+  text-decoration: none;
+  z-index: 1;
+}
+.ideaRow a:hover {
+  text-decoration: underline;
+}
+
+/* MINI FORM */
+.miniForm {
+  display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.2);
+  padding: 12px;
+  border-radius: 8px;
+  gap: 10px;
+  border: 1px solid var(--border);
+  margin-top: 10px;
+}
+.miniForm .row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 5px;
+}
+.formActions button {
+  font-size: 0.85rem;
+  padding: 6px 12px;
+}
+button.addIdeaBtn {
+  width: 100%;
+  border-style: dashed;
+  color: var(--text-muted);
+  padding: 10px;
+  margin-top: 5px;
+}
+
+/* NEW: Sliders for Likelihood */
+.sliderContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+.sliderLabel {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  display: flex;
+  justify-content: space-between;
+}
+:where(.root) input[type='range'] {
+  width: 100%;
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  appearance: none;
+  padding: 0;
+  border: none;
+}
+:where(.root) input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  background: var(--likelihood);
+  border-radius: 50%;
+  cursor: pointer;
+}
+input[type='range'].scoreRange::-webkit-slider-thumb {
+  background: var(--primary);
+}
+
+/* MULTI SELECT CHECKBOXES */
+.multiSelectContainer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+  background: rgba(0, 0, 0, 0.2);
+  padding: 8px;
+  border-radius: 6px;
+}
+.multiSelectLabel {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 4px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.multiSelectLabel.active {
+  background: rgba(99, 102, 241, 0.2);
+  border-color: var(--primary);
+}
+.multiSelectLabel input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+
+/* INLINE EDIT */
+.inlineRow {
+  display: flex;
+  gap: 5px;
+}
+
+/* MODAL */
+.modal {
+  margin: auto;
+  width: 90%;
+  max-width: 400px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+}
+.modal::backdrop {
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(2px);
+}
+.modalDescription {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+.modalContent .emptyState {
+  padding: 20px;
+}
+.modalContent {
+  background: var(--card-bg);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.modalTitle {
+  font-size: 1.1rem;
+  font-weight: bold;
+}
+.modalList {
+  max-height: 300px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  background: rgba(0, 0, 0, 0.2);
+  text-align: left;
+}
+.modalItem {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 8px;
+  cursor: pointer;
+  border-radius: 6px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.modalItem:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.modalItem input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.modalItem span {
+  flex: 1;
+  text-align: left;
+}
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* BUDGET & STATS */
+.budgetPanel {
+  background: var(--card-bg);
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+}
+.budgetHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+.budgetHeader input {
+  width: 90px;
+  margin-left: 10px;
+  background: rgba(0, 0, 0, 0.2);
+  border-color: var(--primary);
+  text-align: right;
+}
+.budgetLabels {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+}
+.progressTrack {
+  width: 100%;
+  height: 12px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.progressFill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 6px;
+  transition: width 0.5s ease;
+}
+.progressFill.danger {
+  background: var(--danger);
+}
+
+.rankingSection {
+  margin-bottom: 40px;
+}
+:where(.root) table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  background: var(--card-bg);
+  border-radius: 12px;
+  overflow: hidden;
+}
+:where(.root) th,
+:where(.root) td {
+  text-align: left;
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+}
+:where(.root) th {
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.scoreBar {
+  background: var(--primary);
+  height: 20px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  display: flex;
+  align-items: center;
+  padding-left: 5px;
+  color: white;
+  white-space: nowrap;
+}
+
+.sharedBadgeIcon {
+  color: var(--shared);
+  margin-left: 6px;
+  cursor: help;
+  font-size: 1rem;
+}
+
+/* KPI DASHBOARD */
+.kpiRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+  margin-bottom: 30px;
+}
+.kpiCard {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.kpiValue {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 5px 0;
+}
+.kpiLabel {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* ANALYTICS */
+.analyticsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 450px), 1fr));
+  gap: 20px;
+  margin-bottom: 40px;
+}
+.analyticsCard {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+}
+.analyticsCard h3 {
+  margin: 0 0 15px 0;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Chart Layout with Axes */
+.chartWrapper {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / 40px minmax(0, 1fr);
+  flex: 1;
+  min-height: 200px;
+  padding-top: 20px;
+  gap: 0 10px;
+}
+.yAxis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  border-right: 1px solid var(--border);
+  padding-right: 5px;
+}
+.chartContent {
+  /* Columns share both rows, so a label that wraps moves every bar alike. */
+  grid-row: 1 / -1;
+  grid-column: 2;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0 5px;
+}
+.chartCol {
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-rows: subgrid;
+}
+.chartBars {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  /* Covers the gap between columns, so the axis is one line. */
+  margin: 0 -2.5px;
+}
+.thinBar {
+  width: 15px;
+  border-radius: 2px;
+}
+.wideBar {
+  position: relative;
+  width: 40px;
+  min-height: 1px;
+  border-radius: 2px 2px 0 0;
+}
+.barValue {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+}
+.chartLabel {
+  min-height: 20px;
+  padding-top: 5px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* HISTORY */
+.historyControls {
+  margin-bottom: 30px;
+}
+.filterCloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+.filterTag {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  padding: 6px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+}
+.filterTag:hover {
+  border-color: var(--primary);
+  color: var(--text);
+}
+.filterTag.selected {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: white;
+}
+.viewToggles {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+  border-top: 1px solid var(--border);
+  padding-top: 15px;
+}
+.viewToggleBtn {
+  flex: 1;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--text-muted);
+  padding: 8px;
+  text-align: center;
+}
+.viewToggleBtn.active {
+  background: var(--card-bg);
+  border-color: var(--primary);
+  color: white;
+  font-weight: bold;
+}
+
+.historySummary {
+  background: rgba(99, 102, 241, 0.1);
+  border: 1px solid rgba(99, 102, 241, 0.3);
+  padding: 15px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.rejectionFilterSelect {
+  margin-top: 10px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  padding: 8px;
+  border-radius: 6px;
+}
+
+/* TOAST */
+.toastContainer {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--card-bg);
+  border: 1px solid var(--primary);
+  padding: 12px 24px;
+  border-radius: 50px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  animation: slideUp 0.3s ease;
+}
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 20px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (max-width: 600px) {
+  .appHeader {
+    flex-direction: column;
+    gap: 15px;
+    text-align: center;
+    position: relative;
+  }
+  .headerColumn {
+    align-items: center;
+    width: 100%;
+  }
+  .headerRow {
+    justify-content: center;
+  }
+  .yearNavigation {
+    flex-wrap: wrap;
+  }
+  .analyticsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* TOOLTIPS */
+.infoIcon {
+  padding: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--text-muted);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  margin-left: 8px;
+  cursor: help;
+  position: relative;
+  font-weight: normal;
+}
+.infoIcon:hover {
+  color: var(--text);
+  border-color: var(--text);
+}
+.tooltipText {
+  visibility: hidden;
+  width: 220px;
+  background-color: var(--card-bg);
+  border: 1px solid var(--primary);
+  color: var(--text);
+  text-align: center;
+  border-radius: 6px;
+  padding: 8px 12px;
+  position: absolute;
+  z-index: 100;
+  bottom: 135%;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.2s;
+  font-size: 0.8rem;
+  font-weight: normal;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  line-height: 1.4;
+}
+.tooltipText::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -5px;
+  border-width: 5px;
+  border-style: solid;
+  border-color: var(--primary) transparent transparent transparent;
+}
+.infoIcon:hover .tooltipText,
+.infoIcon:focus .tooltipText {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* PIECES THAT WERE INLINE STYLES */
+.root button:focus-visible,
+.root a:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+:where(.root) button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button.analyticsTab {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: transparent;
+}
+button.analyticsTab.active {
+  background: var(--accent);
+  color: white;
+}
+button.dashed {
+  border-style: dashed;
+}
+.addRecipientPanel {
+  background: rgba(0, 0, 0, 0.2);
+  padding: 15px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.addRecipientForm {
+  display: flex;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.formGroupBtn {
+  margin-left: 10px;
+  white-space: nowrap;
+}
+.cardHeaderTop h2 {
+  overflow-wrap: anywhere;
+}
+.budgetDivider {
+  margin: 0 5px;
+  opacity: 0.5;
+}
+.previewTitle {
+  overflow: hidden;
+}
+.optionsHeading {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.ideaTitleRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.overBudgetIcon {
+  margin-left: 5px;
+}
+.ideaNotes {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+.miniForm.editing {
+  margin-top: 0;
+  border-color: #f59e0b;
+  background: rgba(0, 0, 0, 0.4);
+}
+.inlineRow .qtyInput {
+  width: 60px;
+  flex-shrink: 0;
+}
+.assigneeField {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.fieldLabel {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.dateField {
+  flex: 1;
+  min-width: 0;
+}
+.dateField .sliderLabel {
+  margin-bottom: 2px;
+}
+.miniForm textarea {
+  width: 100%;
+  min-height: 50px;
+  resize: vertical;
+  margin-top: 5px;
+  padding: 8px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  color: white;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.miniForm textarea:focus {
+  outline: none;
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+}
+.accentText {
+  color: var(--accent);
+}
+.dangerText {
+  color: var(--danger);
+}
+.saveError {
+  padding: 12px;
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+}
+.tableScroll {
+  overflow-x: auto;
+  /* On the wrapper, so it still collapses with the margin above. */
+  margin-top: 10px;
+}
+.tableScroll table {
+  margin-top: 0;
+}
+.emptyCell {
+  text-align: center;
+  color: var(--text-muted);
+}
+.smallTable {
+  font-size: 0.9rem;
+}
+.yearBadge {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+button.ideasMode.active {
+  background: var(--idea);
+  border-color: var(--idea);
+}
+button.rejectedMode.active {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+.reasonFilter {
+  margin-top: 15px;
+}
+.reasonFilter small {
+  display: block;
+  color: var(--text-muted);
+}
+.reasonFilter select {
+  height: 100px;
+}
+.reasonFilter option {
+  padding: 0 2px 1px;
+}
+.reasonFilterActions {
+  display: flex;
+  gap: 10px;
+  margin-top: 5px;
+}
+.reasonFilterActions button {
+  padding: 4px 8px;
+  font-size: 0.75rem;
+}
+.historyTotal {
+  font-size: 1.2rem;
+  color: var(--accent);
+}
+.historyNotes {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-style: italic;
+  margin-top: 2px;
+}
+.sectionHeading {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+  margin-bottom: 20px;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+.cardNote {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.meter {
+  width: 100%;
+  display: flex;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.1);
+}
+.meterList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 15px;
+}
+.meterLabel {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  margin-bottom: 2px;
+}
+.interestList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 300px;
+  margin-top: 15px;
+  overflow-y: auto;
+}
+.interestRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px;
+  font-size: 0.9rem;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 6px;
+}
+.interestCategory {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+}
+.interestCategory small {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.intuitionList {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  margin-top: 15px;
+}
+.intuitionLabel {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.byCategory {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 35px;
+  padding-top: 15px;
+  border-top: 1px solid var(--border);
+}
+.byCategory h4 {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+.byCategory .meterLabel {
+  font-size: 0.85rem;
+  margin-bottom: 4px;
+}
+.loveRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.loveIcon {
+  width: 24px;
+  font-size: 1.2rem;
+  text-align: center;
+}
+.loveMeter {
+  flex: 1;
+}
+.loveMeter .meterLabel {
+  font-size: 0.85rem;
+}
+.riskPlot {
+  flex: 1;
+  position: relative;
+  min-height: 200px;
+  margin: 20px 0 10px 10px;
+  border-left: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.riskPlot .previewEmpty {
+  position: absolute;
+  top: 50%;
+  width: 100%;
+}
+.riskPoint {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.8;
+  transform: translate(-50%, 50%);
+}
+.risky {
+  background: var(--danger);
+}
+.riskLow,
+.riskHigh {
+  position: absolute;
+  bottom: -20px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+.riskLow {
+  left: 0;
+}
+.riskHigh {
+  right: 0;
+}
+.savingsRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.savingsRank {
+  width: 20px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.savingsName {
+  flex: 1;
+  font-size: 0.9rem;
+}
+.savingsName small {
+  color: var(--text-muted);
+}
+
+/* Room for the value above a full-height bar. */
+.cardNote + .chartWrapper {
+  margin-top: 15px;
+}
+
+/* PHONES */
+@media (max-width: 600px) {
+  /* Spans the card's heading, so it cannot run off the screen. */
+  .analyticsCard h3 {
+    position: relative;
+  }
+  .infoIcon {
+    position: static;
+  }
+  .tooltipText {
+    left: 0;
+    right: 0;
+    width: auto;
+    bottom: calc(100% + 8px);
+    transform: none;
+  }
+  .tooltipText::after {
+    display: none;
+  }
+  /* Otherwise the year tabs get too little room to show "+ Year". */
+  .yearTabs {
+    flex-basis: 100%;
+  }
+  .rankingSection th,
+  .rankingSection td,
+  .analyticsCard th,
+  .analyticsCard td {
+    padding: 10px 8px;
+  }
+  .historyTable th,
+  .historyTable td,
+  .analyticsCard th,
+  .analyticsCard td {
+    padding: 10px 6px;
+    font-size: 0.85rem;
+  }
+  .historyTable th,
+  .analyticsCard th {
+    font-size: 0.7rem;
+  }
+}
+@media (pointer: coarse) {
+  /* iOS zooms the page when a focused field is smaller than 16px. */
+  .root input,
+  .root select,
+  .root .miniForm textarea {
+    font-size: 16px;
+  }
+  .iconBtn {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .root * {
+    animation: none;
+    transition: none;
+  }
+}
