@@ -35,6 +35,9 @@ jobs:
       - name: Typecheck website
         run: yarn typecheck:ci
 
+      - name: Test website
+        run: yarn test:ci
+
       - name: Build website
         run: yarn build
 
