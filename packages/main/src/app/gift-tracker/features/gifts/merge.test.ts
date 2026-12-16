@@ -206,6 +206,7 @@ describe('merging two devices', () => {
     const carla = withCarla.recipients[2].id;
     const pair = createGroup(withCarla, people, 'Parents');
     const pairId = pair.recipients[1].id;
+    const split = dismissGroup(pair, pairId);
     const cases: [before: GiftData, here: GiftData, there: GiftData][] = [
       // Grouped, and grouped with someone else.
       [withCarla, pair, createGroup(withCarla, ['ada', carla], 'Friends')],
@@ -220,6 +221,18 @@ describe('merging two devices', () => {
         pair,
         dismissGroup(pair, pairId),
         recipients.addIdea(pair, pairId, draft('Lamp')),
+      ],
+      // Dismissed and grouped again, and a pick undone.
+      [
+        pair,
+        createGroup(
+          split,
+          split.recipients
+            .filter(({ name }) => name !== 'Carla')
+            .map(({ id }) => id),
+          'Parents',
+        ),
+        recipients.toggleIdea(pair, pairId, 'Scarf'),
       ],
     ];
     for (const [before, here, there] of cases) {

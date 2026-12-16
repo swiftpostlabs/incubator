@@ -208,7 +208,7 @@ const getClusters = (cards: Recipient[]): Set<Recipient>[] => {
   return clusters.map((cluster) => cluster.cards);
 };
 
-/** True when a person or a gift sits on a card of other people on each side. */
+/** True when a person or a gift sits on a different card on each side. */
 const isRegrouped = (here: Recipient[], there: Recipient[]): boolean => {
   const [keysHere, keysThere] = [here, there].map(
     (cards) => new Set(cards.map(getPeopleKey)),
@@ -216,7 +216,8 @@ const isRegrouped = (here: Recipient[], there: Recipient[]): boolean => {
   return here.some((card) =>
     there.some((other) => {
       const [key, otherKey] = [card, other].map(getPeopleKey);
-      if (key === otherKey) {
+      // Split and grouped again, the same people get a new card.
+      if (card.id === other.id && key === otherKey) {
         return false;
       }
       const sharesPeople =
