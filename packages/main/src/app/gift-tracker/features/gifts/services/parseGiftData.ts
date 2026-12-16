@@ -33,13 +33,16 @@ const upgradeRecipient = (recipient: unknown): unknown => {
         membersFromName(recipient.name)
       : undefined),
     ideas:
-      Array.isArray(recipient.ideas) ? recipient.ideas.map(upgradeIdea) : [],
+      Array.isArray(recipient.ideas) ?
+        recipient.ideas.map(upgradeIdea)
+      : (recipient.ideas ?? []),
   };
 };
 
 /**
- * Reads current data or a GiftTracker v43 backup. Returns null when the value
- * is neither, so callers never replace good data with something half-read.
+ * Reads current data or a GiftTracker v43 backup. Returns null when a list, name,
+ * or id is missing or damaged, so callers never replace good data with it. Details
+ * such as a price or a category fall back to a default.
  */
 export const parseGiftData = (value: unknown): GiftData | null => {
   if (!isRecord(value) || !Array.isArray(value.recipients)) {

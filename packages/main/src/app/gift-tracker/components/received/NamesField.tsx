@@ -4,6 +4,8 @@ import { splitNames } from '../../features/gifts';
 import styles from '../../GiftTracker.module.css';
 
 interface Props {
+  /** Starts the test ids of the parts: `-input` and `-remove`. */
+  testId: string;
   label: string;
   placeholder: string;
   names: string[];
@@ -17,6 +19,7 @@ interface Props {
 
 /** A list of names to add to and remove from. "Ada & Bruno" adds both. */
 const NamesField: React.FC<Props> = ({
+  testId,
   label,
   placeholder,
   names,
@@ -53,6 +56,8 @@ const NamesField: React.FC<Props> = ({
               {name}
               <button
                 type="button"
+                data-testid={`${testId}-remove`}
+                data-name={name}
                 aria-label={t('removeName', { name })}
                 onClick={() => {
                   onRemove(name);
@@ -66,6 +71,7 @@ const NamesField: React.FC<Props> = ({
       )}
       <div className={styles.inlineRow}>
         <input
+          data-testid={`${testId}-input`}
           list={`${id}-suggestions`}
           aria-label={placeholder}
           placeholder={placeholder}

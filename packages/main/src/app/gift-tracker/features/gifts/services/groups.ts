@@ -3,13 +3,20 @@ import {
   createId,
   getAssignees,
   getCost,
+  isSameName,
   roundCents,
   sumCost,
 } from '../utils/gifts.ts';
 import { createRecipient } from './recipients.ts';
 
-/** Same title on several cards: quantities add up, unit prices average out. */
-const mergeSameTitle = (ideas: Idea[]): Idea => {
+const firstFilled = (texts: string[]): string =>
+  texts.find((text) => text !== '') ?? '';
+
+/**
+ * The same idea on several cards: quantities add up, unit prices average out.
+ * Their `selected` and `rejectionReason` must match, or the total spent changes.
+ */
+const mergeSameIdea = (ideas: Idea[]): Idea => {
   const [first] = ideas;
   if (ideas.length === 1) {
     return first;
@@ -20,9 +27,10 @@ const mergeSameTitle = (ideas: Idea[]): Idea => {
     qty,
     price: qty > 0 ? roundCents(sumCost(ideas) / qty) : 0,
     assignees: [...new Set(ideas.flatMap((idea) => idea.assignees ?? []))],
-    selected: ideas.some((idea) => idea.selected),
-    rejectionReason:
-      ideas.find((idea) => idea.rejectionReason !== '')?.rejectionReason ?? '',
+    appreciation: Math.max(...ideas.map((idea) => idea.appreciation)),
+    url: firstFilled(ideas.map((idea) => idea.url)),
+    boughtDate: firstFilled(ideas.map((idea) => idea.boughtDate)),
+    deliveryDate: firstFilled(ideas.map((idea) => idea.deliveryDate)),
     notes: [...new Set(ideas.map((idea) => idea.notes).filter(Boolean))].join(
       '; ',
     ),
@@ -41,17 +49,22 @@ export const createGroup = (
   if (participants.length < 2) {
     return data;
   }
-  const byTitle = new Map<string, Idea[]>();
+  const sameIdeas = new Map<string, Idea[]>();
   for (const recipient of participants) {
     for (const idea of recipient.ideas) {
-      const key = idea.title.trim().toLowerCase();
+      const key = JSON.stringify([
+        idea.title.trim().toLowerCase(),
+        idea.selected,
+        idea.rejectionReason,
+      ]);
       const owned = {
         ...idea,
         assignees: getAssignees(idea, recipient.members),
       };
-      byTitle.set(key, [...(byTitle.get(key) ?? []), owned]);
+      sameIdeas.set(key, [...(sameIdeas.get(key) ?? []), owned]);
     }
   }
+  const limits = participants.map((recipient) => recipient.targetBudget);
   const group: Recipient = createRecipient(
     name.trim() || participants.map((recipient) => recipient.name).join(' & '),
     participants[0].year,
@@ -59,10 +72,13 @@ export const createGroup = (
       members: [
         ...new Set(participants.flatMap((recipient) => recipient.members)),
       ],
-      ideas: [...byTitle.values()].map((ideas) => ({
-        ...mergeSameTitle(ideas),
+      ideas: [...sameIdeas.values()].map((ideas) => ({
+        ...mergeSameIdea(ideas),
         id: createId(),
       })),
+      // Someone without a limit leaves the group without one.
+      targetBudget:
+        limits.includes(0) ? 0 : limits.reduce((sum, limit) => sum + limit, 0),
     },
   );
   return {
@@ -114,16 +130,22 @@ export const dismissGroup = (data: GiftData, groupId: string): GiftData => {
   const remaining = data.recipients.filter(
     (recipient) => recipient.id !== groupId,
   );
-  const isOwnCard = (recipient: Recipient, member: string) =>
-    recipient.year === group.year &&
-    recipient.members.length === 1 &&
-    recipient.members[0] === member;
+  // One card each, so a person with two does not get the ideas twice.
+  const findOwnCard = (member: string) =>
+    remaining.find(
+      ({ year, members }) =>
+        year === group.year &&
+        members.length === 1 &&
+        isSameName(members[0], member),
+    );
 
   return {
     ...data,
     recipients: [
       ...remaining.map((recipient) => {
-        const member = group.members.find((name) => isOwnCard(recipient, name));
+        const member = group.members.find(
+          (name) => findOwnCard(name) === recipient,
+        );
         return member === undefined ? recipient : (
             {
               ...recipient,
@@ -132,7 +154,7 @@ export const dismissGroup = (data: GiftData, groupId: string): GiftData => {
           );
       }),
       ...group.members
-        .filter((member) => !remaining.some((r) => isOwnCard(r, member)))
+        .filter((member) => findOwnCard(member) === undefined)
         .map((member) =>
           createRecipient(member, group.year, {
             members: [member],

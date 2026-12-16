@@ -75,8 +75,8 @@ export const useGifts = (setData: SetGiftData) =>
       addReceived: (draft: ReceivedGiftDraft, year: number) => {
         setData((data) => received.addReceived(data, draft, year));
       },
-      updateReceived: (id: string, draft: ReceivedGiftDraft) => {
-        setData((data) => received.updateReceived(data, id, draft));
+      updateReceived: (id: string, changes: Partial<ReceivedGiftDraft>) => {
+        setData((data) => received.updateReceived(data, id, changes));
       },
       removeReceived: (id: string) => {
         setData((data) => received.removeReceived(data, id));

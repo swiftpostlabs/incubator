@@ -53,6 +53,7 @@ const ReceivedRow: React.FC<Props> = ({ gift, onEdit, onDelete }) => {
       <div className={styles.rowActions}>
         <button
           type="button"
+          data-testid="received-edit"
           className={`${styles.iconBtn} ${styles.edit}`}
           aria-label={`${t('idea.edit')}: ${title}`}
           title={t('idea.edit')}
@@ -62,6 +63,7 @@ const ReceivedRow: React.FC<Props> = ({ gift, onEdit, onDelete }) => {
         </button>
         <button
           type="button"
+          data-testid="received-delete"
           className={`${styles.iconBtn} ${styles.delete}`}
           aria-label={`${t('idea.delete')}: ${title}`}
           title={t('idea.delete')}
