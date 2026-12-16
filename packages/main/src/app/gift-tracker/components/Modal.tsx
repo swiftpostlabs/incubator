@@ -1,0 +1,63 @@
+import { useEffect, useId, useRef } from 'react';
+import styles from '../GiftTracker.module.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** The buttons, in one row at the bottom. */
+  actions: React.ReactNode;
+  onClose: () => void;
+  children?: React.ReactNode;
+}
+
+/** Mount it to open it. Escape and a click outside close it. */
+const Modal: React.FC<Props> = ({
+  title,
+  description,
+  actions,
+  onClose,
+  children,
+}) => {
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className={styles.modal}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        // The dialog itself is only hit outside its content: the backdrop.
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div className={styles.modalContent}>
+        <div id={titleId} className={styles.modalTitle}>
+          {title}
+        </div>
+        {description !== undefined && (
+          <p className={styles.modalDescription}>{description}</p>
+        )}
+        {children}
+        <div className={styles.modalActions}>{actions}</div>
+      </div>
+    </dialog>
+  );
+};
+
+export type ModalProps = Props;
+export default Modal;

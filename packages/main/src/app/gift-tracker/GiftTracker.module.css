@@ -1175,6 +1175,9 @@ button.analyticsTab.active {
   background: var(--accent);
   color: white;
 }
+button.driveWarning {
+  border-color: var(--warning);
+}
 button.dashed {
   border-style: dashed;
 }

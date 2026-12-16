@@ -170,8 +170,39 @@
       "restored": "Backup ripristinato.",
       "invalidFile": "Questo file non è un backup di GiftTracker. Non è stato modificato nulla.",
       "confirmReset": "⚠️ Eliminare TUTTI i dati di Gift Tracker su questo dispositivo?",
+      "confirmResetDrive": "⚠️ Eliminare TUTTI i dati dei regali su questo dispositivo e nel tuo Google Drive?",
       "wiped": "Dati eliminati.",
       "saveFailed": "Le modifiche non vengono salvate: il browser ha bloccato la memoria o lo spazio è esaurito. Scarica un backup prima di chiudere la pagina."
+    },
+    "drive": {
+      "button": "Drive",
+      "title": "Google Drive",
+      "intro": "Conserva i tuoi regali nel tuo Google Drive e usali su tutti i tuoi dispositivi. L'app vede solo il proprio file nascosto, mai gli altri tuoi file.",
+      "connected": "Le modifiche su questo dispositivo vengono salvate automaticamente nel tuo Google Drive.",
+      "conflict": "Questo dispositivo e il tuo Google Drive (salvato {date}) hanno entrambi modifiche che l'altro non ha. Quale copia vuoi tenere? Sostituirà l'altra.",
+      "keepLocal": "Dispositivo",
+      "keepRemote": "Google Drive",
+      "connect": "Collega",
+      "reconnect": "Ricollega",
+      "disconnect": "Scollega",
+      "syncNow": "Sincronizza",
+      "updated": "Aggiornato da Google Drive.",
+      "status": {
+        "disconnected": "Non collegato",
+        "connecting": "In attesa di Google...",
+        "syncing": "Sincronizzazione...",
+        "synced": "Aggiornato",
+        "conflict": "Scegli quale copia tenere",
+        "error": "Non sincronizzato"
+      },
+      "errors": {
+        "expired": "La sessione Google è terminata. Ricollegati per continuare a sincronizzare; le modifiche sono al sicuro su questo dispositivo.",
+        "signIn": "L'accesso a Google non è riuscito. Controlla la connessione e se il browser blocca i popup, poi riprova.",
+        "permission": "L'app non ha il permesso di usare la propria cartella su Drive. Ricollegati e spunta il permesso per Drive.",
+        "unreadable": "Il file nel tuo Google Drive non è leggibile, quindi non è stato modificato nulla né lì né qui.",
+        "newerVersion": "Il tuo Google Drive contiene dati di una versione più recente di questa pagina. Ricarica la pagina per aggiornarla.",
+        "request": "Google Drive non è raggiungibile. Le modifiche sono al sicuro su questo dispositivo."
+      }
     },
     "year": {
       "label": "Anni",

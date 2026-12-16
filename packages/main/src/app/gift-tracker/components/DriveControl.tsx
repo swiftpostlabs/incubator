@@ -1,0 +1,187 @@
+import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import type { DriveSync, SyncStatus } from '@/features/google-drive-sync';
+import styles from '../GiftTracker.module.css';
+import Modal from './Modal';
+
+const icons: Record<SyncStatus, string> = {
+  disconnected: '☁️',
+  connecting: '⏳',
+  syncing: '⏳',
+  synced: '✅',
+  conflict: '⚠️',
+  error: '⚠️',
+};
+
+const formatSavedAt = (savedAt: string): string =>
+  new Date(savedAt).toLocaleString(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+
+interface Props {
+  drive: DriveSync;
+}
+
+/** The header's Drive button and its dialog. */
+const DriveControl: React.FC<Props> = ({ drive }) => {
+  const t = useTranslations('giftTracker');
+  const { status, errorCode, conflictSavedAt, isLinked, prepare } = drive;
+  const [isOpen, setIsOpen] = useState(false);
+  const [isSignInReady, setIsSignInReady] = useState(false);
+  const [hasLoadError, setHasLoadError] = useState(false);
+
+  const isConnected = status === 'syncing' || status === 'synced';
+  const isConflict = status === 'conflict' && conflictSavedAt !== null;
+  // Other errors can be retried with the session there is.
+  const canRetry =
+    status === 'error' && errorCode !== 'expired' && errorCode !== 'signIn';
+
+  // Google's script loads when the dialog opens, so that people who do not use
+  // Drive never contact Google, and the sign-in window opens within the click.
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    setHasLoadError(false);
+    prepare().then(
+      () => {
+        setIsSignInReady(true);
+      },
+      () => {
+        setHasLoadError(true);
+      },
+    );
+  }, [isOpen, prepare]);
+
+  useEffect(() => {
+    if (isConflict) {
+      setIsOpen(true);
+    }
+  }, [isConflict]);
+
+  const close = () => {
+    setIsOpen(false);
+  };
+
+  const getDescription = () => {
+    if (isConflict) {
+      return t('drive.conflict', { date: formatSavedAt(conflictSavedAt) });
+    }
+    if (hasLoadError) {
+      return t('drive.errors.signIn');
+    }
+    if (status === 'error' && errorCode !== null) {
+      return t(`drive.errors.${errorCode}`);
+    }
+    return isConnected ? t('drive.connected') : t('drive.intro');
+  };
+
+  const renderActions = () => {
+    if (isConflict) {
+      return (
+        <>
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={() => {
+              close();
+              void drive.sync('remote');
+            }}
+          >
+            {t('drive.keepRemote')}
+          </button>
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={() => {
+              close();
+              void drive.sync('local');
+            }}
+          >
+            {t('drive.keepLocal')}
+          </button>
+        </>
+      );
+    }
+    return (
+      <>
+        {isLinked && (
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={() => {
+              drive.disconnect();
+              close();
+            }}
+          >
+            {t('drive.disconnect')}
+          </button>
+        )}
+        <button type="button" className={styles.secondary} onClick={close}>
+          {t('cancel')}
+        </button>
+        {isConnected || canRetry ?
+          <button
+            type="button"
+            disabled={status === 'syncing'}
+            onClick={() => {
+              close();
+              // Access that was refused needs another sign-in, not a retry.
+              void (errorCode === 'permission' ?
+                drive.connect()
+              : drive.sync());
+            }}
+          >
+            {errorCode === 'permission' ?
+              t('drive.connect')
+            : t('drive.syncNow')}
+          </button>
+        : <button
+            type="button"
+            disabled={!isSignInReady || status === 'connecting'}
+            onClick={() => {
+              close();
+              void drive.connect();
+            }}
+          >
+            {t('drive.connect')}
+          </button>
+        }
+      </>
+    );
+  };
+
+  const needsReconnect =
+    isLinked && (status === 'disconnected' || errorCode === 'expired');
+  const stateLabel =
+    needsReconnect ? t('drive.reconnect') : t(`drive.status.${status}`);
+
+  return (
+    <>
+      <button
+        type="button"
+        className={`${styles.secondary} ${status === 'error' || status === 'conflict' ? styles.driveWarning : ''}`}
+        aria-label={`${t('drive.title')}: ${stateLabel}`}
+        title={stateLabel}
+        onClick={() => {
+          setIsOpen(true);
+        }}
+      >
+        <span aria-hidden="true">{icons[status]}</span>{' '}
+        {needsReconnect ? t('drive.reconnect') : t('drive.button')}
+      </button>
+      {isOpen && (
+        <Modal
+          title={t('drive.title')}
+          description={getDescription()}
+          onClose={close}
+          actions={renderActions()}
+        />
+      )}
+    </>
+  );
+};
+
+export type DriveControlProps = Props;
+export default DriveControl;
