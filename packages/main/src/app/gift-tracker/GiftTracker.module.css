@@ -789,6 +789,10 @@ input[type='range'].scoreRange::-webkit-slider-thumb {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+.conflict legend span {
+  display: block;
+  font-weight: 400;
+}
 .conflictSides {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -818,6 +822,7 @@ input[type='range'].scoreRange::-webkit-slider-thumb {
 }
 .conflictSide span {
   min-width: 0;
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 .conflictSide small {

@@ -182,7 +182,7 @@
       "restore": "Restore",
       "reset": "Reset",
       "confirmRestore": "Replace all current data with this backup?",
-      "confirmRestoreDrive": "Replace all data on this device and in your Google Drive with this backup?",
+      "confirmRestoreDrive": "Replace the data on this device and in your Google Drive with this backup? Changes another device has not synced yet are added to it.",
       "restored": "Backup restored.",
       "invalidFile": "This file is not a GiftTracker backup. Nothing was changed.",
       "confirmReset": "⚠️ Delete ALL gift tracker data on this device?",
@@ -268,8 +268,10 @@
           "receivers": "Who received it",
           "givers": "Who gave it",
           "budget": "Year budget",
-          "other": "Contents"
-        }
+          "other": "Contents",
+          "cards": "Grouped on one device, changed on the other. The cards you do not keep are dropped, with their changes."
+        },
+        "cardSummary": "{name}: {count, plural, one {# option} other {# options}}, {amount}"
       }
     },
     "year": {

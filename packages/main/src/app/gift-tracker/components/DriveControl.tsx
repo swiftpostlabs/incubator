@@ -49,6 +49,9 @@ const DriveControl: React.FC<Props> = ({
   const [hasLoadError, setHasLoadError] = useState(false);
 
   const isConflict = status === 'conflict' && conflict !== null;
+  // An error comes first: while signed out, for one, no answer can be saved.
+  const items =
+    isConflict && conflict.reason === 'sameItems' ? conflict.items : null;
   // Other errors can be retried with the session there is.
   const canRetry =
     status === 'error' && errorCode !== 'expired' && errorCode !== 'signIn';
@@ -198,9 +201,9 @@ const DriveControl: React.FC<Props> = ({
         <span aria-hidden="true">{icons[status]}</span>{' '}
         {needsReconnect ? t('drive.reconnect') : t('drive.button')}
       </button>
-      {isOpen && conflict?.reason === 'sameItems' && (
+      {isOpen && items && (
         <ConflictDialog
-          conflicts={conflict.items}
+          conflicts={items}
           onClose={close}
           onResolve={(answers) => {
             close();
@@ -208,7 +211,7 @@ const DriveControl: React.FC<Props> = ({
           }}
         />
       )}
-      {isOpen && conflict?.reason !== 'sameItems' && (
+      {isOpen && !items && (
         <Modal
           title={t('drive.title')}
           description={getDescription()}

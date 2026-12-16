@@ -15,8 +15,12 @@ The gift tracker's data, rules, and statistics. It adds to `app/gift-tracker/AGE
 - Forming or dismissing a group never changes the total spent.
 - A form saves only the fields it changed (`getChanges`), because another tab or device may have
   edited the rest meanwhile.
-- `alignCopies` matches a person or gift that two devices added separately before their data merges.
-  Give entries of a new list an `id`, or the list can only be kept or replaced as a whole.
+- `services/mergeRules.ts` decides how two devices' changes merge. It matches a person or gift that
+  both added separately, and keeps cards that were regrouped on one device and changed on the other
+  from one side only, so no gift counts twice. Give entries of a new list an `id`, and list a field
+  that is one choice under `whole`.
+- Ideas keep their ids when a group is formed or dismissed; parts of a shared one are named after it
+  (`getSourceId`). Merging relies on that.
 - `statistics/` computes and the components draw. Keep calculations out of the components.
 - Modules that the tests load import each other with the `.ts` extension, because Node runs them
   directly.

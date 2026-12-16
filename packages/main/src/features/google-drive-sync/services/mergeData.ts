@@ -30,6 +30,8 @@ interface Options {
   remote: unknown;
   /** Fields that only make sense together, so they are kept or replaced as one. */
   linked?: string[][];
+  /** Fields that are kept or replaced as a whole, never merged inside. */
+  whole?: string[];
   answers?: MergeAnswers;
 }
 
@@ -45,6 +47,7 @@ export const mergeData = ({
   local,
   remote,
   linked = [],
+  whole = [],
   answers = {},
 }: Options): { data: unknown; conflicts: MergeConflict[] } => {
   const conflicts: MergeConflict[] = [];
@@ -83,6 +86,9 @@ export const mergeData = ({
     }
     if (isSame(l, b)) {
       return r;
+    }
+    if (whole.includes(path.at(-1) ?? '')) {
+      return ask(l, r, path, entries);
     }
     if (Array.isArray(l) && Array.isArray(r)) {
       return mergeLists(Array.isArray(b) ? b : [], l, r, path, entries);
@@ -153,14 +159,10 @@ export const mergeData = ({
     if ([...b, ...l, ...r].some((item) => typeof item === 'object')) {
       return ask(l, r, path, entries);
     }
-    const merged = [
+    return [
       ...r.filter((item) => l.includes(item) || !b.includes(item)),
       ...l.filter((item) => !r.includes(item) && !b.includes(item)),
     ];
-    // Each side took out what the other kept: nobody asked for an empty list.
-    return merged.length === 0 && l.length > 0 && r.length > 0 ?
-        ask(l, r, path, entries)
-      : merged;
   };
 
   return { data: merge(base ?? undefined, local, remote, [], []), conflicts };
