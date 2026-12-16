@@ -56,23 +56,29 @@ interface Props {
  * What all pages of the gift tracker share. It stays mounted while moving
  * between them, so the Drive connection, year, and Undo offer survive.
  */
-
 const GiftTrackerShell: React.FC<Props> = ({ fontClassName, children }) => {
   const t = useTranslations('giftTracker');
   const [currentYear] = useState(() => new Date().getFullYear());
   const [freshData] = useState(() => createFreshData(currentYear));
+  const { toast, showToast, hideToast } = useUndoToast();
   const {
     value: data,
     setValue,
     isLoaded,
+    wasStored,
     hasSaveError,
+    discardUnreadable,
   } = usePersistedState({
     key: STORAGE_KEY,
     fallback: freshData,
     parse: parseGiftData,
+    // Undo would restore a copy from before the other tab's change.
+    onOtherTabChange: hideToast,
   });
-  const { toast, showToast, hideToast } = useUndoToast();
-  const [selectedYear, setSelectedYear] = useState(currentYear);
+  const [chosenYear, setSelectedYear] = useState(currentYear);
+  const years = getYears(data, currentYear);
+  // Another tab or device may have deleted the chosen year.
+  const selectedYear = years.includes(chosenYear) ? chosenYear : currentYear;
   const [showArchived, setShowArchived] = useState(false);
   const [isDriveOpen, setIsDriveOpen] = useState(false);
 
@@ -80,7 +86,7 @@ const GiftTrackerShell: React.FC<Props> = ({ fontClassName, children }) => {
   const setData = useCallback(
     (update: (current: GiftData) => GiftData) => {
       hideToast();
-      setValue(update);
+      return setValue(update);
     },
     [hideToast, setValue],
   );
@@ -101,10 +107,13 @@ const GiftTrackerShell: React.FC<Props> = ({ fontClassName, children }) => {
     format: driveFormat,
     data,
     isReady: isLoaded,
+    wasStored,
+    isSaved: !hasSaveError,
+    // No Undo: it would take back other devices' changes in Drive too.
     onRemoteData: (remote) => {
-      runUndoable(t('drive.updated'), () => {
-        setData(() => remote);
-      });
+      const isStored = setData(() => remote);
+      showToast(t('drive.updated'));
+      return isStored;
     },
   });
 
@@ -135,12 +144,19 @@ const GiftTrackerShell: React.FC<Props> = ({ fontClassName, children }) => {
     }
   };
 
+  const getResetQuestion = () => {
+    if (drive.isConnected) {
+      return t('data.confirmResetDrive');
+    }
+    return drive.isLinked ?
+        t('data.confirmResetLinked')
+      : t('data.confirmReset');
+  };
+
   const handleReset = () => {
-    if (
-      window.confirm(
-        drive.isLinked ? t('data.confirmResetDrive') : t('data.confirmReset'),
-      )
-    ) {
+    if (window.confirm(getResetQuestion())) {
+      drive.acceptDeletion();
+      discardUnreadable();
       runUndoable(t('data.wiped'), () => {
         setData(() => freshData);
         setSelectedYear(currentYear);
@@ -179,7 +195,7 @@ const GiftTrackerShell: React.FC<Props> = ({ fontClassName, children }) => {
           onReset={handleReset}
         />
         {hasSaveError && (
-          <p role="alert" className={styles.saveError}>
+          <p role="alert" data-testid="save-error" className={styles.saveError}>
             {t('data.saveFailed')}
           </p>
         )}
@@ -187,7 +203,7 @@ const GiftTrackerShell: React.FC<Props> = ({ fontClassName, children }) => {
           <GiftTrackerContext.Provider
             value={{
               data,
-              years: getYears(data, currentYear),
+              years,
               selectedYear,
               currentYear,
               setSelectedYear,
@@ -212,6 +228,7 @@ const GiftTrackerShell: React.FC<Props> = ({ fontClassName, children }) => {
             {toast.onUndo && (
               <button
                 type="button"
+                data-testid="undo"
                 onClick={() => {
                   toast.onUndo?.();
                   hideToast();

@@ -19,7 +19,9 @@ const drive = useDriveSync({
   format, // a constant outside the component
   data,
   isReady: isLoaded,
-  onRemoteData: setData,
+  wasStored, // these two come from usePersistedState
+  isSaved: !hasSaveError,
+  onRemoteData: (notes) => setData(() => notes), // returns whether it was stored
 });
 ```
 
@@ -35,20 +37,29 @@ Drive is the main way to load and save, in every page that uses this feature:
   settings, in a sidebar.
 - On an empty page, or when the connection has lapsed, invite the user to load from Drive.
 - While connected, every change saves by itself. Do not add a Save button.
-- Ask before an action that replaces or deletes a lot, and say that it also changes the Drive copy.
+- Ask before an action that replaces or deletes a lot. Say that it also changes the Drive copy when
+  `isConnected` is true, and call `acceptDeletion()` before deleting everything.
+- Do not offer Undo for data that came from Drive: it would take back other devices' changes.
 
 ## What it guarantees
 
 - It compares this device and Drive with the copy they last agreed on. One side changed: that side
-  wins. Both changed: the user chooses, and nothing is written until then.
+  wins. Both changed: the user chooses, and nothing is written until then. If Drive changes again
+  before the answer, the question is asked again.
+- A page without data never empties a Drive file that has some unless the user agrees.
+- The last sync is recorded only once this device has stored the same data, and it stops counting
+  when that data is missing after a reload.
+- A save that failed is tried again when the connection returns.
+- Connecting and disconnecting apply to every open tab of the page. Disconnecting deletes the token
+  here; the permission stays in the user's Google account until they remove it there.
 - A Drive file that it cannot read, or that a newer version of the page wrote, is never overwritten.
   Raise `version` when older pages would lose or misread new data.
 - Google's access token lasts about an hour. It is kept in the browser until then, so a reload stays
   connected; afterwards it takes one click, because renewing it needs a server. Other pages on the
   same origin can read the token, which only opens the app's hidden Drive folder.
 
-Two devices that save within the same second can still overwrite each other: Drive has no way to
-refuse a write based on an old copy.
+Drive has no way to refuse a write based on an old copy, so two devices that save within the same
+second or so can still overwrite each other.
 
 ## Set up the client ID
 

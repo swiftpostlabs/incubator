@@ -10,7 +10,8 @@ export const SavedFileSchema = z.object({
 /** The copy both sides agreed on at the last sync, kept on this device. */
 export const SyncBaseSchema = z.object({
   fileId: z.string(),
-  text: z.string(),
+  /** null when this device no longer has that copy, so it proves nothing. */
+  text: z.string().nullable(),
 });
 export type SyncBase = z.infer<typeof SyncBaseSchema>;
 
@@ -38,6 +39,13 @@ export class SyncError extends Error {
 }
 
 export type SyncSide = 'local' | 'remote';
+
+export interface SyncConflict {
+  /** When the Drive copy was saved. */
+  savedAt: string;
+  /** `emptyDevice`: keeping this device's copy would empty the Drive file. */
+  reason: 'bothChanged' | 'emptyDevice';
+}
 
 export type SyncStatus =
   | 'disconnected'

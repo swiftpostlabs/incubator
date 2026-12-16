@@ -46,11 +46,18 @@ const createFakeDrive = (content: string | null) => {
 interface Scenario {
   remote: string | null;
   local: string;
-  base?: { fileId: string; text: string } | null;
-  keep?: 'local' | 'remote';
+  base?: { fileId: string; text: string | null } | null;
+  keep?: { side: 'local' | 'remote'; savedAt: string };
+  mayEmptyDrive?: boolean;
 }
 
-const run = async ({ remote, local, base = null, keep }: Scenario) => {
+const run = async ({
+  remote,
+  local,
+  base = null,
+  keep,
+  mayEmptyDrive = false,
+}: Scenario) => {
   const { state, drive } = createFakeDrive(remote);
   const result = await syncOnce({
     drive,
@@ -58,6 +65,7 @@ const run = async ({ remote, local, base = null, keep }: Scenario) => {
     getLocal: () => note(local),
     base,
     keep,
+    mayEmptyDrive: () => mayEmptyDrive,
   });
   return { result, state };
 };
@@ -82,8 +90,8 @@ describe('syncOnce', () => {
     assert.equal(state.writes, 0);
   });
 
-  it('uploads when only this device changed, even to empty', async () => {
-    for (const local of ['new', '']) {
+  it('uploads when only this device changed', async () => {
+    for (const local of ['new']) {
       const { result } = await run({ remote: save(note('old')), local, base });
       assert.equal(result.kind, 'uploaded');
     }
@@ -108,15 +116,20 @@ describe('syncOnce', () => {
     assert.deepEqual(result, {
       kind: 'conflict',
       savedAt: '2026-01-02T03:04:05.000Z',
+      reason: 'bothChanged',
     });
     assert.equal(state.writes, 0);
   });
 
   it('follows the answer to a conflict', async () => {
+    const savedAt = '2026-01-02T03:04:05.000Z';
     const scenario = { remote: save(note('theirs')), local: 'mine', base };
-    const local = await run({ ...scenario, keep: 'local' });
+    const local = await run({ ...scenario, keep: { side: 'local', savedAt } });
     assert.equal(local.result.kind, 'uploaded');
-    const remote = await run({ ...scenario, keep: 'remote' });
+    const remote = await run({
+      ...scenario,
+      keep: { side: 'remote', savedAt },
+    });
     assert.equal(remote.result.kind, 'downloaded');
     assert.equal(remote.state.writes, 0);
   });
@@ -128,6 +141,42 @@ describe('syncOnce', () => {
       base: { ...base, fileId: 'other-account-file' },
     });
     assert.equal(result.kind, 'conflict');
+  });
+
+  it('never empties the Drive file without asking', async () => {
+    const remote = save(note('old'));
+    for (const lastSync of [base, { fileId: 'file-1', text: textOf('x') }]) {
+      const { result, state } = await run({
+        remote,
+        local: '',
+        base: lastSync,
+      });
+      assert.equal(result.kind === 'conflict' && result.reason, 'emptyDevice');
+      assert.equal(state.writes, 0);
+    }
+    const agreed = await run({ remote, local: '', base, mayEmptyDrive: true });
+    assert.equal(agreed.result.kind, 'uploaded');
+  });
+
+  it('trusts Drive when this device lost what it had', async () => {
+    const lost = { fileId: 'file-1', text: null };
+    const remote = save(note('old'));
+    const empty = await run({ remote, local: '', base: lost });
+    assert.equal(empty.result.kind, 'downloaded');
+    const edited = await run({ remote, local: 'new', base: lost });
+    assert.equal(edited.result.kind, 'conflict');
+    assert.equal(edited.state.writes, 0);
+  });
+
+  it('asks again when Drive changed after the question', async () => {
+    const { result, state } = await run({
+      remote: save(note('newer')),
+      local: 'mine',
+      base,
+      keep: { side: 'local', savedAt: '2026-01-01T00:00:00.000Z' },
+    });
+    assert.equal(result.kind, 'conflict');
+    assert.equal(state.writes, 0);
   });
 
   it('compares with a copy saved before a field was added', async () => {
@@ -162,7 +211,7 @@ describe('syncOnce', () => {
           format,
           getLocal: () => note('mine'),
           base: null,
-          keep: 'local',
+          keep: { side: 'local', savedAt: '' },
         }),
         (error) => error instanceof SyncError && error.code === code,
       );
