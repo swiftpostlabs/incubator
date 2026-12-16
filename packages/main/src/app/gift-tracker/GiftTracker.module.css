@@ -21,6 +21,9 @@
 
 .root {
   width: 100%;
+  /* The site's body is a flex row one screen tall. Stretched to it, the
+     background would end where the first screen does. */
+  align-self: flex-start;
   min-height: 100vh;
   font-family: var(--font-inter), 'Inter', sans-serif;
   background-color: var(--bg);
@@ -1324,17 +1327,19 @@ button.dashed {
   padding: 15px;
   border-radius: 12px;
   display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
   align-items: center;
   justify-content: space-between;
 }
 .addRecipientForm {
   display: flex;
   gap: 10px;
-  flex: 1;
+  /* Wide enough to read the hint; on phones the button moves below. */
+  flex: 1 1 260px;
   min-width: 0;
 }
 .formGroupBtn {
-  margin-left: 10px;
   white-space: nowrap;
 }
 .cardHeaderTop h2 {
