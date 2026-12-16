@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { DriveSync, SyncStatus } from '@/features/google-drive-sync';
 import styles from '../GiftTracker.module.css';
+import ConflictDialog from './ConflictDialog';
 import Modal from './Modal';
 
 const icons: Record<SyncStatus, string> = {
@@ -80,7 +81,7 @@ const DriveControl: React.FC<Props> = ({
   };
 
   const getDescription = () => {
-    if (isConflict) {
+    if (isConflict && conflict.reason !== 'sameItems') {
       return t(`drive.conflicts.${conflict.reason}`, {
         date: formatSavedAt(conflict.savedAt),
       });
@@ -197,7 +198,17 @@ const DriveControl: React.FC<Props> = ({
         <span aria-hidden="true">{icons[status]}</span>{' '}
         {needsReconnect ? t('drive.reconnect') : t('drive.button')}
       </button>
-      {isOpen && (
+      {isOpen && conflict?.reason === 'sameItems' && (
+        <ConflictDialog
+          conflicts={conflict.items}
+          onClose={close}
+          onResolve={(answers) => {
+            close();
+            void drive.resolve(answers);
+          }}
+        />
+      )}
+      {isOpen && conflict?.reason !== 'sameItems' && (
         <Modal
           title={t('drive.title')}
           description={getDescription()}

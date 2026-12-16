@@ -15,6 +15,8 @@ The gift tracker's data, rules, and statistics. It adds to `app/gift-tracker/AGE
 - Forming or dismissing a group never changes the total spent.
 - A form saves only the fields it changed (`getChanges`), because another tab or device may have
   edited the rest meanwhile.
+- `alignCopies` matches a person or gift that two devices added separately before their data merges.
+  Give entries of a new list an `id`, or the list can only be kept or replaced as a whole.
 - `statistics/` computes and the components draw. Keep calculations out of the components.
 - Modules that the tests load import each other with the `.ts` extension, because Node runs them
   directly.

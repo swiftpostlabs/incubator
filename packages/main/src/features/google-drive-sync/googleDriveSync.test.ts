@@ -3,9 +3,11 @@ import { afterEach, describe, it } from 'node:test';
 import { createDriveClient } from './services/driveClient.ts';
 import type { DriveClient } from './services/driveClient.ts';
 import { sessionStore } from './services/sessionStore.ts';
+import { mergeData } from './services/mergeData.ts';
 import { syncOnce } from './services/syncOnce.ts';
 import type { SyncFormat } from './services/syncOnce.ts';
 import { SyncError } from './types.ts';
+import type { MergeAnswers } from './types.ts';
 
 interface Note {
   text: string;
@@ -47,6 +49,7 @@ interface Scenario {
   remote: string | null;
   local: string;
   base?: { fileId: string; text: string | null } | null;
+  answers?: MergeAnswers;
   keep?: { side: 'local' | 'remote'; savedAt: string };
   mayEmptyDrive?: boolean;
 }
@@ -55,6 +58,7 @@ const run = async ({
   remote,
   local,
   base = null,
+  answers,
   keep,
   mayEmptyDrive = false,
 }: Scenario) => {
@@ -64,6 +68,7 @@ const run = async ({
     format,
     getLocal: () => note(local),
     base,
+    answers,
     keep,
     mayEmptyDrive: () => mayEmptyDrive,
   });
@@ -113,15 +118,44 @@ describe('syncOnce', () => {
       local: 'mine',
       base,
     });
-    assert.deepEqual(result, {
-      kind: 'conflict',
-      savedAt: '2026-01-02T03:04:05.000Z',
-      reason: 'bothChanged',
+    assert.ok(result.kind === 'conflict');
+    assert.equal(result.reason, 'sameItems');
+    const [{ key, path, local, remote }, ...others] = result.items;
+    assert.deepEqual([path, local, remote], [['text'], 'mine', 'theirs']);
+    assert.equal(others.length, 0);
+    assert.equal(state.writes, 0);
+
+    const answered = await run({
+      remote: save(note('theirs')),
+      local: 'mine',
+      base,
+      answers: { [key]: 'local' },
     });
+    assert.ok(answered.result.kind === 'merged');
+    assert.deepEqual(answered.result.data, note('mine'));
+    // Next time only this device has changes, so they are uploaded.
+    const next = await run({
+      remote: save(note('theirs')),
+      local: 'mine',
+      base: answered.result.base,
+    });
+    assert.equal(next.result.kind, 'uploaded');
+  });
+
+  it('merges changes that do not touch each other', async () => {
+    const theirs = { text: 'old', tags: ['new'] };
+    const { result, state } = await run({
+      remote: save(theirs),
+      local: 'mine',
+      base,
+    });
+    assert.ok(result.kind === 'merged');
+    assert.deepEqual(result.data, { text: 'mine', tags: ['new'] });
+    assert.equal(result.base.text, JSON.stringify(theirs));
     assert.equal(state.writes, 0);
   });
 
-  it('follows the answer to a conflict', async () => {
+  it('follows the choice of a whole copy', async () => {
     const savedAt = '2026-01-02T03:04:05.000Z';
     const scenario = { remote: save(note('theirs')), local: 'mine', base };
     const local = await run({ ...scenario, keep: { side: 'local', savedAt } });
@@ -140,7 +174,7 @@ describe('syncOnce', () => {
       local: 'old',
       base: { ...base, fileId: 'other-account-file' },
     });
-    assert.equal(result.kind, 'conflict');
+    assert.equal(result.kind === 'conflict' && result.reason, 'otherFile');
   });
 
   it('never empties the Drive file without asking', async () => {
@@ -172,7 +206,7 @@ describe('syncOnce', () => {
     const { result, state } = await run({
       remote: save(note('newer')),
       local: 'mine',
-      base,
+      base: { ...base, fileId: 'other-account-file' },
       keep: { side: 'local', savedAt: '2026-01-01T00:00:00.000Z' },
     });
     assert.equal(result.kind, 'conflict');
@@ -235,6 +269,41 @@ describe('syncOnce', () => {
       base,
     });
     assert.equal(result.kind, 'conflict');
+  });
+});
+
+describe('mergeData', () => {
+  const merge = (base: unknown, local: unknown, remote: unknown) => {
+    const { data, conflicts } = mergeData({ base, local, remote });
+    return { data, asked: conflicts.map(({ path }) => path.join('.')) };
+  };
+
+  it('merges plain lists by what was added and removed', () => {
+    assert.deepEqual(merge(['a', 'b'], ['b', 'c'], ['a', 'b', 'd']), {
+      data: ['b', 'd', 'c'],
+      asked: [],
+    });
+  });
+
+  it('asks when two removals would leave a list empty', () => {
+    const { asked } = merge({ l: ['a', 'b'] }, { l: ['a'] }, { l: ['b'] });
+    assert.deepEqual(asked, ['l']);
+  });
+
+  it('asks about a list as a whole when its ids are unusable', () => {
+    for (const bad of [{ n: 1 }, { id: 'x', n: 1 }]) {
+      const listOf = (n: number) => ({ l: [bad, { ...bad, n }] });
+      assert.deepEqual(merge({ l: [] }, listOf(2), listOf(3)).asked, ['l']);
+    }
+  });
+
+  it('treats a removed key like a removed entry', () => {
+    const before = { a: 1, b: 1 };
+    assert.deepEqual(merge(before, { b: 1 }, { a: 1, b: 2 }), {
+      data: { b: 2 },
+      asked: [],
+    });
+    assert.deepEqual(merge(before, { b: 1 }, { a: 2, b: 1 }).asked, ['a']);
   });
 });
 

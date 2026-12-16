@@ -6,6 +6,7 @@ import { syncOnce, toComparableText } from '../services/syncOnce.ts';
 import type { SyncFormat } from '../services/syncOnce.ts';
 import { SyncBaseSchema, SyncError } from '../types.ts';
 import type {
+  MergeAnswers,
   SyncBase,
   SyncConflict,
   SyncErrorCode,
@@ -86,6 +87,8 @@ export const useDriveSync = <TData>({
   const isRunning = useRef(false);
   const isQueued = useRef(false);
   const openConflict = useRef<SyncConflict | null>(null);
+  /** Kept until the sync succeeds, as another conflict may come up first. */
+  const answers = useRef<MergeAnswers>({});
   const mayEmptyDrive = useRef(false);
   /** The last sync, while this device could not store the data it was about. */
   const unsavedBase = useRef<SyncBase | null>(null);
@@ -157,6 +160,7 @@ export const useDriveSync = <TData>({
             format,
             getLocal: () => latest.current.data,
             base: getBase(),
+            answers: answers.current,
             keep,
             mayEmptyDrive: () => mayEmptyDrive.current,
           });
@@ -167,15 +171,16 @@ export const useDriveSync = <TData>({
           }
           setErrorCode(null);
           if (result.kind === 'conflict') {
-            const { savedAt, reason } = result;
-            openConflict.current = { savedAt, reason };
+            const { savedAt, reason, items } = result;
+            openConflict.current = { savedAt, reason, items };
             setConflict(openConflict.current);
             setStatus('conflict');
             return;
           }
           openConflict.current = null;
+          answers.current = {};
           setConflict(null);
-          if (result.kind === 'downloaded') {
+          if (result.kind === 'downloaded' || result.kind === 'merged') {
             latest.current.data = result.data;
             latest.current.isSaved = latest.current.onRemoteData(result.data);
           }
@@ -188,7 +193,12 @@ export const useDriveSync = <TData>({
             unsavedBase.current = result.base;
           }
           setIsLinked(true);
-          setStatus('synced');
+          if (result.kind === 'merged') {
+            // This device has both sides' changes now; Drive still needs them.
+            isQueued.current = true;
+          } else {
+            setStatus('synced');
+          }
         } while (isQueued.current);
       } catch (error) {
         if (token.current !== null) {
@@ -199,6 +209,15 @@ export const useDriveSync = <TData>({
       }
     },
     [fail, format, getBase],
+  );
+
+  /** Settles single conflicts; the rest is merged. */
+  const resolve = useCallback(
+    async (chosen: MergeAnswers) => {
+      answers.current = { ...answers.current, ...chosen };
+      await sync();
+    },
+    [sync],
   );
 
   useEffect(() => {
@@ -299,6 +318,7 @@ export const useDriveSync = <TData>({
   const stop = useCallback(() => {
     token.current = null;
     openConflict.current = null;
+    answers.current = {};
     unsavedBase.current = null;
     setConflict(null);
     setErrorCode(null);
@@ -378,6 +398,7 @@ export const useDriveSync = <TData>({
     connect,
     disconnect,
     acceptDeletion,
+    resolve,
     sync,
   };
 };

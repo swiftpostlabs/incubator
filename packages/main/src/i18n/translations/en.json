@@ -197,7 +197,7 @@
       "intro": "Keep your gift tracker in your own Google Drive and use it on all your devices. The app can only see its own hidden file, never your other files.",
       "connected": "Changes on this device are saved to your Google Drive automatically.",
       "conflicts": {
-        "bothChanged": "This device and your Google Drive (saved {date}) both have changes the other lacks. Which copy do you want to keep? It replaces the other one.",
+        "otherFile": "This device last synced with another Google Drive file, perhaps in another account. This one was saved {date}. Which copy do you want to keep? It replaces the other one.",
         "emptyDevice": "There is no data on this device, but your Google Drive has a copy (saved {date}). Which one do you want to keep? Choosing this device empties the copy in Drive."
       },
       "keepLocal": "This device",
@@ -212,7 +212,7 @@
         "connecting": "Waiting for Google...",
         "syncing": "Syncing...",
         "synced": "Up to date",
-        "conflict": "Choose which copy to keep",
+        "conflict": "Needs your choice",
         "error": "Not synced"
       },
       "errors": {
@@ -225,7 +225,52 @@
       },
       "noticeEmpty": "Already use GiftTracker on another device? Load your data from Google Drive. New here? Connect to save automatically.",
       "noticeLinked": "Not connected to Google Drive. Reconnect to load the latest data and save your changes automatically.",
-      "noticeAction": "Open Google Drive"
+      "noticeAction": "Open Google Drive",
+      "merge": {
+        "title": "Choose what to keep",
+        "intro": "{count, plural, one {# thing was} other {# things were}} changed differently on this device and on another one. All other changes are combined for you.",
+        "apply": "Save choices",
+        "later": "Later",
+        "allLocal": "All from this device",
+        "allRemote": "All from Google Drive",
+        "keep": "Keep it",
+        "remove": "Delete it",
+        "empty": "Empty",
+        "selected": "Selected",
+        "notSelected": "Not selected",
+        "done": "Done",
+        "notDone": "Not done",
+        "noLimit": "No limit",
+        "entries": "{count, plural, one {# entry} other {# entries}}",
+        "yearBudget": "Budget {year}",
+        "people": "Us",
+        "other": "Other data",
+        "card": "{name} ({year})",
+        "fields": {
+          "entry": "Deleted on one device, changed on the other",
+          "title": "Gift name",
+          "name": "Name",
+          "members": "Members",
+          "price": "Unit price",
+          "qty": "Quantity",
+          "url": "Link",
+          "notes": "Notes",
+          "appreciation": "Score",
+          "likelihood": "Likelihood",
+          "category": "Category",
+          "selected": "Status",
+          "boughtDate": "Bought on",
+          "deliveryDate": "Event date",
+          "assignees": "For whom",
+          "isArchived": "Status",
+          "targetBudget": "Target budget",
+          "date": "Received on",
+          "receivers": "Who received it",
+          "givers": "Who gave it",
+          "budget": "Year budget",
+          "other": "Contents"
+        }
+      }
     },
     "year": {
       "label": "Years",

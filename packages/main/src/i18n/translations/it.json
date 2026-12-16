@@ -197,7 +197,7 @@
       "intro": "Conserva i tuoi regali nel tuo Google Drive e usali su tutti i tuoi dispositivi. L'app vede solo il proprio file nascosto, mai gli altri tuoi file.",
       "connected": "Le modifiche su questo dispositivo vengono salvate automaticamente nel tuo Google Drive.",
       "conflicts": {
-        "bothChanged": "Questo dispositivo e il tuo Google Drive (salvato {date}) hanno entrambi modifiche che l'altro non ha. Quale copia vuoi tenere? Sostituirà l'altra.",
+        "otherFile": "Questo dispositivo si era sincronizzato con un altro file di Google Drive, forse di un altro account. Questo è stato salvato il {date}. Quale copia vuoi tenere? Sostituirà l'altra.",
         "emptyDevice": "Su questo dispositivo non ci sono dati, ma il tuo Google Drive ne ha una copia (salvata {date}). Quale vuoi tenere? Se scegli questo dispositivo, la copia in Drive viene svuotata."
       },
       "keepLocal": "Dispositivo",
@@ -212,7 +212,7 @@
         "connecting": "In attesa di Google...",
         "syncing": "Sincronizzazione...",
         "synced": "Aggiornato",
-        "conflict": "Scegli quale copia tenere",
+        "conflict": "Serve una tua scelta",
         "error": "Non sincronizzato"
       },
       "errors": {
@@ -225,7 +225,52 @@
       },
       "noticeEmpty": "Usi già GiftTracker su un altro dispositivo? Carica i tuoi dati da Google Drive. È la prima volta? Collegati per salvare automaticamente.",
       "noticeLinked": "Non collegato a Google Drive. Ricollegati per caricare i dati più recenti e salvare automaticamente le modifiche.",
-      "noticeAction": "Apri Google Drive"
+      "noticeAction": "Apri Google Drive",
+      "merge": {
+        "title": "Scegli cosa tenere",
+        "intro": "{count, plural, one {# elemento è stato modificato} other {# elementi sono stati modificati}} in modo diverso su questo dispositivo e su un altro. Tutte le altre modifiche vengono unite per te.",
+        "apply": "Salva le scelte",
+        "later": "Più tardi",
+        "allLocal": "Tutto da questo dispositivo",
+        "allRemote": "Tutto da Google Drive",
+        "keep": "Tieni",
+        "remove": "Elimina",
+        "empty": "Vuoto",
+        "selected": "Selezionato",
+        "notSelected": "Non selezionato",
+        "done": "Fatto",
+        "notDone": "Non fatto",
+        "noLimit": "Nessun limite",
+        "entries": "{count, plural, one {# elemento} other {# elementi}}",
+        "yearBudget": "Budget {year}",
+        "people": "Noi",
+        "other": "Altri dati",
+        "card": "{name} ({year})",
+        "fields": {
+          "entry": "Eliminato su un dispositivo, modificato sull'altro",
+          "title": "Nome regalo",
+          "name": "Nome",
+          "members": "Membri",
+          "price": "Prezzo unitario",
+          "qty": "Quantità",
+          "url": "Link",
+          "notes": "Note",
+          "appreciation": "Voto",
+          "likelihood": "Probabilità",
+          "category": "Categoria",
+          "selected": "Stato",
+          "boughtDate": "Comprato il",
+          "deliveryDate": "Data dell'evento",
+          "assignees": "Per chi",
+          "isArchived": "Stato",
+          "targetBudget": "Budget previsto",
+          "date": "Ricevuto il",
+          "receivers": "Chi l'ha ricevuto",
+          "givers": "Chi l'ha regalato",
+          "budget": "Budget dell'anno",
+          "other": "Contenuto"
+        }
+      }
     },
     "year": {
       "label": "Anni",

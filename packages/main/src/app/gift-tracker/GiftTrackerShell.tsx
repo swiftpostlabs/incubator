@@ -15,6 +15,7 @@ import AppHeader from './components/AppHeader';
 import DriveControl from './components/DriveControl';
 import DriveNotice from './components/DriveNotice';
 import {
+  alignCopies,
   DEFAULT_YEAR_BUDGET,
   getCsvRows,
   getYears,
@@ -36,6 +37,13 @@ const driveFormat: SyncFormat<GiftData> = {
     [recipients, manualYears, household, received].every(
       (list) => list.length === 0,
     ),
+  linked: [
+    // Picked on one device and rejected on the other is one decision, not two.
+    ['selected', 'rejectionReason'],
+    // The year follows from the date.
+    ['date', 'year'],
+  ],
+  align: alignCopies,
 };
 
 const createFreshData = (year: number): GiftData => ({

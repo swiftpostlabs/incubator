@@ -15,6 +15,9 @@ Plans gifts for others, tracks gifts received, and shows statistics per year. It
   CSV, and reset are in the settings sidebar.
 - Wrap anything that deletes or merges in `runUndoable`, and ask first when it removes a lot. Data that
   arrives from Drive gets no Undo.
+- Changes from two devices merge by themselves. Only a field that both changed differently is asked
+  about, per item, in `ConflictDialog`. A new field needs a name there (`fieldKeys` and
+  `drive.merge.fields`) and, if its value is not plain text, a case in `formatValue`.
 - Raise `version` in `driveFormat` when older pages would lose new data.
 - Browser tests find controls by `data-testid`, never by label: labels change with the wording and the
   language. Ids are kebab-case (`person-add`), `data-name` tells repeated controls apart, and
