@@ -26,6 +26,13 @@
     "investmentLog": "Registro Investimenti",
     "settings": "Impostazioni"
   },
+  "home": {
+    "expenseTracker": "Gestione spese",
+    "analyticsTools": "Strumenti di analisi",
+    "economicBubbleAnalysis": "Analisi delle bolle economiche",
+    "meetingScheduler": "Pianificatore di incontri",
+    "giftTracker": "Gift Tracker"
+  },
   "dashboard": {
     "title": "Dashboard",
     "overviewDash": "Panoramica della tua situazione finanziaria",
