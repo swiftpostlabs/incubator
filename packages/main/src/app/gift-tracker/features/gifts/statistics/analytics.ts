@@ -24,6 +24,25 @@ const getAverageCost = (ideas: Idea[]): number => {
   return count > 0 ? sumCost(ideas) / count : 0;
 };
 
+/** The middle price per item, which one expensive gift does not move. */
+const getMedianCost = (ideas: Idea[]): number => {
+  const sorted = ideas
+    .filter(({ qty }) => qty > 0)
+    .sort((a, b) => a.price - b.price);
+  const half = sorted.reduce((sum, { qty }) => sum + qty, 0) / 2;
+  let count = 0;
+  for (const [index, { price, qty }] of sorted.entries()) {
+    count += qty;
+    if (count > half) {
+      return price;
+    }
+    if (count === half) {
+      return (price + sorted[index + 1].price) / 2;
+    }
+  }
+  return 0;
+};
+
 export const getKpis = (data: GiftData) => {
   const bought = getAllBought(data);
   const totalSpent = sumCost(bought);
@@ -32,6 +51,7 @@ export const getKpis = (data: GiftData) => {
     totalSpent,
     giftCount,
     averageCost: getAverageCost(bought),
+    medianCost: getMedianCost(bought),
   };
 };
 

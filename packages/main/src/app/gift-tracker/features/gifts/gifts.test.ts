@@ -305,7 +305,24 @@ describe('statistics', () => {
       totalSpent: 90,
       giftCount: 1,
       averageCost: 90,
+      medianCost: 90,
     });
+    const medianOf = (...gifts: [price: number, qty: number][]) =>
+      analytics.getKpis(
+        dataOf(
+          person(
+            'Ada',
+            gifts.map(([price, qty], index) =>
+              idea({ id: String(index), price, qty, selected: true }),
+            ),
+          ),
+        ),
+      ).medianCost;
+    assert.equal(medianOf(), 0);
+    assert.equal(medianOf([400, 1], [10, 1], [20, 1]), 20);
+    assert.equal(medianOf([40, 1], [10, 1]), 25);
+    assert.equal(medianOf([10, 3], [50, 2]), 10);
+    assert.equal(medianOf([50, 2], [10, 2], [99, 0]), 30);
     const intuition = analytics.getIntuition(data);
     assert.deepEqual(
       [intuition.spotOn, intuition.under, intuition.over],
