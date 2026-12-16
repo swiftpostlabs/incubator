@@ -1,6 +1,11 @@
 import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { CATEGORIES, categoryKeys, splitNames } from '../../features/gifts';
+import {
+  CATEGORIES,
+  categoryKeys,
+  getChanges,
+  splitNames,
+} from '../../features/gifts';
 import type {
   CategoryKey,
   ReceivedGift,
@@ -14,7 +19,11 @@ interface Props {
   knownGivers: string[];
   /** The gift to edit; leave out to add one. */
   gift?: ReceivedGift;
-  onSave: (draft: ReceivedGiftDraft) => void;
+  /** `changes` holds only the fields that were edited. */
+  onSave: (
+    draft: ReceivedGiftDraft,
+    changes: Partial<ReceivedGiftDraft>,
+  ) => void;
   onCancel: () => void;
 }
 
@@ -27,7 +36,8 @@ const ReceivedForm: React.FC<Props> = ({
 }) => {
   const t = useTranslations('giftTracker');
   const id = useId();
-  const [values, setValues] = useState<ReceivedGiftDraft>(() => ({
+  // As it was when the form opened; `gift` may change meanwhile.
+  const [original] = useState<ReceivedGiftDraft>(() => ({
     title: gift?.title ?? '',
     date: gift?.date ?? '',
     receivers: gift?.receivers ?? (household.length === 1 ? household : []),
@@ -37,6 +47,7 @@ const ReceivedForm: React.FC<Props> = ({
     url: gift?.url ?? '',
     notes: gift?.notes ?? '',
   }));
+  const [values, setValues] = useState(original);
   const [giverText, setGiverText] = useState('');
   const [hasTriedToSave, setHasTriedToSave] = useState(false);
 
@@ -64,7 +75,8 @@ const ReceivedForm: React.FC<Props> = ({
     setHasTriedToSave(true);
     const title = values.title.trim();
     if (title !== '' && !isMissingPeople) {
-      onSave({ ...values, title, givers });
+      const draft = { ...values, title, givers };
+      onSave(draft, getChanges(original, draft));
     }
   };
 
@@ -74,6 +86,7 @@ const ReceivedForm: React.FC<Props> = ({
       onSubmit={handleSubmit}
     >
       <input
+        data-testid="received-name"
         aria-label={t('form.name')}
         placeholder={t('form.name')}
         value={values.title}
@@ -101,6 +114,8 @@ const ReceivedForm: React.FC<Props> = ({
             >
               <input
                 type="checkbox"
+                data-testid="received-receiver"
+                data-name={name}
                 checked={values.receivers.includes(name)}
                 onChange={() => {
                   toggleReceiver(name);
@@ -112,6 +127,7 @@ const ReceivedForm: React.FC<Props> = ({
         </div>
       </div>
       <NamesField
+        testId="giver"
         label={t('received.givers')}
         placeholder={t('received.giverName')}
         names={values.givers}
@@ -132,6 +148,7 @@ const ReceivedForm: React.FC<Props> = ({
         <label className={styles.dateField}>
           <span className={styles.sliderLabel}>{t('received.date')}</span>
           <input
+            data-testid="received-date"
             type="date"
             value={values.date}
             onChange={(event) => {
@@ -185,6 +202,7 @@ const ReceivedForm: React.FC<Props> = ({
         }}
       />
       <textarea
+        data-testid="received-notes"
         aria-label={t('received.notes')}
         placeholder={t('received.notes')}
         value={values.notes}
@@ -193,12 +211,18 @@ const ReceivedForm: React.FC<Props> = ({
         }}
       />
       {hasTriedToSave && isMissingPeople && (
-        <p role="alert" className={styles.dangerText}>
+        <p
+          role="alert"
+          data-testid="received-missing-people"
+          className={styles.dangerText}
+        >
           {t('received.missingPeople')}
         </p>
       )}
       <div className={styles.formActions}>
-        <button type="submit">{t('save')}</button>
+        <button type="submit" data-testid="received-save">
+          {t('save')}
+        </button>
         <button type="button" className={styles.secondary} onClick={onCancel}>
           {t('cancel')}
         </button>

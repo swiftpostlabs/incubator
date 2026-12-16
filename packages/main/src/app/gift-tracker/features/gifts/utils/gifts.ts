@@ -7,9 +7,22 @@ export const splitNames = (name: string): string[] =>
     .map((part) => part.trim())
     .filter(Boolean);
 
+export const isSameName = (a: string, b: string): boolean =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Trims names and drops blanks and repeats. */
+export const cleanNames = (names: string[]): string[] =>
+  names
+    .map((name) => name.trim())
+    .filter(
+      (name, index, all) =>
+        name !== '' &&
+        all.findIndex((other) => isSameName(other, name)) === index,
+    );
+
 /** Members of a newly typed name; always at least one. */
 export const membersFromName = (name: string): string[] => {
-  const members = [...new Set(splitNames(name))];
+  const members = cleanNames(splitNames(name));
   return members.length > 0 ? members : [name.trim()];
 };
 
@@ -60,3 +73,18 @@ export const toSafeUrl = (url: string): string | null => {
     return null;
   }
 };
+
+/**
+ * The fields a form changed. Saving only these keeps what another tab or device
+ * changed in the others while the form was open.
+ */
+export const getChanges = <TValue extends object>(
+  before: TValue,
+  after: TValue,
+): Partial<TValue> =>
+  Object.fromEntries(
+    Object.entries(after).filter(
+      ([key, value]) =>
+        JSON.stringify(value) !== JSON.stringify(before[key as keyof TValue]),
+    ),
+  ) as Partial<TValue>;

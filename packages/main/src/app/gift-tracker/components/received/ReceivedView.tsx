@@ -51,6 +51,7 @@ const ReceivedView: React.FC = () => {
       <YearNavigation canImport={false} />
       <section className={styles.householdPanel}>
         <NamesField
+          testId="member"
           label={`🏠 ${t('received.household')}`}
           placeholder={t('received.memberName')}
           names={household}
@@ -85,6 +86,8 @@ const ReceivedView: React.FC = () => {
                   key={name}
                   type="button"
                   className={`${styles.filterTag} ${isSelected ? styles.selected : ''}`}
+                  data-testid="received-filter"
+                  data-name={name}
                   aria-pressed={isSelected}
                   onClick={() => {
                     setFilter(
@@ -111,8 +114,8 @@ const ReceivedView: React.FC = () => {
                   household={household}
                   knownGivers={knownGivers}
                   gift={gift}
-                  onSave={(draft) => {
-                    actions.updateReceived(gift.id, draft);
+                  onSave={(draft, changes) => {
+                    actions.updateReceived(gift.id, changes);
                     showSaved(draft.date);
                     closeForm();
                   }}
@@ -144,6 +147,7 @@ const ReceivedView: React.FC = () => {
           />
         : <button
             type="button"
+            data-testid="received-add"
             className={styles.addIdeaBtn}
             disabled={household.length === 0}
             onClick={() => {

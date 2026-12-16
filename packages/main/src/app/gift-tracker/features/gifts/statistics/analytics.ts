@@ -1,7 +1,12 @@
 import { categoryKeys } from '../constants.ts';
 import type { CategoryKey } from '../constants.ts';
 import type { GiftData, Idea } from '../types.ts';
-import { getBoughtIdeas, isBought, sumCost } from '../utils/gifts.ts';
+import {
+  getAssignees,
+  getBoughtIdeas,
+  isBought,
+  sumCost,
+} from '../utils/gifts.ts';
 import { getBoughtShares } from './yearly.ts';
 
 const getAllIdeas = (data: GiftData): Idea[] =>
@@ -13,6 +18,12 @@ const getAllBought = (data: GiftData): Idea[] =>
 const getPercent = (part: number, total: number): number =>
   total > 0 ? (part / total) * 100 : 0;
 
+/** Per item, so two of the same gift count twice. */
+const getAverageCost = (ideas: Idea[]): number => {
+  const count = ideas.reduce((sum, idea) => sum + idea.qty, 0);
+  return count > 0 ? sumCost(ideas) / count : 0;
+};
+
 export const getKpis = (data: GiftData) => {
   const bought = getAllBought(data);
   const totalSpent = sumCost(bought);
@@ -20,7 +31,7 @@ export const getKpis = (data: GiftData) => {
   return {
     totalSpent,
     giftCount,
-    averageCost: giftCount > 0 ? totalSpent / giftCount : 0,
+    averageCost: getAverageCost(bought),
   };
 };
 
@@ -39,12 +50,12 @@ export const getSpendByCategory = (data: GiftData) => {
     .sort((a, b) => b.spend - a.spend);
 };
 
-/** Each person's most frequent category, over every idea on their cards. */
+/** Each person's most frequent category, over every idea meant for them. */
 export const getInterests = (data: GiftData) => {
   const byPerson = new Map<string, Map<CategoryKey, number>>();
   for (const recipient of data.recipients) {
     for (const idea of recipient.ideas) {
-      for (const person of recipient.members) {
+      for (const person of getAssignees(idea, recipient.members)) {
         const counts = byPerson.get(person) ?? new Map<CategoryKey, number>();
         counts.set(idea.category, (counts.get(idea.category) ?? 0) + 1);
         byPerson.set(person, counts);
@@ -168,10 +179,7 @@ export const getYearTrends = (data: GiftData, years: number[]) =>
         year,
         limit: data.budgets[year] ?? 0,
         spent: sumCost(bought),
-        averagePrice:
-          bought.length > 0 ?
-            bought.reduce((sum, idea) => sum + idea.price, 0) / bought.length
-          : 0,
+        averagePrice: getAverageCost(bought),
       };
     });
 
@@ -231,9 +239,9 @@ export const getProfiles = (data: GiftData) => {
     .map((person) => {
       const own = shares.filter((share) => share.person === person);
       const totalSpent = own.reduce((sum, share) => sum + share.price, 0);
-      const ideaCount = data.recipients
-        .filter((recipient) => recipient.members.includes(person))
-        .reduce((sum, recipient) => sum + recipient.ideas.length, 0);
+      const ideaCount = data.recipients.flatMap(({ ideas, members }) =>
+        ideas.filter((idea) => getAssignees(idea, members).includes(person)),
+      ).length;
       return {
         person,
         totalSpent,

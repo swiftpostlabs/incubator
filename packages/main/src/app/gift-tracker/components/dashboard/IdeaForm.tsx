@@ -5,6 +5,7 @@ import {
   CURRENCY,
   categoryKeys,
   getAssignees,
+  getChanges,
   rejectionReasonKeys,
 } from '../../features/gifts';
 import type {
@@ -41,15 +42,18 @@ interface Props {
   members: string[];
   /** The idea to edit; leave out to add one. */
   idea?: Idea;
-  onSave: (draft: IdeaDraft) => void;
+  /** `changes` holds only the fields that were edited. */
+  onSave: (draft: IdeaDraft, changes: Partial<IdeaDraft>) => void;
   onCancel: () => void;
 }
 
 const IdeaForm: React.FC<Props> = ({ members, idea, onSave, onCancel }) => {
   const t = useTranslations('giftTracker');
   const id = useId();
+  // As it was when the form opened; `idea` may change meanwhile.
+  const [original] = useState<IdeaDraft>(idea ?? emptyIdea);
   const [values, setValues] = useState<FormValues>(() => {
-    const source = idea ?? emptyIdea;
+    const source = original;
     return {
       title: source.title,
       url: source.url,
@@ -87,7 +91,7 @@ const IdeaForm: React.FC<Props> = ({ members, idea, onSave, onCancel }) => {
       return;
     }
     const { assignees } = values;
-    onSave({
+    const draft: IdeaDraft = {
       ...values,
       title,
       price: Math.max(0, parseFloat(values.price) || 0),
@@ -97,7 +101,8 @@ const IdeaForm: React.FC<Props> = ({ members, idea, onSave, onCancel }) => {
         assignees.length === 0 || assignees.length === members.length ?
           null
         : members.filter((member) => assignees.includes(member)),
-    });
+    };
+    onSave(draft, getChanges(original, draft));
   };
 
   return (
@@ -107,6 +112,7 @@ const IdeaForm: React.FC<Props> = ({ members, idea, onSave, onCancel }) => {
     >
       <div className={styles.inlineRow}>
         <input
+          data-testid="idea-name"
           aria-label={t('form.name')}
           placeholder={t('form.name')}
           value={values.title}
@@ -165,6 +171,7 @@ const IdeaForm: React.FC<Props> = ({ members, idea, onSave, onCancel }) => {
           inputMode="decimal"
           min="0"
           step="any"
+          data-testid="idea-price"
           aria-label={t('form.unitPrice', { currency: CURRENCY })}
           placeholder={t('form.unitPrice', { currency: CURRENCY })}
           value={values.price}
@@ -280,7 +287,9 @@ const IdeaForm: React.FC<Props> = ({ members, idea, onSave, onCancel }) => {
         }}
       />
       <div className={styles.formActions}>
-        <button type="submit">{t('save')}</button>
+        <button type="submit" data-testid="idea-save">
+          {t('save')}
+        </button>
         <button type="button" className={styles.secondary} onClick={onCancel}>
           {t('cancel')}
         </button>

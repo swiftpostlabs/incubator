@@ -12,7 +12,7 @@ import { getHistory } from './statistics/history.ts';
 import { getHallOfFame, getYearlyStats } from './statistics/yearly.ts';
 import { IdeaSchema } from './types.ts';
 import type { GiftData, Idea, ReceivedGiftDraft, Recipient } from './types.ts';
-import { membersFromName, toSafeUrl } from './utils/gifts.ts';
+import { getChanges, membersFromName, toSafeUrl } from './utils/gifts.ts';
 
 const idea = (overrides: Partial<Idea> & { id: string }): Idea =>
   IdeaSchema.parse({ title: overrides.id, ...overrides });
@@ -69,7 +69,15 @@ describe('parseGiftData', () => {
   });
 
   test('rejects anything else', () => {
-    for (const value of [null, [], 'x', {}, { recipients: [{ name: 1 }] }]) {
+    const damaged = { ...person('Ada'), ideas: 'x' };
+    for (const value of [
+      null,
+      [],
+      'x',
+      {},
+      { recipients: [{ name: 1 }] },
+      { recipients: [damaged] },
+    ]) {
       assert.equal(parseGiftData(value), null);
     }
   });
@@ -133,6 +141,72 @@ describe('groups', () => {
     assert.equal(findCard(after, 'Ada').ideas.length, 2);
     assert.equal(after.recipients.length, 3);
     assert.deepEqual(before, snapshot);
+  });
+});
+
+describe('forming a group', () => {
+  const merge = (ada: Partial<Idea>, bruno: Partial<Idea>) => {
+    const before = dataOf(
+      {
+        ...person('Ada', [idea({ id: 'a', title: 'Book', price: 10, ...ada })]),
+        targetBudget: 50,
+      },
+      {
+        ...person('Bruno', [
+          idea({ id: 'b', title: 'Book', price: 40, ...bruno }),
+        ]),
+        targetBudget: 30,
+      },
+    );
+    const after = createGroup(before, ['Ada-2026', 'Bruno-2026'], 'Pair');
+    return {
+      card: findCard(after, 'Pair'),
+      spentBefore: getYearlyStats(before, 2026).spent,
+      spentAfter: getYearlyStats(after, 2026).spent,
+    };
+  };
+
+  test('never changes the total spent', () => {
+    for (const [ada, bruno, spent] of [
+      [{ selected: true }, { selected: false }, 10],
+      [{ selected: true }, { selected: true, rejectionReason: 'hasIt' }, 10],
+      [{ selected: true }, { selected: true }, 50],
+    ] as const) {
+      const { spentBefore, spentAfter } = merge(ada, bruno);
+      assert.equal(spentBefore, spent);
+      assert.equal(spentAfter, spent);
+    }
+  });
+
+  test('keeps details only one card had, and adds up the limits', () => {
+    const { card } = merge({}, { url: 'shop.example', appreciation: 9 });
+    assert.equal(card.ideas.length, 1);
+    assert.equal(card.ideas[0].url, 'shop.example');
+    assert.equal(card.ideas[0].appreciation, 9);
+    assert.equal(card.targetBudget, 80);
+  });
+
+  test('dismissing finds one existing card, whatever its case', () => {
+    const before = dataOf(
+      createRecipient('Pair', 2026, {
+        id: 'pair',
+        members: ['Ada', 'Bruno'],
+        ideas: [idea({ id: 'a', price: 10, selected: true })],
+      }),
+      person('ada'),
+      { ...person('Ada'), id: 'second' },
+    );
+    const after = dismissGroup(before, 'pair');
+    assert.equal(after.recipients.length, 3);
+    assert.equal(getYearlyStats(after, 2026).spent, 10);
+  });
+});
+
+describe('editing in two places', () => {
+  test('a form saves only the fields it changed', () => {
+    const before = { title: 'Mug', notes: '', assignees: ['Ada'] };
+    const after = { title: 'Cup', notes: '', assignees: ['Ada'] };
+    assert.deepEqual(getChanges(before, after), { title: 'Cup' });
   });
 });
 

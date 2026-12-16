@@ -1,18 +1,5 @@
 import type { GiftData, ReceivedGift, ReceivedGiftDraft } from '../types.ts';
-import { createId } from '../utils/gifts.ts';
-
-const isSameName = (a: string, b: string): boolean =>
-  a.trim().toLowerCase() === b.trim().toLowerCase();
-
-/** Trims names and drops blanks and repeats. */
-const cleanNames = (names: string[]): string[] =>
-  names
-    .map((name) => name.trim())
-    .filter(
-      (name, index, all) =>
-        name !== '' &&
-        all.findIndex((other) => isSameName(other, name)) === index,
-    );
+import { cleanNames, createId, isSameName } from '../utils/gifts.ts';
 
 export const addMembers = (data: GiftData, names: string[]): GiftData => ({
   ...data,
@@ -46,12 +33,16 @@ export const addReceived = (
 export const updateReceived = (
   data: GiftData,
   id: string,
-  draft: ReceivedGiftDraft,
+  changes: Partial<ReceivedGiftDraft>,
 ): GiftData => ({
   ...data,
   received: data.received.map((gift) =>
     gift.id === id ?
-      { ...gift, ...draft, year: getGiftYear(draft.date, gift.year) }
+      {
+        ...gift,
+        ...changes,
+        year: getGiftYear(changes.date ?? gift.date, gift.year),
+      }
     : gift,
   ),
 });

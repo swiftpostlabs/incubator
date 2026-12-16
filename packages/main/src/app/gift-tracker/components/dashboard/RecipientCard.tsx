@@ -101,6 +101,7 @@ const RecipientCard: React.FC<Props> = ({
             {isGroup(recipient) && (
               <button
                 type="button"
+                data-testid="group-dismiss"
                 className={`${styles.iconBtn} ${styles.split}`}
                 aria-label={t('card.dismissGroup')}
                 title={`${t('card.dismissGroup')} (${members.join(', ')})`}
@@ -120,6 +121,7 @@ const RecipientCard: React.FC<Props> = ({
             </button>
             <button
               type="button"
+              data-testid="person-delete"
               className={`${styles.iconBtn} ${styles.delete}`}
               aria-label={t('card.delete')}
               title={t('card.delete')}
@@ -213,8 +215,8 @@ const RecipientCard: React.FC<Props> = ({
               key={idea.id}
               idea={idea}
               members={members}
-              onSave={(draft) => {
-                actions.updateIdea(id, idea.id, draft);
+              onSave={(_draft, changes) => {
+                actions.updateIdea(id, idea.id, changes);
                 setEditingId(null);
               }}
               onCancel={() => {
@@ -255,6 +257,7 @@ const RecipientCard: React.FC<Props> = ({
         />
       : <button
           type="button"
+          data-testid="idea-add"
           className={styles.addIdeaBtn}
           onClick={() => {
             setIsAdding(true);
