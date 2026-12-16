@@ -1,4 +1,3 @@
-import { React } from 'next/dist/server/route-modules/app-page/vendored/rsc/entrypoints';
 import Stack, { StackProps } from './base/Stack';
 import { InferSlotsFromSlotProps } from './types';
 
