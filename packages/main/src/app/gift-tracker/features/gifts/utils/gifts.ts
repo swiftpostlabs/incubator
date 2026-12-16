@@ -1,0 +1,62 @@
+import type { Idea, Recipient } from '../types.ts';
+
+/** Splits "Ada & Bruno", "Ada, Bruno", "Ada and Bruno" or "Ada e Bruno". */
+export const splitNames = (name: string): string[] =>
+  name
+    .split(/[,;&+]|\s+(?:and|e)\s+/i)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+/** Members of a newly typed name; always at least one. */
+export const membersFromName = (name: string): string[] => {
+  const members = [...new Set(splitNames(name))];
+  return members.length > 0 ? members : [name.trim()];
+};
+
+export const isGroup = (recipient: Recipient): boolean =>
+  recipient.members.length > 1;
+
+/** Who an idea is for, ignoring names that are no longer on the card. */
+export const getAssignees = (
+  idea: Pick<Idea, 'assignees'>,
+  members: string[],
+): string[] => {
+  const known = (idea.assignees ?? []).filter((name) => members.includes(name));
+  return known.length > 0 ? known : members;
+};
+
+export const isBought = (idea: Idea): boolean =>
+  idea.selected && idea.rejectionReason === '';
+
+export const getCost = (idea: Pick<Idea, 'price' | 'qty'>): number =>
+  idea.price * idea.qty;
+
+export const sumCost = (ideas: Idea[]): number =>
+  ideas.reduce((sum, idea) => sum + getCost(idea), 0);
+
+export const getBoughtIdeas = (recipient: Recipient): Idea[] =>
+  recipient.ideas.filter(isBought);
+
+export const roundCents = (amount: number): number =>
+  Math.round(amount * 100) / 100;
+
+export const createId = (): string =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto ?
+    crypto.randomUUID()
+  : Math.random().toString(36).slice(2);
+
+/** Only http(s) links are safe to open; a pasted "shop.com/x" gets https. */
+export const toSafeUrl = (url: string): string | null => {
+  const trimmed = url.trim();
+  if (trimmed === '') {
+    return null;
+  }
+  const candidate =
+    /^[a-z][a-z\d+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    return ['http:', 'https:'].includes(parsed.protocol) ? parsed.href : null;
+  } catch {
+    return null;
+  }
+};

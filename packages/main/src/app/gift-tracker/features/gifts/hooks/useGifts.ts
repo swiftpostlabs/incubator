@@ -1,0 +1,72 @@
+import { useMemo } from 'react';
+import type { GiftData, Idea, IdeaDraft } from '../types.ts';
+import * as groups from '../services/groups.ts';
+import * as recipients from '../services/recipients.ts';
+import * as years from '../services/years.ts';
+
+type SetGiftData = (update: (data: GiftData) => GiftData) => void;
+
+/** Card, idea, group and year actions over data the caller stores. */
+export const useGifts = (setData: SetGiftData) =>
+  useMemo(
+    () => ({
+      addRecipient: (name: string, year: number) => {
+        setData((data) => recipients.addRecipient(data, name, year));
+      },
+      removeRecipient: (id: string) => {
+        setData((data) => recipients.removeRecipient(data, id));
+      },
+      setArchived: (id: string, isArchived: boolean) => {
+        setData((data) =>
+          recipients.updateRecipient(data, id, (r) => ({ ...r, isArchived })),
+        );
+      },
+      setTargetBudget: (id: string, targetBudget: number) => {
+        setData((data) =>
+          recipients.updateRecipient(data, id, (r) => ({ ...r, targetBudget })),
+        );
+      },
+      addIdea: (recipientId: string, draft: IdeaDraft) => {
+        setData((data) => recipients.addIdea(data, recipientId, draft));
+      },
+      updateIdea: (
+        recipientId: string,
+        ideaId: string,
+        changes: Partial<Idea>,
+      ) => {
+        setData((data) =>
+          recipients.updateIdea(data, recipientId, ideaId, changes),
+        );
+      },
+      toggleIdea: (recipientId: string, ideaId: string) => {
+        setData((data) => recipients.toggleIdea(data, recipientId, ideaId));
+      },
+      removeIdea: (recipientId: string, ideaId: string) => {
+        setData((data) => recipients.removeIdea(data, recipientId, ideaId));
+      },
+      copyIdea: (idea: Idea, recipientIds: string[]) => {
+        setData((data) => recipients.copyIdea(data, idea, recipientIds));
+      },
+      createGroup: (recipientIds: string[], name: string) => {
+        setData((data) => groups.createGroup(data, recipientIds, name));
+      },
+      dismissGroup: (id: string) => {
+        setData((data) => groups.dismissGroup(data, id));
+      },
+      addYear: (year: number) => {
+        setData((data) => years.addYear(data, year));
+      },
+      removeYear: (year: number) => {
+        setData((data) => years.removeYear(data, year));
+      },
+      importYear: (from: number, to: number) => {
+        setData((data) => years.importYear(data, from, to).data);
+      },
+      setYearBudget: (year: number, budget: number) => {
+        setData((data) => years.setYearBudget(data, year, budget));
+      },
+    }),
+    [setData],
+  );
+
+export type GiftActions = ReturnType<typeof useGifts>;

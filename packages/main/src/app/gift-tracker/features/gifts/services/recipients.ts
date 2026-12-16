@@ -1,0 +1,122 @@
+import type { GiftData, Idea, IdeaDraft, Recipient } from '../types.ts';
+import { createId, membersFromName } from '../utils/gifts.ts';
+
+/** Every function here returns new data and leaves its input untouched, so undo can keep the old value. */
+
+export const createRecipient = (
+  name: string,
+  year: number,
+  overrides: Partial<Recipient> = {},
+): Recipient => ({
+  id: createId(),
+  name: name.trim(),
+  members: membersFromName(name),
+  year,
+  ideas: [],
+  isArchived: false,
+  targetBudget: 0,
+  ...overrides,
+});
+
+export const hasRecipient = (
+  data: GiftData,
+  name: string,
+  year: number,
+): boolean =>
+  data.recipients.some(
+    (recipient) =>
+      recipient.year === year &&
+      recipient.name.toLowerCase() === name.trim().toLowerCase(),
+  );
+
+export const addRecipient = (
+  data: GiftData,
+  name: string,
+  year: number,
+): GiftData => ({
+  ...data,
+  recipients: [...data.recipients, createRecipient(name, year)],
+});
+
+export const updateRecipient = (
+  data: GiftData,
+  id: string,
+  update: (recipient: Recipient) => Recipient,
+): GiftData => ({
+  ...data,
+  recipients: data.recipients.map((recipient) =>
+    recipient.id === id ? update(recipient) : recipient,
+  ),
+});
+
+export const removeRecipient = (data: GiftData, id: string): GiftData => ({
+  ...data,
+  recipients: data.recipients.filter((recipient) => recipient.id !== id),
+});
+
+/** The first idea on a card starts selected. */
+const appendIdea = (recipient: Recipient, draft: IdeaDraft): Recipient => ({
+  ...recipient,
+  isArchived: false,
+  ideas: [
+    ...recipient.ideas,
+    { ...draft, id: createId(), selected: recipient.ideas.length === 0 },
+  ],
+});
+
+export const addIdea = (
+  data: GiftData,
+  recipientId: string,
+  draft: IdeaDraft,
+): GiftData =>
+  updateRecipient(data, recipientId, (recipient) =>
+    appendIdea(recipient, draft),
+  );
+
+export const updateIdea = (
+  data: GiftData,
+  recipientId: string,
+  ideaId: string,
+  changes: Partial<Idea>,
+): GiftData =>
+  updateRecipient(data, recipientId, (recipient) => ({
+    ...recipient,
+    ideas: recipient.ideas.map((idea) =>
+      idea.id === ideaId ? { ...idea, ...changes } : idea,
+    ),
+  }));
+
+export const toggleIdea = (
+  data: GiftData,
+  recipientId: string,
+  ideaId: string,
+): GiftData =>
+  updateRecipient(data, recipientId, (recipient) => ({
+    ...recipient,
+    ideas: recipient.ideas.map((idea) =>
+      idea.id === ideaId ? { ...idea, selected: !idea.selected } : idea,
+    ),
+  }));
+
+export const removeIdea = (
+  data: GiftData,
+  recipientId: string,
+  ideaId: string,
+): GiftData =>
+  updateRecipient(data, recipientId, (recipient) => ({
+    ...recipient,
+    ideas: recipient.ideas.filter((idea) => idea.id !== ideaId),
+  }));
+
+export const copyIdea = (
+  data: GiftData,
+  idea: Idea,
+  recipientIds: string[],
+): GiftData => ({
+  ...data,
+  recipients: data.recipients.map((recipient) =>
+    recipientIds.includes(recipient.id) ?
+      appendIdea(recipient, { ...idea, assignees: null })
+    : recipient,
+  ),
+});
