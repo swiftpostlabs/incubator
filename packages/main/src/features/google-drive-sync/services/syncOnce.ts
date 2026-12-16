@@ -1,6 +1,12 @@
 import { SavedFileSchema, SyncError } from '../types.ts';
-import type { SyncBase, SyncConflict, SyncSide } from '../types.ts';
+import type {
+  MergeAnswers,
+  SyncBase,
+  SyncConflict,
+  SyncSide,
+} from '../types.ts';
 import type { DriveClient } from './driveClient.ts';
+import { mergeData } from './mergeData.ts';
 
 export interface SyncFormat<TData> {
   fileName: string;
@@ -9,6 +15,20 @@ export interface SyncFormat<TData> {
   parse: (stored: unknown) => TData | null;
   /** True when there is nothing to lose by replacing the data. */
   isEmpty: (data: TData) => boolean;
+  /** Fields that only make sense together, so a merge never mixes them. */
+  linked?: string[][];
+  /**
+   * Called before a merge to match what both sides added separately, by giving
+   * this device's entries the ids they have in Drive.
+   */
+  align?: (copies: MergeCopies<TData>) => MergeCopies<TData>;
+}
+
+export interface MergeCopies<TData> {
+  /** null when the two sides never agreed on a copy. */
+  base: TData | null;
+  local: TData;
+  remote: TData;
 }
 
 interface Options<TData> {
@@ -17,7 +37,9 @@ interface Options<TData> {
   /** Read after the download, so changes made meanwhile count. */
   getLocal: () => TData;
   base: SyncBase | null;
-  /** The user's answer to a conflict, and the Drive copy it was about. */
+  /** Answers to single conflicts. */
+  answers?: MergeAnswers;
+  /** The whole copy the user chose, and the Drive copy the question was about. */
   keep?: { side: SyncSide; savedAt: string };
   /** The user agreed to delete the data in Drive as well. */
   mayEmptyDrive?: () => boolean;
@@ -25,7 +47,8 @@ interface Options<TData> {
 
 export type SyncResult<TData> =
   | { kind: 'unchanged' | 'uploaded'; base: SyncBase }
-  | { kind: 'downloaded'; base: SyncBase; data: TData }
+  /** `merged`: holds changes that Drive does not have yet, so sync again. */
+  | { kind: 'downloaded' | 'merged'; base: SyncBase; data: TData }
   | ({ kind: 'conflict' } & SyncConflict);
 
 /** The same data always gives the same text, whatever its key order was. */
@@ -35,14 +58,14 @@ export const toComparableText = <TData>(
 ): string => JSON.stringify(parse(data) ?? data);
 
 /** An older page may have written the text, before fields were added. */
-const upgradeText = <TData>(
+const readBaseText = <TData>(
   text: string,
   parse: SyncFormat<TData>['parse'],
-): string => {
+): TData | null => {
   try {
-    return toComparableText(JSON.parse(text) as TData, parse);
+    return parse(JSON.parse(text));
   } catch {
-    return text;
+    return null;
   }
 };
 
@@ -69,8 +92,9 @@ const readSavedFile = <TData>(text: string, format: SyncFormat<TData>) => {
 
 /**
  * Brings this device and Drive to the same data. Compares both with the copy
- * they last agreed on: if one side changed it wins, and if both did it reports
- * a conflict and changes nothing. A file it cannot read is never overwritten, and
+ * they last agreed on: if one side changed it wins, and if both did their changes
+ * are merged. What cannot be merged is reported as a conflict, and then nothing
+ * changes. A file it cannot read is never overwritten, and
  * one with data is never emptied without asking: the data here may be lost rather
  * than deleted.
  */
@@ -79,6 +103,7 @@ export const syncOnce = async <TData>({
   format,
   getLocal,
   base,
+  answers,
   keep,
   mayEmptyDrive = () => false,
 }: Options<TData>): Promise<SyncResult<TData>> => {
@@ -120,7 +145,8 @@ export const syncOnce = async <TData>({
   const conflict: SyncResult<TData> = {
     kind: 'conflict',
     savedAt: remote.savedAt,
-    reason: wouldEmptyDrive ? 'emptyDevice' : 'bothChanged',
+    reason: wouldEmptyDrive ? 'emptyDevice' : 'otherFile',
+    items: [],
   };
   if (keep !== undefined) {
     if (keep.side === 'remote') {
@@ -130,10 +156,12 @@ export const syncOnce = async <TData>({
     return keep.savedAt === remote.savedAt ? upload() : conflict;
   }
   // Another file means another account, so the old copy says nothing here.
-  const baseText =
-    base?.fileId === fileId && base.text !== null ?
-      upgradeText(base.text, format.parse)
-    : null;
+  const isOtherFile = base !== null && base.fileId !== fileId;
+  const agreedData =
+    isOtherFile || base === null || base.text === null ?
+      null
+    : readBaseText(base.text, format.parse);
+  const baseText = agreedData && toComparableText(agreedData, format.parse);
   if (baseText === null) {
     if (format.isEmpty(local)) {
       return download;
@@ -143,5 +171,26 @@ export const syncOnce = async <TData>({
   } else if (remoteText === baseText && (!wouldEmptyDrive || mayEmptyDrive())) {
     return upload();
   }
-  return conflict;
+  if (isOtherFile || wouldEmptyDrive) {
+    return conflict;
+  }
+
+  const copies = { base: agreedData, local, remote: remote.data };
+  const { data, conflicts } = mergeData({
+    ...(format.align?.(copies) ?? copies),
+    linked: format.linked,
+    answers,
+  });
+  if (conflicts.length > 0) {
+    return {
+      kind: 'conflict',
+      savedAt: remote.savedAt,
+      reason: 'sameItems',
+      items: conflicts,
+    };
+  }
+  const merged = format.parse(data);
+  return merged === null ? conflict : (
+      { kind: 'merged', base: agreed, data: merged }
+    );
 };

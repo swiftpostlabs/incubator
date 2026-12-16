@@ -40,11 +40,33 @@ export class SyncError extends Error {
 
 export type SyncSide = 'local' | 'remote';
 
+/** One thing this device and Drive changed differently. */
+export interface MergeConflict {
+  /** Names the place and both values, so an answer fits only these. */
+  key: string;
+  /** Field names and entry ids, from the outside in. */
+  path: string[];
+  /** The entries on that path, to tell the user what it is about. */
+  entries: Record<string, unknown>[];
+  /** `undefined` means that side deleted it. Linked fields come as one object. */
+  local: unknown;
+  remote: unknown;
+}
+
+/** The side to keep, by the key of each conflict. */
+export type MergeAnswers = Record<string, SyncSide>;
+
 export interface SyncConflict {
   /** When the Drive copy was saved. */
   savedAt: string;
-  /** `emptyDevice`: keeping this device's copy would empty the Drive file. */
-  reason: 'bothChanged' | 'emptyDevice';
+  /**
+   * `sameItems`: everything merges except `items`; answer with `resolve`.
+   * The others need a whole copy, with `sync(side)`. `otherFile`: this device last
+   * synced with another file, perhaps in another account. `emptyDevice`: keeping
+   * this device's copy would empty the Drive file.
+   */
+  reason: 'sameItems' | 'otherFile' | 'emptyDevice';
+  items: MergeConflict[];
 }
 
 export type SyncStatus =

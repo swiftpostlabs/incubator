@@ -44,8 +44,9 @@ Drive is the main way to load and save, in every page that uses this feature:
 ## What it guarantees
 
 - It compares this device and Drive with the copy they last agreed on. One side changed: that side
-  wins. Both changed: the user chooses, and nothing is written until then. If Drive changes again
-  before the answer, the question is asked again.
+  wins. Both changed: the changes are merged, see below.
+- While a question is open, nothing is written. An answer holds only for the values it was about, so
+  if one of them changes first, that question is asked again.
 - A page without data never empties a Drive file that has some unless the user agrees.
 - The last sync is recorded only once this device has stored the same data, and it stops counting
   when that data is missing after a reload.
@@ -57,6 +58,28 @@ Drive is the main way to load and save, in every page that uses this feature:
 - Google's access token lasts about an hour. It is kept in the browser until then, so a reload stays
   connected; afterwards it takes one click, because renewing it needs a server. Other pages on the
   same origin can read the token, which only opens the app's hidden Drive folder.
+
+### How two changed copies merge
+
+`services/mergeData.ts` compares both sides with the last agreed copy:
+
+| What happened | Result |
+| --- | --- |
+| Only one side changed, added, or deleted something | That change counts |
+| Both changed different fields of one entry | Both changes count |
+| Both added to or removed from a list | All additions and removals count |
+| Both changed one field differently | Conflict: the user chooses for that field |
+| One deleted an entry, the other changed it | Conflict: the user chooses for that entry |
+
+Entries in a list need a string `id` to merge one by one. The format can add two things:
+
+- `linked`: fields that only make sense together, which are then kept or replaced as one.
+- `align`: gives things both devices added separately the same id, so they do not appear twice.
+
+Conflicts arrive in `conflict.items` when `conflict.reason` is `sameItems`; answer them with
+`resolve`. The other reasons are about a whole copy, and take `sync('local')` or `sync('remote')`.
+Without an agreed copy, as on first connecting, both sides are combined and nothing counts as
+deleted.
 
 Drive has no way to refuse a write based on an old copy, so two devices that save within the same
 second or so can still overwrite each other.

@@ -1,6 +1,7 @@
 export * from './constants.ts';
 export * from './types.ts';
 export * from './utils/gifts.ts';
+export { alignCopies } from './services/alignCopies.ts';
 export { getCsvRows } from './services/exportCsv.ts';
 export { parseGiftData } from './services/parseGiftData.ts';
 export { getKnownGivers, getReceived } from './services/received.ts';
