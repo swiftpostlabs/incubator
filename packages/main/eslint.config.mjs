@@ -15,6 +15,13 @@ const compat = new FlatCompat({
 const eslintConfig = [
   ...compat.extends('next/core-web-vitals', 'next/typescript'),
   ...eslintBaseConfig,
+  {
+    files: ['**/*.test.ts'],
+    rules: {
+      // node:test awaits its own test() and describe() promises.
+      '@typescript-eslint/no-floating-promises': 'off',
+    },
+  },
 ];
 
 export default eslintConfig;
