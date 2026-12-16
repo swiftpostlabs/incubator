@@ -49,14 +49,37 @@ export const RecipientSchema = z.object({
   targetBudget: looseNumber(0),
 });
 
+/** A gift someone gave us. It has no price: it is never spending. */
+export const ReceivedGiftSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  year: z.number().int(),
+  /** ISO date (YYYY-MM-DD), or ''. */
+  date: looseText,
+  /** Who of us got it. */
+  receivers: z.array(z.string()).min(1),
+  givers: z.array(z.string()).min(1),
+  category: z.enum(categoryKeys).catch('NONE'),
+  /** How much we liked it, 1-10; 0 means not rated. */
+  appreciation: looseNumber(0),
+  url: looseText,
+  notes: looseText,
+});
+
 export const GiftDataSchema = z.object({
   recipients: z.array(RecipientSchema),
   budgets: z.record(z.string(), looseNumber(0)),
   manualYears: z.array(z.number().int()),
+  /** "Us": the people who can receive gifts. */
+  household: z.array(z.string()),
+  received: z.array(ReceivedGiftSchema),
 });
 
 export type Idea = z.infer<typeof IdeaSchema>;
 export type Recipient = z.infer<typeof RecipientSchema>;
+export type ReceivedGift = z.infer<typeof ReceivedGiftSchema>;
+/** A received gift as entered in the form; its date may decide the year. */
+export type ReceivedGiftDraft = Omit<ReceivedGift, 'id' | 'year'>;
 export type GiftData = z.infer<typeof GiftDataSchema>;
 
 /** An idea as entered in the form, before it has an id. */

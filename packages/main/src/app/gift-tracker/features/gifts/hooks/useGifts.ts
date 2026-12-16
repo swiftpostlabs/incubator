@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import type { GiftData, Idea, IdeaDraft } from '../types.ts';
+import type { GiftData, Idea, IdeaDraft, ReceivedGiftDraft } from '../types.ts';
 import * as groups from '../services/groups.ts';
+import * as received from '../services/received.ts';
 import * as recipients from '../services/recipients.ts';
 import * as years from '../services/years.ts';
 
@@ -64,6 +65,21 @@ export const useGifts = (setData: SetGiftData) =>
       },
       setYearBudget: (year: number, budget: number) => {
         setData((data) => years.setYearBudget(data, year, budget));
+      },
+      addMembers: (names: string[]) => {
+        setData((data) => received.addMembers(data, names));
+      },
+      removeMember: (name: string) => {
+        setData((data) => received.removeMember(data, name));
+      },
+      addReceived: (draft: ReceivedGiftDraft, year: number) => {
+        setData((data) => received.addReceived(data, draft, year));
+      },
+      updateReceived: (id: string, draft: ReceivedGiftDraft) => {
+        setData((data) => received.updateReceived(data, id, draft));
+      },
+      removeReceived: (id: string) => {
+        setData((data) => received.removeReceived(data, id));
       },
     }),
     [setData],

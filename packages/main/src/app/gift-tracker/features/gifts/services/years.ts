@@ -9,6 +9,7 @@ export const getYears = (data: GiftData, currentYear: number): number[] =>
       ...data.manualYears,
       ...Object.keys(data.budgets).map(Number),
       ...data.recipients.map((recipient) => recipient.year),
+      ...data.received.map((gift) => gift.year),
     ]),
   ].sort((a, b) => b - a);
 
@@ -18,6 +19,8 @@ export const addYear = (data: GiftData, year: number): GiftData => ({
 });
 
 export const removeYear = (data: GiftData, year: number): GiftData => ({
+  ...data,
+  received: data.received.filter((gift) => gift.year !== year),
   recipients: data.recipients.filter((recipient) => recipient.year !== year),
   budgets: Object.fromEntries(
     Object.entries(data.budgets).filter(([key]) => key !== String(year)),

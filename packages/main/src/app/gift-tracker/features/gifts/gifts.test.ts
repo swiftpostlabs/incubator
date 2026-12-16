@@ -4,13 +4,14 @@ import { describe, test } from 'node:test';
 import { getCsvRows } from './services/exportCsv.ts';
 import { createGroup, dismissGroup } from './services/groups.ts';
 import { parseGiftData } from './services/parseGiftData.ts';
+import * as received from './services/received.ts';
 import { addIdea, copyIdea, createRecipient } from './services/recipients.ts';
 import { getYears, importYear, removeYear } from './services/years.ts';
 import * as analytics from './statistics/analytics.ts';
 import { getHistory } from './statistics/history.ts';
 import { getHallOfFame, getYearlyStats } from './statistics/yearly.ts';
 import { IdeaSchema } from './types.ts';
-import type { GiftData, Idea, Recipient } from './types.ts';
+import type { GiftData, Idea, ReceivedGiftDraft, Recipient } from './types.ts';
 import { membersFromName, toSafeUrl } from './utils/gifts.ts';
 
 const idea = (overrides: Partial<Idea> & { id: string }): Idea =>
@@ -23,6 +24,8 @@ const dataOf = (...recipients: Recipient[]): GiftData => ({
   recipients,
   budgets: {},
   manualYears: [],
+  household: [],
+  received: [],
 });
 
 const findCard = (data: GiftData, name: string): Recipient => {
@@ -277,4 +280,78 @@ test('names and links', () => {
   assert.deepEqual(membersFromName('Andrea'), ['Andrea']);
   assert.equal(toSafeUrl('shop.example/x'), 'https://shop.example/x');
   assert.equal(toSafeUrl('javascript:alert(1)'), null);
+});
+
+describe('received gifts', () => {
+  const draft = (
+    overrides: Partial<ReceivedGiftDraft> = {},
+  ): ReceivedGiftDraft => ({
+    title: 'Kite',
+    date: '',
+    receivers: ['Ada'],
+    givers: ['Elena', 'Fay'],
+    category: 'NONE',
+    appreciation: 0,
+    url: '',
+    notes: '',
+    ...overrides,
+  });
+
+  test('reads data saved before they existed', () => {
+    const data = parseGiftData({ recipients: [] });
+    assert.deepEqual([data?.household, data?.received], [[], []]);
+  });
+
+  test('survives saving and loading', () => {
+    const data = received.addReceived(
+      received.addMembers(dataOf(), ['Ada', ' ada ', 'Bruno', '']),
+      draft(),
+      2026,
+    );
+    assert.deepEqual(data.household, ['Ada', 'Bruno']);
+    assert.deepEqual(parseGiftData(JSON.parse(JSON.stringify(data))), data);
+  });
+
+  test('takes the year from the date when there is one', () => {
+    const added = received.addReceived(dataOf(), draft(), 2026);
+    assert.equal(added.received[0].year, 2026);
+    const moved = received.updateReceived(
+      added,
+      added.received[0].id,
+      draft({ date: '2024-12-25' }),
+    );
+    assert.equal(moved.received[0].year, 2024);
+    assert.deepEqual(getYears(moved, 2026), [2026, 2024]);
+    assert.deepEqual(removeYear(moved, 2024).received, []);
+  });
+
+  test('filters by receiver and sorts newest first', () => {
+    const data = [
+      draft({ title: 'undated' }),
+      draft({ title: 'old', date: '2026-01-06', receivers: ['Bruno'] }),
+      draft({ title: 'new', date: '2026-12-06', receivers: ['Ada', 'Bruno'] }),
+    ].reduce((all, gift) => received.addReceived(all, gift, 2026), dataOf());
+    const titles = (people?: string[]) =>
+      received.getReceived(data, 2026, people).map(({ title }) => title);
+    assert.deepEqual(titles(), ['new', 'old', 'undated']);
+    assert.deepEqual(titles(['Bruno']), ['new', 'old']);
+  });
+
+  test('suggests known people who are not us', () => {
+    const data = received.addReceived(
+      { ...dataOf(person('Ada'), person('Gus')), household: ['Ada'] },
+      draft(),
+      2026,
+    );
+    assert.deepEqual(received.getKnownGivers(data), ['Elena', 'Fay', 'Gus']);
+  });
+
+  test('keeps the gifts of someone who left the household', () => {
+    const data = received.removeMember(
+      received.addReceived({ ...dataOf(), household: ['Ada'] }, draft(), 2026),
+      'Ada',
+    );
+    assert.deepEqual(data.household, []);
+    assert.deepEqual(data.received[0].receivers, ['Ada']);
+  });
 });

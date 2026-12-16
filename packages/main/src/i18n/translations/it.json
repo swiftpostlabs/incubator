@@ -162,6 +162,7 @@
     "nav": {
       "label": "Viste",
       "dashboard": "Dashboard",
+      "received": "Ricevuti",
       "stats": "Statistiche",
       "history": "Storico",
       "hallOfFame": "Hall of Fame",
@@ -233,7 +234,7 @@
       "imported": "{count, plural, =0 {Ci sono già tutti.} one {Importata # persona.} other {Importate # persone.}}",
       "delete": "× Elimina {year}",
       "deleteHint": "Elimina tutti i dati del {year}",
-      "confirmDelete": "Eliminare il {year} con tutte le persone?",
+      "confirmDelete": "Eliminare il {year}, con tutte le persone e i regali?",
       "deleted": "Eliminato {year}."
     },
     "people": {
@@ -300,6 +301,25 @@
       "category": "Categoria",
       "status": "Stato",
       "notes": "Note (es. taglia M, colore blu...)"
+    },
+    "received": {
+      "heading": "Ricevuti nel {year}",
+      "household": "Noi",
+      "householdHelp": "Aggiungi le persone di cui vuoi seguire i regali: tu, il partner o tutta la famiglia.",
+      "memberName": "Aggiungi uno di noi",
+      "memberRemoved": "{name} non è più nella lista. I regali già ricevuti restano.",
+      "addName": "Aggiungi",
+      "removeName": "Rimuovi {name}",
+      "add": "+ Aggiungi regalo ricevuto",
+      "empty": "Ancora nessun regalo ricevuto qui.",
+      "receivers": "Chi lo ha ricevuto?",
+      "givers": "Chi lo ha regalato?",
+      "giverName": "Aggiungi chi lo ha regalato",
+      "date": "Ricevuto il",
+      "notes": "Note (es. occasione, ringraziamento inviato...)",
+      "missingPeople": "Scegli almeno una persona che lo ha ricevuto e una che lo ha regalato.",
+      "summary": "Da {givers} a {receivers}",
+      "deleted": "Regalo eliminato."
     },
     "dialog": {
       "copyTitle": "Copia \"{title}\" a...",

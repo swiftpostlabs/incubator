@@ -49,6 +49,9 @@ export const parseGiftData = (value: unknown): GiftData | null => {
     recipients: value.recipients.map(upgradeRecipient),
     budgets: value.budgets ?? {},
     manualYears: value.manualYears ?? [],
+    // Data saved before received gifts existed has neither.
+    household: value.household ?? [],
+    received: value.received ?? [],
   });
   if (!result.success) {
     return null;
