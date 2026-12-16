@@ -33,7 +33,9 @@ blocks Google's window.
   wins. Both changed: the user chooses, and nothing is written until then.
 - A Drive file that it cannot read, or that a newer version of the page wrote, is never overwritten.
   Raise `version` when older pages would lose or misread new data.
-- The access token stays in memory, so each visit needs one click to reconnect.
+- Google's access token lasts about an hour. It is kept in the browser until then, so a reload stays
+  connected; afterwards it takes one click, because renewing it needs a server. Other pages on the
+  same origin can read the token, which only opens the app's hidden Drive folder.
 
 Two devices that save within the same second can still overwrite each other: Drive has no way to
 refuse a write based on an old copy.

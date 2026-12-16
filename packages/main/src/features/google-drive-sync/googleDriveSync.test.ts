@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import { createDriveClient } from './services/driveClient.ts';
 import type { DriveClient } from './services/driveClient.ts';
+import { sessionStore } from './services/sessionStore.ts';
 import { syncOnce } from './services/syncOnce.ts';
 import type { SyncFormat } from './services/syncOnce.ts';
 import { SyncError } from './types.ts';
@@ -176,6 +177,38 @@ describe('syncOnce', () => {
       base,
     });
     assert.equal(result.kind, 'conflict');
+  });
+});
+
+describe('sessionStore', () => {
+  const items = new Map<string, string>();
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => items.set(key, value),
+      removeItem: (key: string) => items.delete(key),
+    },
+  });
+  afterEach(() => {
+    items.clear();
+  });
+
+  it('returns a token that is still valid', () => {
+    sessionStore.write({ token: 'a', expiresAt: Date.now() + 3_600_000 });
+    assert.equal(sessionStore.read(), 'a');
+  });
+
+  it('removes a token that expired, is about to, or is malformed', () => {
+    for (const stored of [
+      JSON.stringify({ token: 'a', expiresAt: Date.now() - 1 }),
+      JSON.stringify({ token: 'a', expiresAt: Date.now() + 1000 }),
+      'nonsense',
+    ]) {
+      items.set('google-drive-sync.session', stored);
+      assert.equal(sessionStore.read(), null);
+      assert.equal(items.size, 0);
+    }
   });
 });
 

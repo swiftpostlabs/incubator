@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createDriveClient } from '../services/driveClient.ts';
 import { loadGoogleSignIn, requestToken } from '../services/googleSignIn.ts';
+import { sessionStore } from '../services/sessionStore.ts';
 import { syncOnce, toComparableText } from '../services/syncOnce.ts';
 import type { SyncFormat } from '../services/syncOnce.ts';
 import { SyncBaseSchema, SyncError } from '../types.ts';
@@ -52,8 +53,9 @@ interface Options<TData> {
 /**
  * Keeps `data` in step with a file in the user's Google Drive while connected.
  *
- * The access token lives in memory only, so each visit needs one click to
- * reconnect; `isLinked` tells whether this device has synced before.
+ * Google's access lasts about an hour. Until then a reload stays connected;
+ * afterwards it takes one click, since a page without a server cannot renew it.
+ * `isLinked` tells whether this device has synced before.
  */
 export const useDriveSync = <TData>({
   clientId,
@@ -91,6 +93,7 @@ export const useDriveSync = <TData>({
     console.error('Google Drive sync failed:', error);
     if (code === 'expired') {
       token.current = null;
+      sessionStore.clear();
     }
     setErrorCode(code);
     setStatus('error');
@@ -151,6 +154,20 @@ export const useDriveSync = <TData>({
     [fail, format],
   );
 
+  useEffect(() => {
+    if (!isAvailable || !isReady || token.current !== null) {
+      return;
+    }
+    // Pages share the session, but each one syncs only once the user chose to.
+    if (readBase(format.fileName) === null) {
+      return;
+    }
+    token.current = sessionStore.read();
+    if (token.current !== null) {
+      void sync();
+    }
+  }, [format, isAvailable, isReady, sync]);
+
   /** Uploads local changes; does nothing when there are none. */
   const syncIfChanged = useCallback(() => {
     if (token.current === null || hasConflict.current) {
@@ -195,12 +212,13 @@ export const useDriveSync = <TData>({
     }
     setStatus('connecting');
     try {
-      const newToken = await requestToken(clientId);
-      if (newToken === null) {
+      const session = await requestToken(clientId);
+      if (session === null) {
         setStatus('disconnected');
         return;
       }
-      token.current = newToken;
+      token.current = session.token;
+      sessionStore.write(session);
     } catch (error) {
       fail(error);
       return;
@@ -211,6 +229,7 @@ export const useDriveSync = <TData>({
   /** Stops syncing on this device. Both copies stay as they are. */
   const disconnect = useCallback(() => {
     token.current = null;
+    sessionStore.clear();
     hasConflict.current = false;
     writeBase(format.fileName, null);
     setConflictSavedAt(null);

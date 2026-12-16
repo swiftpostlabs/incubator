@@ -1,4 +1,5 @@
 import { SyncError } from '../types.ts';
+import type { Session } from './sessionStore.ts';
 
 const SCRIPT_URL = 'https://accounts.google.com/gsi/client';
 /** Only the app's own hidden folder, not the user's files. */
@@ -6,6 +7,8 @@ const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 
 interface TokenResponse {
   access_token?: string;
+  /** Seconds. */
+  expires_in?: number | string;
   error?: string;
   scope?: string;
 }
@@ -55,7 +58,7 @@ export const loadGoogleSignIn = (): Promise<void> => {
  * Opens Google's window. Resolves to null when the user closes it. Browsers
  * block the window unless this runs directly in a click handler.
  */
-export const requestToken = (clientId: string): Promise<string | null> =>
+export const requestToken = (clientId: string): Promise<Session | null> =>
   new Promise((resolve, reject) => {
     const oauth = window.google?.accounts?.oauth2;
     if (!oauth) {
@@ -66,7 +69,12 @@ export const requestToken = (clientId: string): Promise<string | null> =>
       .initTokenClient({
         client_id: clientId,
         scope: SCOPE,
-        callback: ({ access_token: token, error, scope }) => {
+        callback: ({
+          access_token: token,
+          expires_in: lifetime,
+          error,
+          scope,
+        }) => {
           if (error === 'access_denied') {
             resolve(null);
           } else if (error !== undefined || token === undefined) {
@@ -74,7 +82,9 @@ export const requestToken = (clientId: string): Promise<string | null> =>
           } else if (!scope?.split(' ').includes(SCOPE)) {
             reject(new SyncError('permission', 'Drive access was not given.'));
           } else {
-            resolve(token);
+            // Without a lifetime it counts as expired, so it is not remembered.
+            const expiresAt = Date.now() + Number(lifetime ?? 0) * 1000;
+            resolve({ token, expiresAt });
           }
         },
         error_callback: ({ type }) => {
