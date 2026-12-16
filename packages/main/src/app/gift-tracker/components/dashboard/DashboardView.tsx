@@ -49,6 +49,7 @@ const DashboardView: React.FC = () => {
       <section className={styles.addRecipientPanel}>
         <form className={styles.addRecipientForm} onSubmit={handleAdd}>
           <input
+            data-testid="person-name"
             list="gift-people-suggestions"
             aria-label={t('people.addLabel')}
             placeholder={t('people.addPlaceholder', { year: String(year) })}
@@ -64,10 +65,13 @@ const DashboardView: React.FC = () => {
               <option key={name} value={name} />
             ))}
           </datalist>
-          <button type="submit">{t('people.add')}</button>
+          <button type="submit" data-testid="person-add">
+            {t('people.add')}
+          </button>
         </form>
         <button
           type="button"
+          data-testid="group-form"
           className={`${styles.secondary} ${styles.formGroupBtn}`}
           onClick={() => {
             setIsGrouping(true);

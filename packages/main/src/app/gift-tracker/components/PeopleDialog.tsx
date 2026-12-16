@@ -53,6 +53,7 @@ const PeopleDialog: React.FC<Props> = ({
           </button>
           <button
             type="button"
+            data-testid="people-confirm"
             disabled={selected.length < minimum}
             onClick={() => {
               onConfirm(selected, name);
@@ -68,6 +69,7 @@ const PeopleDialog: React.FC<Props> = ({
           {people.map((recipient) => (
             <label key={recipient.id} className={styles.modalItem}>
               <input
+                data-testid="people-option"
                 type="checkbox"
                 checked={selected.includes(recipient.id)}
                 onChange={() => {
@@ -81,6 +83,7 @@ const PeopleDialog: React.FC<Props> = ({
       : <div className={styles.emptyState}>{emptyMessage}</div>}
       {nameLabel !== undefined && (
         <input
+          data-testid="people-group-name"
           aria-label={nameLabel}
           placeholder={nameLabel}
           value={name}

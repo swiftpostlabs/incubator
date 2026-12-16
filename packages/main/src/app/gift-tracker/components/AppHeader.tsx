@@ -56,6 +56,7 @@ const AppHeader: React.FC<Props> = ({
             return (
               <Link
                 key={key}
+                data-testid={`nav-${key}`}
                 href={routes[key]}
                 className={[
                   styles.navLink,
@@ -75,6 +76,7 @@ const AppHeader: React.FC<Props> = ({
           {driveControl}
           <button
             type="button"
+            data-testid="settings-open"
             className={styles.secondary}
             onClick={() => {
               setIsSettingsOpen(true);

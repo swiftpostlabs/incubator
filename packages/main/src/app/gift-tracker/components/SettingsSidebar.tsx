@@ -30,6 +30,7 @@ const SettingsSidebar: React.FC<Props> = ({
         <button
           type="button"
           className={styles.secondary}
+          data-testid="settings-backup"
           onClick={() => {
             onClose();
             onBackup();
@@ -46,6 +47,7 @@ const SettingsSidebar: React.FC<Props> = ({
         </button>
         <input
           ref={fileInput}
+          data-testid="settings-restore-file"
           type="file"
           accept=".json,application/json"
           hidden
@@ -60,6 +62,7 @@ const SettingsSidebar: React.FC<Props> = ({
         <button
           type="button"
           className={styles.secondary}
+          data-testid="settings-csv"
           onClick={() => {
             onClose();
             onExportCsv();
@@ -73,6 +76,7 @@ const SettingsSidebar: React.FC<Props> = ({
         <button
           type="button"
           className={styles.dangerZone}
+          data-testid="settings-reset"
           onClick={() => {
             onClose();
             onReset();

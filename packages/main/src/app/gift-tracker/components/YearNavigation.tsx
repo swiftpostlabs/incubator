@@ -74,6 +74,7 @@ const YearNavigation: React.FC<Props> = ({ canImport = true }) => {
         ))}
         <button
           type="button"
+          data-testid="year-add"
           className={`${styles.yearTab} ${styles.addYearBtn}`}
           onClick={handleAdd}
         >
@@ -95,6 +96,7 @@ const YearNavigation: React.FC<Props> = ({ canImport = true }) => {
         )}
         <button
           type="button"
+          data-testid="year-delete"
           className={`${styles.yearTab} ${styles.deleteYearBtn}`}
           title={t('deleteHint', { year: String(selectedYear) })}
           onClick={handleDelete}
