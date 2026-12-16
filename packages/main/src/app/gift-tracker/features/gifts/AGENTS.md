@@ -1,0 +1,16 @@
+# features/gifts - Agent Guide
+
+The gift tracker's data, rules, and statistics. It adds to `app/gift-tracker/AGENTS.md`.
+
+- `GiftData` in `types.ts` is everything the page saves. `parseGiftData` is the only way in: it
+  accepts the current shape, older saves, and backups of the original app (v43), and returns null
+  for anything else. A new field needs a default there and a test that older data still loads.
+- `services/` holds pure functions from `GiftData` to new `GiftData`; `hooks/useGifts.ts` only
+  exposes them as actions. Never change data in place: Undo and Drive sync keep earlier copies.
+- Given gifts are `ideas` under a recipient, and only selected ones count as spending. Received
+  gifts are in `received`, have no price, and never count as spending. The CSV covers given gifts.
+- `household` is "us": the names a received gift can go to. Removing a name keeps its gifts.
+- Names identify people across years, so compare them without regard to case or outer spaces.
+- `statistics/` computes and the components draw. Keep calculations out of the components.
+- Modules that the tests load import each other with the `.ts` extension, because Node runs them
+  directly.
