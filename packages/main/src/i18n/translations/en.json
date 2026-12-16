@@ -396,6 +396,7 @@
       "lifetimeSpend": "Total Lifetime Spend",
       "giftsBought": "Gifts Bought",
       "averageCost": "Average Cost / Gift",
+      "medianCost": "Median Cost / Gift",
       "categoryInsights": "Category Insights",
       "riskAndEfficiency": "Risk & Efficiency",
       "generalTrends": "General Trends",
