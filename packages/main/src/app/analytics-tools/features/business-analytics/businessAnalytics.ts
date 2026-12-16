@@ -151,7 +151,7 @@ const performRFMAnalysis = (
     }),
   );
 
-  // Sort for quartiles
+  // Sort for quartiles, best customer first
   const sortedByRecency = [...rfmScores].sort((a, b) => a.recency - b.recency);
   const sortedByFrequency = [...rfmScores].sort(
     (a, b) => b.frequency - a.frequency,
@@ -161,21 +161,17 @@ const performRFMAnalysis = (
   );
 
   // Assign scores (1-4, where 4 is best)
-  const getScore = (
-    arr: typeof rfmScores,
-    id: string,
-    key: 'recency' | 'frequency' | 'monetary',
-  ): number => {
+  const getScore = (arr: typeof rfmScores, id: string): number => {
     const index = arr.findIndex((item) => item.customerId === id);
     const quartile = Math.floor((index / arr.length) * 4);
-    return key === 'recency' ? 4 - quartile : quartile + 1;
+    return 4 - quartile;
   };
 
   const scoredCustomers = rfmScores.map((customer) => ({
     ...customer,
-    rScore: getScore(sortedByRecency, customer.customerId, 'recency'),
-    fScore: getScore(sortedByFrequency, customer.customerId, 'frequency'),
-    mScore: getScore(sortedByMonetary, customer.customerId, 'monetary'),
+    rScore: getScore(sortedByRecency, customer.customerId),
+    fScore: getScore(sortedByFrequency, customer.customerId),
+    mScore: getScore(sortedByMonetary, customer.customerId),
   }));
 
   // Segment customers

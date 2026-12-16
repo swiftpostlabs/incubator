@@ -60,21 +60,20 @@ const calculateDescriptiveStats = (
 const calculateCorrelation = (
   col1: DataColumn,
   col2: DataColumn,
-  values1: number[],
-  values2: number[],
+  rows: Record<string, unknown>[],
 ): {
   column1: string;
   column2: string;
   pearson: number;
   spearman: number;
 } => {
-  // Ensure equal length and pair up values
-  const pairs: Array<[number, number]> = [];
-  const minLength = Math.min(values1.length, values2.length);
-
-  for (let i = 0; i < minLength; i++) {
-    pairs.push([values1[i], values2[i]]);
-  }
+  // Only rows with both values count; dropping gaps per column would pair
+  // values from different rows.
+  const pairs = rows.flatMap((row): [number, number][] => {
+    const value1 = toNumber(row[col1.name]);
+    const value2 = toNumber(row[col2.name]);
+    return value1 === null || value2 === null ? [] : [[value1, value2]];
+  });
 
   if (pairs.length < 2) {
     return {
@@ -105,7 +104,8 @@ const calculateCorrelation = (
 };
 
 /**
- * Convert values to ranks for Spearman correlation
+ * Convert values to ranks for Spearman correlation. Equal values share their
+ * average rank, so the result does not depend on the order of the rows.
  */
 const getRanks = (values: number[]): number[] => {
   const sorted = values
@@ -113,8 +113,19 @@ const getRanks = (values: number[]): number[] => {
     .sort((a, b) => a.val - b.val);
 
   const ranks = new Array<number>(values.length);
-  for (let i = 0; i < sorted.length; i++) {
-    ranks[sorted[i].idx] = i + 1;
+  let start = 0;
+  while (start < sorted.length) {
+    let end = start;
+    while (
+      end + 1 < sorted.length &&
+      sorted[end + 1].val === sorted[start].val
+    ) {
+      end++;
+    }
+    for (let i = start; i <= end; i++) {
+      ranks[sorted[i].idx] = (start + end) / 2 + 1;
+    }
+    start = end + 1;
   }
   return ranks;
 };
@@ -135,7 +146,11 @@ const createHistogram = (
   for (let i = 0; i < binCount; i++) {
     const binStart = min + i * binWidth;
     const binEnd = binStart + binWidth;
-    const count = values.filter((v) => v >= binStart && v < binEnd).length;
+    // The last bin includes the maximum.
+    const isLast = i === binCount - 1;
+    const count = values.filter(
+      (v) => v >= binStart && (isLast || v < binEnd),
+    ).length;
 
     bins.push({
       bin: `${binStart.toFixed(2)}-${binEnd.toFixed(2)}`,
@@ -147,15 +162,13 @@ const createHistogram = (
 };
 
 /**
- * Test for normality using Shapiro-Wilk approximation
- * For large samples, this is approximate
+ * Jarque-Bera test for normality, from skewness and kurtosis. Its p-value is an
+ * approximation that suits large samples.
  */
 const testNormality = (
   values: number[],
 ): { isNormal: boolean; statistic: number; pValue: number } => {
-  // Simplified normality test based on skewness and kurtosis
   const n = values.length;
-  // const mean = stats.mean(values);
   const stdDev = stats.standardDeviation(values);
 
   const m3 = stats.sumNthPowerDeviations(values, 3) / n;
@@ -167,14 +180,22 @@ const testNormality = (
   // Jarque-Bera test statistic
   const jb = (n / 6) * (Math.pow(skewness, 2) + Math.pow(kurtosis, 2) / 4);
 
-  // Approximate p-value (chi-square with 2 df)
-  const pValue = 1 - Math.exp(-jb / 2);
+  // Chance of a value at least this large (chi-square with 2 df)
+  const pValue = Math.exp(-jb / 2);
 
   return {
     isNormal: pValue > 0.05,
     statistic: jb,
     pValue,
   };
+};
+
+const toNumber = (value: unknown): number | null => {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  const num = Number(value);
+  return isNaN(num) ? null : num;
 };
 
 /**
@@ -185,14 +206,7 @@ const getNumericValues = (
   columnName: string,
 ): number[] => {
   return rows
-    .map((row) => {
-      const value = row[columnName];
-      if (value === null || value === undefined) {
-        return null;
-      }
-      const num = Number(value);
-      return isNaN(num) ? null : num;
-    })
+    .map((row) => toNumber(row[columnName]))
     .filter((v): v is number => v !== null);
 };
 
@@ -220,15 +234,11 @@ export const performStatisticalAnalysis = (
     correlations = [];
     for (let i = 0; i < numericColumns.length; i++) {
       for (let j = i + 1; j < numericColumns.length; j++) {
-        const values1 = getNumericValues(dataset.rows, numericColumns[i].name);
-        const values2 = getNumericValues(dataset.rows, numericColumns[j].name);
-
         correlations.push(
           calculateCorrelation(
             numericColumns[i],
             numericColumns[j],
-            values1,
-            values2,
+            dataset.rows,
           ),
         );
       }

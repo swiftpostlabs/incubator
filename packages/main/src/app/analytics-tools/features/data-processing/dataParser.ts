@@ -23,65 +23,55 @@ const DatasetSchema = z.object({
   columns: z.array(z.string()),
 });
 
-/**
- * Safely convert value to string for date parsing
- */
-const safeToString = (value: unknown): string => {
-  if (typeof value === 'string') {
-    return value;
-  }
-  if (typeof value === 'number') {
-    return String(value);
-  }
-  if (value instanceof Date) {
-    return value.toISOString();
-  }
-  if (value === null || value === undefined) {
-    return '';
-  }
-  // For objects, return empty string to avoid [object Object]
-  return '';
-};
+const isNumeric = (value: unknown): boolean =>
+  typeof value === 'number' ||
+  (typeof value === 'string' && value.trim() !== '' && !isNaN(Number(value)));
 
 /**
- * Detect the type of a column based on sample values
+ * Date.parse alone accepts text such as "Product 1", so the text must also look
+ * like a date: 2026-12-01, 2026-12, 1/12/2026, 1 Dec 2026, or Dec 1, 2026.
  */
-const detectColumnType = (values: unknown[]): ColumnType => {
-  const nonNullValues = values.filter((v) => v !== null && v !== undefined);
+const DATE_LIKE =
+  /^(\d{1,4}[-/. ](\d{1,2}|[a-z]{3,9})[-/. ]\d{1,4}|\d{4}-\d{2}$|([a-z]{3,9},? )?[a-z]{3,9}\.? \d{1,2},? \d{4})/i;
 
-  if (nonNullValues.length === 0) {
+const isDate = (value: unknown): boolean =>
+  value instanceof Date ||
+  (typeof value === 'string' &&
+    DATE_LIKE.test(value.trim()) &&
+    !isNaN(Date.parse(value)));
+
+const isBoolean = (value: unknown): boolean =>
+  typeof value === 'boolean' || value === 'true' || value === 'false';
+
+const TYPE_SAMPLE_SIZE = 100;
+
+/**
+ * Detect the type of a column from its first values
+ */
+export const detectColumnType = (values: unknown[]): ColumnType => {
+  const sample = values
+    .filter((value) => value !== null && value !== undefined)
+    .slice(0, TYPE_SAMPLE_SIZE);
+
+  if (sample.length === 0) {
     return 'mixed';
   }
 
-  let numCount = 0;
-  let dateCount = 0;
-  let boolCount = 0;
+  const getShare = (matches: (value: unknown) => boolean): number =>
+    sample.filter(matches).length / sample.length;
+  const numberShare = getShare(isNumeric);
+  const dateShare = getShare(isDate);
 
-  for (const value of nonNullValues.slice(0, 100)) {
-    // Sample first 100
-    if (typeof value === 'number' || !isNaN(Number(value))) {
-      numCount++;
-    }
-    const strValue = safeToString(value);
-    if (strValue && (value instanceof Date || !isNaN(Date.parse(strValue)))) {
-      dateCount++;
-    }
-    if (typeof value === 'boolean' || value === 'true' || value === 'false') {
-      boolCount++;
-    }
-  }
-
-  const total = nonNullValues.length;
-  if (numCount / total > 0.8) {
+  if (numberShare > 0.8) {
     return 'number';
   }
-  if (dateCount / total > 0.8) {
+  if (dateShare > 0.8) {
     return 'date';
   }
-  if (boolCount / total > 0.8) {
+  if (getShare(isBoolean) > 0.8) {
     return 'boolean';
   }
-  if (numCount > 0 && dateCount > 0) {
+  if (numberShare > 0 && dateShare > 0) {
     return 'mixed';
   }
 
