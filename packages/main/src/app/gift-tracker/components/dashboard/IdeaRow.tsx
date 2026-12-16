@@ -140,6 +140,7 @@ const IdeaRow: React.FC<Props> = ({
       >
         <button
           type="button"
+          data-testid="idea-copy"
           className={`${styles.iconBtn} ${styles.copy}`}
           aria-label={`${t('idea.copy')}: ${idea.title}`}
           title={t('idea.copy')}
@@ -149,6 +150,7 @@ const IdeaRow: React.FC<Props> = ({
         </button>
         <button
           type="button"
+          data-testid="idea-edit"
           className={`${styles.iconBtn} ${styles.edit}`}
           aria-label={`${t('idea.edit')}: ${idea.title}`}
           title={t('idea.edit')}
@@ -158,6 +160,7 @@ const IdeaRow: React.FC<Props> = ({
         </button>
         <button
           type="button"
+          data-testid="idea-delete"
           className={`${styles.iconBtn} ${styles.delete}`}
           aria-label={`${t('idea.delete')}: ${idea.title}`}
           title={t('idea.delete')}

@@ -12,6 +12,7 @@ interface Props {
   sx?: SxProps;
   className?: string;
   'aria-current'?: React.AriaAttributes['aria-current'];
+  'data-testid'?: string;
 }
 
 const Link: React.FC<Props> = ({
@@ -23,12 +24,14 @@ const Link: React.FC<Props> = ({
   sx,
   className,
   'aria-current': ariaCurrent,
+  'data-testid': testId,
 }) => {
   return (
     <BaseLink
       href={href}
       className={className}
       aria-current={ariaCurrent}
+      data-testid={testId}
       {...(!external && { component: NextLink })}
       {...(inheritStyle && {
         color: 'inherit',

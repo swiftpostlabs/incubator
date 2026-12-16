@@ -13,6 +13,10 @@ Plans gifts for others, tracks gifts received, and shows statistics per year. It
   and check at 390 px first.
 - Drive is the main way to load and save (see the README of `google-drive-sync`). Backup, restore,
   CSV, and reset are in the settings sidebar.
-- Wrap anything that deletes or merges in `runUndoable`, and ask first when it removes a lot.
+- Wrap anything that deletes or merges in `runUndoable`, and ask first when it removes a lot. Data that
+  arrives from Drive gets no Undo.
 - Raise `version` in `driveFormat` when older pages would lose new data.
+- Browser tests find controls by `data-testid`, never by label: labels change with the wording and the
+  language. Ids are kebab-case (`person-add`), `data-name` tells repeated controls apart, and
+  `data-status` on the Drive button holds its state.
 - Examples in code and tests use invented people only.

@@ -26,7 +26,7 @@ const DriveNotice: React.FC<Props> = ({ drive, hasData, onPress }) => {
   return (
     <div className={styles.driveNotice} role="status">
       <span>{getMessage()}</span>
-      <button type="button" onClick={onPress}>
+      <button type="button" data-testid="drive-notice-action" onClick={onPress}>
         ☁️ {needsReconnect ? t('reconnect') : t('noticeAction')}
       </button>
     </div>
