@@ -1,24 +1,23 @@
+'use client';
+
 import { useTranslations } from 'next-intl';
 import { CURRENCY, getYearlyStats } from '../../features/gifts';
-import type { GiftData } from '../../features/gifts';
 import { formatMoney } from '../formatMoney';
 import styles from '../../GiftTracker.module.css';
+import { useGiftTracker } from '../../GiftTrackerContext';
+import YearNavigation from '../YearNavigation';
 import GiftName from './GiftName';
 import ScoreBar from './ScoreBar';
 
-interface Props {
-  data: GiftData;
-  year: number;
-  onBudgetChange: (budget: number) => void;
-}
-
-const StatsView: React.FC<Props> = ({ data, year, onBudgetChange }) => {
+const StatsView: React.FC = () => {
   const t = useTranslations('giftTracker');
+  const { data, selectedYear: year, actions } = useGiftTracker();
   const stats = getYearlyStats(data, year);
   const yearText = { year: String(year) };
 
   return (
     <div>
+      <YearNavigation />
       <div className={styles.budgetPanel}>
         <div className={styles.budgetHeader}>
           <h3>💰 {t('stats.budget', yearText)}</h3>
@@ -32,7 +31,8 @@ const StatsView: React.FC<Props> = ({ data, year, onBudgetChange }) => {
               value={stats.budget || ''}
               placeholder="0"
               onChange={(event) => {
-                onBudgetChange(
+                actions.setYearBudget(
+                  year,
                   Math.max(0, parseFloat(event.target.value) || 0),
                 );
               }}
@@ -100,5 +100,4 @@ const StatsView: React.FC<Props> = ({ data, year, onBudgetChange }) => {
   );
 };
 
-export type StatsViewProps = Props;
 export default StatsView;

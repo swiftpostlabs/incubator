@@ -1,33 +1,24 @@
+'use client';
+
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { getPeople, hasRecipient, isGroup } from '../../features/gifts';
-import type {
-  GiftActions,
-  GiftData,
-  Idea,
-  Recipient,
-} from '../../features/gifts';
+import type { Idea, Recipient } from '../../features/gifts';
 import styles from '../../GiftTracker.module.css';
+import { useGiftTracker } from '../../GiftTrackerContext';
 import PeopleDialog from '../PeopleDialog';
+import YearNavigation from '../YearNavigation';
 import RecipientCard from './RecipientCard';
 
-interface Props {
-  data: GiftData;
-  year: number;
-  showArchived: boolean;
-  actions: GiftActions;
-  /** Runs an action, then shows a message that can undo it. */
-  onUndoable: (message: string, action: () => void) => void;
-}
-
-const DashboardView: React.FC<Props> = ({
-  data,
-  year,
-  showArchived,
-  actions,
-  onUndoable,
-}) => {
+const DashboardView: React.FC = () => {
   const t = useTranslations('giftTracker');
+  const {
+    data,
+    selectedYear: year,
+    showArchived,
+    actions,
+    runUndoable,
+  } = useGiftTracker();
   const [newName, setNewName] = useState('');
   const [isGrouping, setIsGrouping] = useState(false);
   const [copying, setCopying] = useState<{
@@ -54,6 +45,7 @@ const DashboardView: React.FC<Props> = ({
 
   return (
     <>
+      <YearNavigation />
       <section className={styles.addRecipientPanel}>
         <form className={styles.addRecipientForm} onSubmit={handleAdd}>
           <input
@@ -106,27 +98,27 @@ const DashboardView: React.FC<Props> = ({
               onDeleteIdea={(idea) => {
                 const { title } = idea;
                 if (window.confirm(t('idea.confirmDelete', { title }))) {
-                  onUndoable(t('idea.deleted'), () => {
+                  runUndoable(t('idea.deleted'), () => {
                     actions.removeIdea(id, idea.id);
                   });
                 }
               }}
               onDismissGroup={() => {
                 if (window.confirm(t('card.confirmDismiss', { name }))) {
-                  onUndoable(t('card.dismissed'), () => {
+                  runUndoable(t('card.dismissed'), () => {
                     actions.dismissGroup(id);
                   });
                 }
               }}
               onRemove={() => {
                 if (window.confirm(t('card.confirmDelete', { name }))) {
-                  onUndoable(t('card.deleted', { name }), () => {
+                  runUndoable(t('card.deleted', { name }), () => {
                     actions.removeRecipient(id);
                   });
                 }
               }}
               onToggleArchived={() => {
-                onUndoable(
+                runUndoable(
                   t(isArchived ? 'card.restored' : 'card.archived', { name }),
                   () => {
                     actions.setArchived(id, !isArchived);
@@ -146,7 +138,7 @@ const DashboardView: React.FC<Props> = ({
           confirmLabel={t('copy')}
           minimum={1}
           onConfirm={(recipientIds) => {
-            onUndoable(
+            runUndoable(
               t('dialog.copied', { count: recipientIds.length }),
               () => {
                 actions.copyIdea(copying.idea, recipientIds);
@@ -169,7 +161,7 @@ const DashboardView: React.FC<Props> = ({
           minimum={2}
           nameLabel={t('dialog.groupName')}
           onConfirm={(recipientIds, name) => {
-            onUndoable(
+            runUndoable(
               t('dialog.merged', { count: recipientIds.length }),
               () => {
                 actions.createGroup(recipientIds, name);
@@ -186,5 +178,4 @@ const DashboardView: React.FC<Props> = ({
   );
 };
 
-export type DashboardViewProps = Props;
 export default DashboardView;

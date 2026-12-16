@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
@@ -6,14 +8,11 @@ import {
   historyModes,
   rejectedReasonKeys,
 } from '../../features/gifts';
-import type {
-  GiftData,
-  HistoryMode,
-  RejectedReasonKey,
-} from '../../features/gifts';
+import type { HistoryMode, RejectedReasonKey } from '../../features/gifts';
 import { formatMoney } from '../formatMoney';
 import StatusBadge from '../StatusBadge';
 import styles from '../../GiftTracker.module.css';
+import { useGiftTracker } from '../../GiftTrackerContext';
 import GiftName from './GiftName';
 import ScoreBar from './ScoreBar';
 
@@ -23,11 +22,8 @@ const modeClassNames: Record<HistoryMode, string> = {
   rejected: styles.rejectedMode,
 };
 
-interface Props {
-  data: GiftData;
-}
-
-const HistoryView: React.FC<Props> = ({ data }) => {
+const HistoryView: React.FC = () => {
+  const { data } = useGiftTracker();
   const t = useTranslations('giftTracker');
   const [mode, setMode] = useState<HistoryMode>('bought');
   const [people, setPeople] = useState<string[]>([]);
@@ -185,5 +181,4 @@ const HistoryView: React.FC<Props> = ({ data }) => {
   );
 };
 
-export type HistoryViewProps = Props;
 export default HistoryView;

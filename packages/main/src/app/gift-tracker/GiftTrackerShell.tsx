@@ -11,26 +11,19 @@ import { useDriveSync } from '@/features/google-drive-sync';
 import type { SyncFormat } from '@/features/google-drive-sync';
 import { usePersistedState } from '@/features/persisted-state';
 import { useUndoToast } from '@/features/undo-toast';
-import AnalyticsView from './components/analytics/AnalyticsView';
 import AppHeader from './components/AppHeader';
-import type { View } from './components/AppHeader';
-import DashboardView from './components/dashboard/DashboardView';
 import DriveControl from './components/DriveControl';
 import DriveNotice from './components/DriveNotice';
-import HallOfFameView from './components/statistics/HallOfFameView';
-import HistoryView from './components/statistics/HistoryView';
-import StatsView from './components/statistics/StatsView';
-import YearNavigation from './components/YearNavigation';
 import {
   DEFAULT_YEAR_BUDGET,
   getCsvRows,
   getYears,
-  importYear,
   parseGiftData,
   useGifts,
 } from './features/gifts';
 import type { GiftData } from './features/gifts';
 import styles from './GiftTracker.module.css';
+import { GiftTrackerContext } from './GiftTrackerContext';
 
 const STORAGE_KEY = 'gift-tracker';
 
@@ -51,9 +44,15 @@ const createFreshData = (year: number): GiftData => ({
 interface Props {
   /** Defines the font variable the stylesheet uses. */
   fontClassName: string;
+  children: React.ReactNode;
 }
 
-const GiftTrackerClient: React.FC<Props> = ({ fontClassName }) => {
+/**
+ * What all pages of the gift tracker share. It stays mounted while moving
+ * between them, so the Drive connection, year, and Undo offer survive.
+ */
+
+const GiftTrackerShell: React.FC<Props> = ({ fontClassName, children }) => {
   const t = useTranslations('giftTracker');
   const [currentYear] = useState(() => new Date().getFullYear());
   const [freshData] = useState(() => createFreshData(currentYear));
@@ -69,7 +68,6 @@ const GiftTrackerClient: React.FC<Props> = ({ fontClassName }) => {
   });
   const { toast, showToast, hideToast } = useUndoToast();
   const [selectedYear, setSelectedYear] = useState(currentYear);
-  const [view, setView] = useState<View>('dashboard');
   const [showArchived, setShowArchived] = useState(false);
   const [isDriveOpen, setIsDriveOpen] = useState(false);
 
@@ -113,8 +111,6 @@ const GiftTrackerClient: React.FC<Props> = ({ fontClassName }) => {
     }
   };
 
-  const years = getYears(data, currentYear);
-
   const handleRestore = async (file: File) => {
     const restored = await readJsonFile(file, parseGiftData);
     if (restored === null) {
@@ -147,61 +143,10 @@ const GiftTrackerClient: React.FC<Props> = ({ fontClassName }) => {
     }
   };
 
-  const handleImportYear = (from: number) => {
-    if (window.confirm(t('year.confirmImport', { year: String(from) }))) {
-      const { count } = importYear(data, from, selectedYear);
-      runUndoable(t('year.imported', { count }), () => {
-        actions.importYear(from, selectedYear);
-      });
-    }
-  };
-
-  const handleDeleteYear = () => {
-    const year = String(selectedYear);
-    if (window.confirm(t('year.confirmDelete', { year }))) {
-      runUndoable(t('year.deleted', { year }), () => {
-        actions.removeYear(selectedYear);
-        setSelectedYear(currentYear);
-      });
-    }
-  };
-
-  const renderView = () => {
-    switch (view) {
-      case 'dashboard':
-        return (
-          <DashboardView
-            data={data}
-            year={selectedYear}
-            showArchived={showArchived}
-            actions={actions}
-            onUndoable={runUndoable}
-          />
-        );
-      case 'stats':
-        return (
-          <StatsView
-            data={data}
-            year={selectedYear}
-            onBudgetChange={(budget) => {
-              actions.setYearBudget(selectedYear, budget);
-            }}
-          />
-        );
-      case 'history':
-        return <HistoryView data={data} />;
-      case 'hallOfFame':
-        return <HallOfFameView data={data} />;
-      case 'analytics':
-        return <AnalyticsView data={data} years={years} />;
-    }
-  };
-
   return (
     <div className={`${styles.root} ${fontClassName}`}>
       <div className={styles.appContainer}>
         <AppHeader
-          view={view}
           driveControl={
             drive.isAvailable ?
               <DriveControl
@@ -213,7 +158,6 @@ const GiftTrackerClient: React.FC<Props> = ({ fontClassName }) => {
             : undefined
           }
           showArchived={showArchived}
-          onViewChange={setView}
           onShowArchivedChange={setShowArchived}
           onExportCsv={() => {
             downloadCsv(
@@ -235,27 +179,25 @@ const GiftTrackerClient: React.FC<Props> = ({ fontClassName }) => {
           </p>
         )}
         {isLoaded ?
-          <>
+          <GiftTrackerContext.Provider
+            value={{
+              data,
+              years: getYears(data, currentYear),
+              selectedYear,
+              currentYear,
+              setSelectedYear,
+              showArchived,
+              actions,
+              runUndoable,
+            }}
+          >
             <DriveNotice
               drive={drive}
               hasData={!driveFormat.isEmpty(data)}
               onPress={handleDrivePress}
             />
-            {(view === 'dashboard' || view === 'stats') && (
-              <YearNavigation
-                years={years}
-                selectedYear={selectedYear}
-                onSelect={setSelectedYear}
-                onAdd={(year) => {
-                  actions.addYear(year);
-                  setSelectedYear(year);
-                }}
-                onImport={handleImportYear}
-                onDelete={handleDeleteYear}
-              />
-            )}
-            <main>{renderView()}</main>
-          </>
+            <main>{children}</main>
+          </GiftTrackerContext.Provider>
         : <p className={styles.previewEmpty}>{t('loading')}</p>}
       </div>
       <div role="status">
@@ -280,5 +222,5 @@ const GiftTrackerClient: React.FC<Props> = ({ fontClassName }) => {
   );
 };
 
-export type GiftTrackerClientProps = Props;
-export default GiftTrackerClient;
+export type GiftTrackerShellProps = Props;
+export default GiftTrackerShell;

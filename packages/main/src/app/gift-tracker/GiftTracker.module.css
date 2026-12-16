@@ -1166,12 +1166,31 @@ input[type='range'].scoreRange::-webkit-slider-thumb {
   opacity: 0.5;
   cursor: default;
 }
-button.analyticsTab {
+/* The menu links look like the buttons beside them. */
+.headerRow a.navLink {
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card-bg);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+  font-size: 13.3333px;
+  font-weight: 500;
+  line-height: normal;
+  text-decoration: none;
+  transition: all 0.2s;
+}
+.headerRow a.navLink.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: white;
+}
+.headerRow a.navLink.analyticsTab {
   border-color: var(--accent);
   color: var(--accent);
   background: transparent;
 }
-button.analyticsTab.active {
+.headerRow a.navLink.analyticsTab.active {
   background: var(--accent);
   color: white;
 }
