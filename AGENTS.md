@@ -72,11 +72,13 @@ them. Check this index after exploring the task and before editing, and open wha
 
 | Area | Read |
 | --- | --- |
-| `packages/main/` (the site and its subprojects) | `packages/main/AGENTS.md` |
+| `packages/main/` (the site and its subprojects) | `packages/main/AGENTS.md`, which routes to a guide per subproject and feature |
+| `packages/main/src/features/` (features pages share) | `packages/main/src/features/AGENTS.md` |
 | `packages/genetic-solver/` (constraint and meeting solver) | `packages/genetic-solver/AGENTS.md` |
 | `packages/elysium/` (UI library over MUI) | `packages/elysium/AGENTS.md` |
 | `packages/config/` (shared ESLint and TypeScript config) | `packages/config/AGENTS.md` |
 | Where code goes, adding a subproject | `ref-sp-dev-site-architecture` |
+| Bringing in an existing web app as a subproject | `tool-sp-adopt-web-project` |
 | This file, skills, or the agent setup | `ref-sp-agents-instructions-authoring`, `ref-sp-agents-skills-authoring`, `tool-sp-setup-agent-repo`, `tool-sp-migrate-agent-repo` |
 | Local tasks and retros | `ref-sp-agents-local-tasks`, `ref-sp-agents-retro` |
 | Working with other agent sessions | `ref-sp-agents-cross-session-communication`, `tool-sp-start-agents-collaboration` |
@@ -92,7 +94,8 @@ Check the names in `.agents/config.json` before adding one; see `ref-sp-agents-s
 
 Each experiment is a route folder under `packages/main/src/app/<subproject>/`, listed on the home
 page via `HomeLinksList.tsx`. The governing rule is **deletability**: removing a subproject means
-deleting its route folder, its entry in the home list, and its strings — nothing else. Never import
+deleting its route folder, its entry in the home list, its strings, and its row in
+`packages/main/AGENTS.md`, plus its domain folder in `src/features/` if it has one. Never import
 across subprojects. The full rules are in `packages/main/AGENTS.md`.
 
 ## Workflow

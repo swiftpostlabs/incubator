@@ -85,8 +85,11 @@ src/
 │   ├── layout.tsx                # Root layout
 │   ├── globals.css               # Global styles
 │   └── <subproject>/             # One incubator experiment per folder
+│       ├── AGENTS.md             # Rules the code does not show
 │       ├── page.tsx              # Thin server component (metadata)
 │       ├── ClientWrapper.tsx     # 'use client' boundary
+│       ├── layout.tsx            # Shell with shared state, when there are several views
+│       ├── <view>/page.tsx       # One route per view, when there are several
 │       ├── components/           # Subproject-only components
 │       ├── features/             # Subproject-only domain logic
 │       ├── types/                # Subproject-only types
@@ -129,12 +132,15 @@ Both placements exist in the repo today, and the difference is deliberate:
 
 | Placement | Use when | Example |
 |-----------|----------|---------|
-| `src/app/<subproject>/features/` | The logic serves exactly one subproject and is expected to live and die with it. | `app/analytics-tools/features/` |
-| `src/features/<name>/` | The domain is substantial and self-contained enough to outlive or be reused beyond one route. | `features/expense-tracker/` |
+| `src/app/<subproject>/features/` | Domain logic that serves exactly one subproject and lives and dies with it. | `app/gift-tracker/features/gifts/` |
+| `src/features/<name>/` | A capability that knows nothing about any subproject, even with one user. | `features/google-drive-sync/` |
+| `src/features/<name>/` | Domain logic that several subprojects use, or that is big enough to stand on its own. | `features/expense-tracker/` |
 
-**Default to co-locating under `src/app/<subproject>/`.** Promote to `src/features/` only when the
-module is genuinely shared or big enough to stand on its own. Promotion is a deliberate move, not a
-default — it costs deletability, which is the property this repo optimizes for.
+**Default to co-locating under `src/app/<subproject>/`.** A capability such as storage, sync, or
+downloads goes in `src/features/` from the start, because it does not depend on the subproject and
+removing the subproject leaves it intact. Promote domain logic only when it is genuinely shared or
+big enough to stand on its own: that costs deletability, the property this repo optimizes for.
+`packages/main/src/features/AGENTS.md` lists the shared features and their rules.
 
 Do not import across subprojects. If two subprojects need the same thing, promote it to
 `src/features/` or `src/components/` first.
@@ -224,8 +230,10 @@ Do not guess import paths. Adhere strictly to these conventions:
 | Scenario | Where | Why |
 |----------|-------|-----|
 | New subproject | `src/app/<subproject>/page.tsx` + `ClientWrapper.tsx` | App Router convention; keeps the experiment deletable |
+| Existing web app to bring in | Follow `tool-sp-adopt-web-project` | Inventory, split, port, proof |
 | Subproject-only domain logic | `src/app/<subproject>/features/<name>/` | Lives and dies with the subproject |
 | Shared domain feature | `src/features/<name>/` | Feature-first isolation, reused across routes |
+| Generic capability (storage, sync, downloads) | `src/features/<name>/` | Depends on no subproject, so it can be shared from the start |
 | Shared layout component | `src/components/` | Presentation-only, cross-subproject |
 | Page template | `src/templates/` | Reusable page layouts |
 | Theme config | `src/styles/` | Centralized theming |
