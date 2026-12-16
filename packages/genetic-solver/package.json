@@ -15,7 +15,7 @@
     "lint": "eslint .",
     "lint:fix": "yarn lint --fix",
     "typecheck": "tsc --noEmit",
-    "test": "node --test 'src/**/*.test.ts'"
+    "test": "node --test \"src/**/*.test.ts\""
   },
   "devDependencies": {},
   "dependencies": {},
