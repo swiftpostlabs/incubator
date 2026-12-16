@@ -21,13 +21,28 @@ const formatSavedAt = (savedAt: string): string =>
 
 interface Props {
   drive: DriveSync;
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  /** Reconnects, or opens the dialog when there is something to decide. */
+  onPress: () => void;
 }
 
 /** The header's Drive button and its dialog. */
-const DriveControl: React.FC<Props> = ({ drive }) => {
+const DriveControl: React.FC<Props> = ({
+  drive,
+  isOpen,
+  onOpenChange,
+  onPress,
+}) => {
   const t = useTranslations('giftTracker');
-  const { status, errorCode, conflictSavedAt, isLinked, prepare } = drive;
-  const [isOpen, setIsOpen] = useState(false);
+  const {
+    status,
+    errorCode,
+    conflictSavedAt,
+    isLinked,
+    needsReconnect,
+    prepare,
+  } = drive;
   const [isSignInReady, setIsSignInReady] = useState(false);
   const [hasLoadError, setHasLoadError] = useState(false);
 
@@ -56,12 +71,12 @@ const DriveControl: React.FC<Props> = ({ drive }) => {
 
   useEffect(() => {
     if (isConflict) {
-      setIsOpen(true);
+      onOpenChange(true);
     }
-  }, [isConflict]);
+  }, [isConflict, onOpenChange]);
 
   const close = () => {
-    setIsOpen(false);
+    onOpenChange(false);
   };
 
   const getDescription = () => {
@@ -152,8 +167,6 @@ const DriveControl: React.FC<Props> = ({ drive }) => {
     );
   };
 
-  const needsReconnect =
-    isLinked && (status === 'disconnected' || errorCode === 'expired');
   const stateLabel =
     needsReconnect ? t('drive.reconnect') : t(`drive.status.${status}`);
 
@@ -161,12 +174,14 @@ const DriveControl: React.FC<Props> = ({ drive }) => {
     <>
       <button
         type="button"
-        className={`${styles.secondary} ${status === 'error' || status === 'conflict' ? styles.driveWarning : ''}`}
+        className={
+          status === 'error' || status === 'conflict' ?
+            styles.driveWarning
+          : styles.active
+        }
         aria-label={`${t('drive.title')}: ${stateLabel}`}
         title={stateLabel}
-        onClick={() => {
-          setIsOpen(true);
-        }}
+        onClick={onPress}
       >
         <span aria-hidden="true">{icons[status]}</span>{' '}
         {needsReconnect ? t('drive.reconnect') : t('drive.button')}

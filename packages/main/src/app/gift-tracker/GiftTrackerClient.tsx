@@ -16,6 +16,7 @@ import AppHeader from './components/AppHeader';
 import type { View } from './components/AppHeader';
 import DashboardView from './components/dashboard/DashboardView';
 import DriveControl from './components/DriveControl';
+import DriveNotice from './components/DriveNotice';
 import HallOfFameView from './components/statistics/HallOfFameView';
 import HistoryView from './components/statistics/HistoryView';
 import StatsView from './components/statistics/StatsView';
@@ -70,6 +71,7 @@ const GiftTrackerClient: React.FC<Props> = ({ fontClassName }) => {
   const [selectedYear, setSelectedYear] = useState(currentYear);
   const [view, setView] = useState<View>('dashboard');
   const [showArchived, setShowArchived] = useState(false);
+  const [isDriveOpen, setIsDriveOpen] = useState(false);
 
   /** Undo restores a whole copy, so any later change withdraws the offer. */
   const setData = useCallback(
@@ -103,6 +105,14 @@ const GiftTrackerClient: React.FC<Props> = ({ fontClassName }) => {
     },
   });
 
+  const handleDrivePress = () => {
+    if (drive.needsReconnect) {
+      void drive.connect();
+    } else {
+      setIsDriveOpen(true);
+    }
+  };
+
   const years = getYears(data, currentYear);
 
   const handleRestore = async (file: File) => {
@@ -111,7 +121,13 @@ const GiftTrackerClient: React.FC<Props> = ({ fontClassName }) => {
       window.alert(t('data.invalidFile'));
       return;
     }
-    if (window.confirm(t('data.confirmRestore'))) {
+    if (
+      window.confirm(
+        drive.isLinked ?
+          t('data.confirmRestoreDrive')
+        : t('data.confirmRestore'),
+      )
+    ) {
       runUndoable(t('data.restored'), () => {
         setData(() => restored);
       });
@@ -187,7 +203,14 @@ const GiftTrackerClient: React.FC<Props> = ({ fontClassName }) => {
         <AppHeader
           view={view}
           driveControl={
-            drive.isAvailable ? <DriveControl drive={drive} /> : undefined
+            drive.isAvailable ?
+              <DriveControl
+                drive={drive}
+                isOpen={isDriveOpen}
+                onOpenChange={setIsDriveOpen}
+                onPress={handleDrivePress}
+              />
+            : undefined
           }
           showArchived={showArchived}
           onViewChange={setView}
@@ -213,6 +236,11 @@ const GiftTrackerClient: React.FC<Props> = ({ fontClassName }) => {
         )}
         {isLoaded ?
           <>
+            <DriveNotice
+              drive={drive}
+              hasData={!driveFormat.isEmpty(data)}
+              onPress={handleDrivePress}
+            />
             {(view === 'dashboard' || view === 'stats') && (
               <YearNavigation
                 years={years}

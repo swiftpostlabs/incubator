@@ -1,6 +1,7 @@
-import { useRef } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import styles from '../GiftTracker.module.css';
+import SettingsSidebar from './SettingsSidebar';
 
 export const views = [
   'dashboard',
@@ -13,7 +14,6 @@ export type View = (typeof views)[number];
 
 interface Props {
   view: View;
-  /** Shown after the other data buttons. */
   driveControl?: React.ReactNode;
   showArchived: boolean;
   onViewChange: (view: View) => void;
@@ -36,7 +36,7 @@ const AppHeader: React.FC<Props> = ({
   onReset,
 }) => {
   const t = useTranslations('giftTracker');
-  const fileInput = useRef<HTMLInputElement>(null);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const getViewClassName = (option: View) =>
     [
@@ -81,43 +81,29 @@ const AppHeader: React.FC<Props> = ({
           ))}
         </nav>
         <div className={styles.headerRow}>
+          {driveControl}
           <button
             type="button"
             className={styles.secondary}
-            onClick={onExportCsv}
-          >
-            {t('data.csv')}
-          </button>
-          <button type="button" className={styles.secondary} onClick={onBackup}>
-            {t('data.backup')}
-          </button>
-          <button
-            type="button"
-            className={`${styles.secondary} ${styles.dashed}`}
-            onClick={() => fileInput.current?.click()}
-          >
-            {t('data.restore')}
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".json,application/json"
-            hidden
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              // Cleared so that choosing the same file again still fires.
-              event.target.value = '';
-              if (file) {
-                onRestore(file);
-              }
+            onClick={() => {
+              setIsSettingsOpen(true);
             }}
-          />
-          {driveControl}
-          <button type="button" className={styles.dangerZone} onClick={onReset}>
-            {t('data.reset')}
+          >
+            ⚙️ {t('settings.title')}
           </button>
         </div>
       </div>
+      {isSettingsOpen && (
+        <SettingsSidebar
+          onExportCsv={onExportCsv}
+          onBackup={onBackup}
+          onRestore={onRestore}
+          onReset={onReset}
+          onClose={() => {
+            setIsSettingsOpen(false);
+          }}
+        />
+      )}
     </header>
   );
 };

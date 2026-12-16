@@ -240,6 +240,11 @@ export const useDriveSync = <TData>({
 
   return {
     status,
+    /** Synced before, but not connected now. Call `connect` in one click. */
+    needsReconnect:
+      isLinked &&
+      (status === 'disconnected' ||
+        (status === 'error' && errorCode === 'expired')),
     errorCode,
     conflictSavedAt,
     isAvailable,

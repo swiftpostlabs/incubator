@@ -1175,6 +1175,70 @@ button.analyticsTab.active {
   background: var(--accent);
   color: white;
 }
+.driveNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 15px;
+  background: rgba(99, 102, 241, 0.1);
+  border: 1px solid rgba(99, 102, 241, 0.3);
+  border-radius: 12px;
+}
+.driveNotice > span {
+  flex: 1 1 220px;
+}
+.modal.sidebar {
+  width: min(320px, 85vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+}
+.sidebar .modalContent {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+  overflow-y: auto;
+}
+.sidebar .modalTitle {
+  text-align: left;
+}
+.sidebarClose {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  font-size: 1.4rem;
+}
+.sidebarSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 0;
+  border-top: 1px solid var(--border);
+}
+.sidebarSection h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.sidebarSection p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.sidebarSection button {
+  min-height: 44px;
+}
 button.driveWarning {
   border-color: var(--warning);
 }
