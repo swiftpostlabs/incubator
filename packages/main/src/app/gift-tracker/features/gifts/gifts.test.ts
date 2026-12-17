@@ -12,7 +12,12 @@ import { getHistory } from './statistics/history.ts';
 import { getHallOfFame, getYearlyStats } from './statistics/yearly.ts';
 import { IdeaSchema } from './types.ts';
 import type { GiftData, Idea, ReceivedGiftDraft, Recipient } from './types.ts';
-import { getChanges, membersFromName, toSafeUrl } from './utils/gifts.ts';
+import {
+  getChanges,
+  matchesSearch,
+  membersFromName,
+  toSafeUrl,
+} from './utils/gifts.ts';
 
 const idea = (overrides: Partial<Idea> & { id: string }): Idea =>
   IdeaSchema.parse({ title: overrides.id, ...overrides });
@@ -33,6 +38,25 @@ const findCard = (data: GiftData, name: string): Recipient => {
   assert.ok(card, `no card for ${name}`);
   return card;
 };
+
+describe('searching people', () => {
+  test('matches part of a name, ignoring case and accents', () => {
+    const card = person('José');
+    for (const query of ['', 'jos', 'OSE', ' sé ']) {
+      assert.ok(matchesSearch(card, query), query);
+    }
+    assert.ok(!matchesSearch(card, 'bruno'));
+  });
+
+  test('finds a group by any of its people', () => {
+    const group = createRecipient('Neighbours', 2026, {
+      members: ['Ada', 'Bruno'],
+    });
+    assert.ok(matchesSearch(group, 'brun'));
+    assert.ok(matchesSearch(group, 'neigh'));
+    assert.ok(!matchesSearch(group, 'carla'));
+  });
+});
 
 describe('parseGiftData', () => {
   test('reads a v43 backup', () => {

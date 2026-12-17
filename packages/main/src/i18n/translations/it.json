@@ -289,7 +289,10 @@
       "deleted": "Eliminato {year}."
     },
     "people": {
-      "addPlaceholder": "Aggiungi persona al {year}...",
+      "search": "Cerca persone...",
+      "new": "+ Persona",
+      "addTitle": "Aggiungi persona al {year}",
+      "noMatch": "Nessuno corrisponde a \"{query}\".",
       "addLabel": "Nome",
       "add": "Aggiungi",
       "duplicate": "Nome già presente in questa lista.",
