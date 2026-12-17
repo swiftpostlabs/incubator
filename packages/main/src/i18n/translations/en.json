@@ -269,7 +269,9 @@
           "givers": "Who gave it",
           "budget": "Year budget",
           "other": "Contents",
-          "cards": "Grouped on one device, changed on the other. The cards you do not keep are dropped, with their changes."
+          "cards": "Grouped on one device, changed on the other. The cards you do not keep are dropped, with their changes.",
+          "label": "Link name",
+          "chosenVariant": "Chosen variant"
         },
         "cardSummary": "{name}: {count, plural, one {# option} other {# options}}, {amount}"
       }
@@ -349,14 +351,14 @@
       "qty": "Qty",
       "forWhom": "For Whom?",
       "unitPrice": "Unit Price {currency}",
-      "url": "URL",
+      "url": "Link",
       "likelihood": "Likelihood",
       "score": "Score",
       "boughtOn": "Bought On",
       "eventDate": "Event Date",
       "category": "Category",
       "status": "Status",
-      "notes": "Notes (e.g., Size M, Blue color...)"
+      "notes": "Notes (Markdown)"
     },
     "received": {
       "heading": "Received in {year}",
@@ -502,6 +504,31 @@
       "totalReceived": "Total Value Received",
       "averagePerGift": "Avg Cost / Gift",
       "indecision": "Indecision Index"
+    },
+    "details": {
+      "open": "Details",
+      "edit": "Edit",
+      "notes": "Notes",
+      "noNotes": "No notes yet.",
+      "notesHint": "Markdown works: **bold**, *italic*, - lists, [text](https://…), tables.",
+      "links": "Links",
+      "noLinks": "No links yet.",
+      "addLink": "+ Link",
+      "linkLabel": "Name (optional)",
+      "linkUrl": "Address, e.g. shop.example/item",
+      "removeLink": "Remove link",
+      "variants": "Variants",
+      "variantsHelp": "Similar options, such as brands or models. The chosen one sets the price.",
+      "addVariant": "+ Variant",
+      "variantTitle": "Brand or model",
+      "variantPrice": "Price {currency}",
+      "removeVariant": "Remove variant",
+      "choose": "Choose",
+      "chosenLabel": "Chosen",
+      "chosen": "Chose {title}.",
+      "unchosen": "No variant chosen.",
+      "variantCount": "{count, plural, one {# variant} other {# variants}}",
+      "priceFromVariant": "Price set by the chosen variant: {title}"
     }
   }
 }

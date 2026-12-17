@@ -25,7 +25,9 @@ const fieldKeys = [
   'price',
   'qty',
   'url',
+  'label',
   'notes',
+  'chosenVariant',
   'appreciation',
   'likelihood',
   'category',
@@ -107,10 +109,12 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onClose }) => {
     if (path[0] === 'budgets') {
       return t('drive.merge.yearBudget', { year: path[1] });
     }
-    const names = entries.map(({ name, title, year }) =>
+    const names = entries.map(({ name, title, year, label, url }) =>
       typeof name === 'string' ?
         t('drive.merge.card', { name, year: String(year) })
-      : String(title),
+      : typeof title === 'string' ? title
+        // A link: its name, or else its address.
+      : String(label || url),
     );
     if (names.length > 0) {
       return names.join(' › ');
@@ -120,11 +124,27 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onClose }) => {
       : t('drive.merge.other');
   };
 
-  const formatValue = (field: FieldKey, value: unknown): string => {
+  const formatValue = (
+    field: FieldKey,
+    value: unknown,
+    entries: Record<string, unknown>[],
+  ): string => {
     if (value === undefined) {
       return t('drive.merge.remove');
     }
     switch (field) {
+      case 'chosenVariant': {
+        // The variants of both sides are on the idea named in the title.
+        const ideas = entries.filter((entry): entry is Idea =>
+          Array.isArray(entry.variants),
+        );
+        const variant = ideas
+          .flatMap(({ variants }) => variants)
+          .find(({ id }) => id === value);
+        return value === '' ?
+            t('details.unchosen')
+          : (variant?.title ?? t('drive.merge.other'));
+      }
       case 'entry':
         return t('drive.merge.keep');
       case 'price':
@@ -266,7 +286,7 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onClose }) => {
                     />
                     <span>
                       <small>{label}</small>
-                      {formatValue(field, conflict[side])}
+                      {formatValue(field, conflict[side], conflict.entries)}
                     </span>
                   </label>
                 ))}

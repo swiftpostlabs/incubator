@@ -13,6 +13,7 @@ import { formatMoney } from '../formatMoney';
 import StatusBadge from '../StatusBadge';
 import styles from '../../GiftTracker.module.css';
 import { useGiftTracker } from '../../GiftTrackerContext';
+import Markdown from '../Markdown';
 import GiftName from './GiftName';
 import ScoreBar from './ScoreBar';
 
@@ -159,7 +160,9 @@ const HistoryView: React.FC = () => {
                   <td>
                     <GiftName gift={row} />
                     {row.notes !== '' && (
-                      <div className={styles.historyNotes}>📝 {row.notes}</div>
+                      <div className={styles.historyNotes}>
+                        <Markdown text={row.notes} isPreview />
+                      </div>
                     )}
                   </td>
                   <td>{formatMoney(row.price)}</td>

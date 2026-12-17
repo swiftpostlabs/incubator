@@ -39,6 +39,15 @@ export const useGifts = (setData: SetGiftData) =>
           recipients.updateIdea(data, recipientId, ideaId, changes),
         );
       },
+      chooseVariant: (
+        recipientId: string,
+        ideaId: string,
+        variantId: string,
+      ) => {
+        setData((data) =>
+          recipients.chooseVariant(data, recipientId, ideaId, variantId),
+        );
+      },
       toggleIdea: (recipientId: string, ideaId: string) => {
         setData((data) => recipients.toggleIdea(data, recipientId, ideaId));
       },

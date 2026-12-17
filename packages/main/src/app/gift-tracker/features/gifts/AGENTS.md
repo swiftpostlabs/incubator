@@ -7,7 +7,10 @@ The gift tracker's data, rules, and statistics. It adds to `app/gift-tracker/AGE
   a list, name, or id is missing or damaged, and gives details such as a price a default. A new field needs a default there and a test that older data still loads.
 - `services/` holds pure functions from `GiftData` to new `GiftData`; `hooks/useGifts.ts` only
   exposes them as actions. Never change data in place: Undo and Drive sync keep earlier copies.
-- Given gifts are `ideas` under a recipient, and only selected ones count as spending. Received
+- Given gifts are `ideas` under a recipient, and only selected ones count as spending.
+- An idea has a list of `links` and Markdown `notes`, and may stand for several `variants` (brands,
+  models). The chosen variant's price is the idea's `price`: change variants through `updateIdea` or
+  `chooseVariant`, which keep it in step (`withChosenPrice`), so statistics read `price` alone. Received
   gifts are in `received`, have no price, and never count as spending. The CSV covers given gifts.
 - `household` is "us": the names a received gift can go to. Removing a name keeps its gifts.
 - Names identify people. Use `isSameName` and `cleanNames` when adding or matching one, so "ada" and

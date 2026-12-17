@@ -5,7 +5,13 @@ import { getCsvRows } from './services/exportCsv.ts';
 import { createGroup, dismissGroup } from './services/groups.ts';
 import { parseGiftData } from './services/parseGiftData.ts';
 import * as received from './services/received.ts';
-import { addIdea, copyIdea, createRecipient } from './services/recipients.ts';
+import {
+  addIdea,
+  chooseVariant,
+  copyIdea,
+  createRecipient,
+  updateIdea,
+} from './services/recipients.ts';
 import { getYears, importYear, removeYear } from './services/years.ts';
 import * as analytics from './statistics/analytics.ts';
 import { getHistory } from './statistics/history.ts';
@@ -38,6 +44,78 @@ const findCard = (data: GiftData, name: string): Recipient => {
   assert.ok(card, `no card for ${name}`);
   return card;
 };
+
+describe('links and variants', () => {
+  const variant = (id: string, price: number) => ({
+    id,
+    title: id,
+    price,
+    links: [],
+    notes: '',
+  });
+
+  test('an older single link becomes the first of the list', () => {
+    const data = parseGiftData({
+      recipients: [
+        {
+          id: 'ada',
+          name: 'Ada',
+          year: 2026,
+          ideas: [
+            { id: 'scarf', title: 'Scarf', url: 'shop.example' },
+            { id: 'mug', title: 'Mug', url: '' },
+          ],
+        },
+      ],
+    });
+    const [scarf, mug] = data?.recipients[0].ideas ?? [];
+    // The same id on every device that upgrades it, so merging finds one link.
+    assert.deepEqual(scarf.links, [
+      { id: 'scarf-link', label: '', url: 'shop.example' },
+    ]);
+    assert.deepEqual(mug.links, []);
+    assert.deepEqual([scarf.variants, scarf.chosenVariant], [[], '']);
+  });
+
+  test("the chosen variant's price is the idea's price", () => {
+    let data = dataOf(
+      person('Ada', [
+        idea({
+          id: 'pen',
+          price: 5,
+          variants: [variant('blue', 12), variant('red', 20)],
+        }),
+      ]),
+    );
+    const pen = () => data.recipients[0].ideas[0];
+    data = chooseVariant(data, 'Ada-2026', 'pen', 'red');
+    assert.equal(pen().price, 20);
+    data = updateIdea(data, 'Ada-2026', 'pen', {
+      variants: [variant('blue', 12), variant('red', 18)],
+    });
+    assert.equal(pen().price, 18);
+    data = updateIdea(data, 'Ada-2026', 'pen', {
+      variants: [variant('blue', 12)],
+    });
+    assert.deepEqual([pen().chosenVariant, pen().price], ['', 18]);
+  });
+
+  test('a group keeps the links and variants of every copy', () => {
+    const shop = { id: 'l1', label: 'Shop', url: 'shop.example' };
+    const review = { id: 'l2', label: '', url: 'review.example' };
+    const data = createGroup(
+      dataOf(
+        person('Ada', [idea({ id: 'a', title: 'Pen', links: [shop] })]),
+        person('Bruno', [
+          idea({ id: 'b', title: 'Pen', links: [shop, review] }),
+        ]),
+      ),
+      ['Ada-2026', 'Bruno-2026'],
+      '',
+    );
+    assert.deepEqual(data.recipients[0].ideas[0].links, [shop, review]);
+  });
+});
 
 describe('searching people', () => {
   test('matches part of a name, ignoring case and accents', () => {
@@ -203,9 +281,10 @@ describe('forming a group', () => {
   });
 
   test('keeps details only one card had, and adds up the limits', () => {
-    const { card } = merge({}, { url: 'shop.example', appreciation: 9 });
+    const shop = { id: 'l1', label: 'Shop', url: 'shop.example' };
+    const { card } = merge({}, { links: [shop], appreciation: 9 });
     assert.equal(card.ideas.length, 1);
-    assert.equal(card.ideas[0].url, 'shop.example');
+    assert.deepEqual(card.ideas[0].links, [shop]);
     assert.equal(card.ideas[0].appreciation, 9);
     assert.equal(card.targetBudget, 80);
   });

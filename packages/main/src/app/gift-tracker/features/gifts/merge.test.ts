@@ -270,6 +270,47 @@ describe('merging two devices', () => {
     );
   });
 
+  test('links and variants added on each device are all kept', () => {
+    const link = (id: string) => ({ id, label: '', url: `${id}.example` });
+    const variant = {
+      id: 'v1',
+      title: 'Blue',
+      price: 30,
+      links: [],
+      notes: '',
+    };
+    const here = recipients.updateIdea(base, 'ada', 'Scarf', {
+      links: [link('shop')],
+    });
+    const there = recipients.chooseVariant(
+      recipients.updateIdea(base, 'ada', 'Scarf', {
+        links: [link('review')],
+        variants: [variant],
+      }),
+      'ada',
+      'Scarf',
+      'v1',
+    );
+    const scarf = getCard(mergeCleanly(here, there), 'Ada').ideas[0];
+    assert.deepEqual(scarf.links.map(({ id }) => id).sort(), [
+      'review',
+      'shop',
+    ]);
+    assert.deepEqual([scarf.chosenVariant, scarf.price], ['v1', 30]);
+  });
+
+  test('a gift with a link added on both devices appears once', () => {
+    const add = (data: GiftData, linkId: string) =>
+      recipients.addIdea(data, 'bruno', {
+        ...draft('Book'),
+        links: [{ id: linkId, label: '', url: 'books.example' }],
+      });
+    const merged = mergeCleanly(add(base, 'x'), add(base, 'y'));
+    const { ideas } = getCard(merged, 'Bruno');
+    assert.equal(ideas.length, 1);
+    assert.equal(ideas[0].links.length, 1);
+  });
+
   test('two choices of people are a question, not a sum', () => {
     const pair = createGroup(base, ['ada', 'bruno'], 'Parents');
     const { id, ideas } = pair.recipients[0];

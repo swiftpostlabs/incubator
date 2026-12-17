@@ -15,14 +15,35 @@ const looseText = z.preprocess(
   z.string(),
 );
 
+/** A web address, with an optional name such as "Shop" or "Review". */
+export const LinkSchema = z.object({
+  id: z.string(),
+  label: looseText,
+  url: looseText,
+});
+
+/** One of the similar items an idea stands for, such as a brand or a model. */
+export const VariantSchema = z.object({
+  id: z.string(),
+  title: looseText,
+  price: looseNumber(0),
+  links: z.array(LinkSchema).catch([]),
+  /** Markdown. */
+  notes: looseText,
+});
+
 export const IdeaSchema = z.object({
   id: z.string(),
   title: z.string(),
   /** Unit price. */
   price: looseNumber(0),
   qty: looseNumber(1),
-  url: looseText,
+  links: z.array(LinkSchema).catch([]),
+  /** Markdown. */
   notes: looseText,
+  variants: z.array(VariantSchema).catch([]),
+  /** The id of the chosen variant, or ''. Its price is the idea's price. */
+  chosenVariant: looseText,
   /** How much they liked it, 1-10; 0 means not rated. */
   appreciation: looseNumber(0),
   /** How likely they are to like it, 1-10. */
@@ -76,6 +97,8 @@ export const GiftDataSchema = z.object({
 });
 
 export type Idea = z.infer<typeof IdeaSchema>;
+export type IdeaLink = z.infer<typeof LinkSchema>;
+export type Variant = z.infer<typeof VariantSchema>;
 export type Recipient = z.infer<typeof RecipientSchema>;
 export type ReceivedGift = z.infer<typeof ReceivedGiftSchema>;
 /** A received gift as entered in the form; its date may decide the year. */
