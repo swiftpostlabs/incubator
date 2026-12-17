@@ -26,6 +26,18 @@ export const membersFromName = (name: string): string[] => {
   return members.length > 0 ? members : [name.trim()];
 };
 
+/** Lowercase and without accents, so "Jose" finds "José". */
+const foldText = (text: string): string =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+
+/** True when the card's name or one of its people contains the query. */
+export const matchesSearch = (recipient: Recipient, query: string): boolean => {
+  const folded = foldText(query);
+  return [recipient.name, ...recipient.members].some((name) =>
+    foldText(name).includes(folded),
+  );
+};
+
 export const isGroup = (recipient: Recipient): boolean =>
   recipient.members.length > 1;
 

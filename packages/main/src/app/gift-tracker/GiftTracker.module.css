@@ -1384,7 +1384,7 @@ button.driveWarning {
 button.dashed {
   border-style: dashed;
 }
-.addRecipientPanel {
+.peopleToolbar {
   background: rgba(0, 0, 0, 0.2);
   padding: 15px;
   border-radius: 12px;
@@ -1394,15 +1394,18 @@ button.dashed {
   align-items: center;
   justify-content: space-between;
 }
-.addRecipientForm {
-  display: flex;
-  gap: 10px;
-  /* Wide enough to read the hint; on phones the button moves below. */
-  flex: 1 1 260px;
+.peopleSearch {
+  /* Wide enough to read the hint; on phones the buttons move below. */
+  flex: 1 1 220px;
   min-width: 0;
 }
-.formGroupBtn {
+.peopleToolbar button {
   white-space: nowrap;
+}
+.formError {
+  margin: 0;
+  color: var(--danger);
+  font-size: 14px;
 }
 .cardHeaderTop h2 {
   overflow-wrap: anywhere;
