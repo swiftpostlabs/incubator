@@ -1,5 +1,5 @@
 import type { GiftData, Idea, IdeaDraft, Recipient } from '../types.ts';
-import { createId, membersFromName } from '../utils/gifts.ts';
+import { createId, membersFromName, withChosenPrice } from '../utils/gifts.ts';
 
 /** Every function here returns new data and leaves its input untouched, so undo can keep the old value. */
 
@@ -82,9 +82,19 @@ export const updateIdea = (
   updateRecipient(data, recipientId, (recipient) => ({
     ...recipient,
     ideas: recipient.ideas.map((idea) =>
-      idea.id === ideaId ? { ...idea, ...changes } : idea,
+      // A changed variant may be the chosen one, which sets the price.
+      idea.id === ideaId ? withChosenPrice({ ...idea, ...changes }) : idea,
     ),
   }));
+
+/** Chooses one of an idea's variants, or none with ''. */
+export const chooseVariant = (
+  data: GiftData,
+  recipientId: string,
+  ideaId: string,
+  variantId: string,
+): GiftData =>
+  updateIdea(data, recipientId, ideaId, { chosenVariant: variantId });
 
 export const toggleIdea = (
   data: GiftData,

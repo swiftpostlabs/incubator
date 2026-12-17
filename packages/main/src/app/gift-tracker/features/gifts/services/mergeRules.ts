@@ -1,6 +1,6 @@
 import { DEFAULT_YEAR_BUDGET } from '../constants.ts';
 import type { GiftData, Recipient } from '../types.ts';
-import { isSameName } from '../utils/gifts.ts';
+import { isSameName, withChosenPrice } from '../utils/gifts.ts';
 import { getSourceId } from './groups.ts';
 
 interface Copies {
@@ -17,8 +17,11 @@ interface Entry {
   id: string;
 }
 
+/** Ids are random, also those of the links and variants inside an entry. */
 const withoutId = (entry: Entry): string =>
-  JSON.stringify({ ...entry, id: '' });
+  JSON.stringify(entry, (key, value: unknown) =>
+    key === 'id' ? undefined : value,
+  );
 
 const getNew = <TEntry extends Entry>(
   entries: TEntry[],
@@ -28,7 +31,7 @@ const getNew = <TEntry extends Entry>(
   return entries.filter(({ id }) => !ids.has(id));
 };
 
-/** Gives an entry added here the id of an identical one added in Drive. */
+/** Replaces an entry added here with an identical one added in Drive. */
 const matchIdentical = <TEntry extends Entry>(
   base: TEntry[],
   local: TEntry[],
@@ -41,9 +44,7 @@ const matchIdentical = <TEntry extends Entry>(
       added.has(entry) ?
         unmatched.findIndex((other) => withoutId(other) === withoutId(entry))
       : -1;
-    return index < 0 ? entry : (
-        { ...entry, id: unmatched.splice(index, 1)[0].id }
-      );
+    return index < 0 ? entry : unmatched.splice(index, 1)[0];
   });
 };
 
@@ -317,7 +318,14 @@ export const giftMergeRules = {
         return {
           ...data,
           recipients: [
-            ...data.recipients.map((card) => reopenCard(card, aligned)),
+            ...data.recipients.map((card) => {
+              const reopened = reopenCard(card, aligned);
+              // The chosen variant and its price may come from different devices.
+              return {
+                ...reopened,
+                ideas: reopened.ideas.map(withChosenPrice),
+              };
+            }),
             ...Object.values(regrouped).flatMap(({ cards }) => cards),
           ],
         };

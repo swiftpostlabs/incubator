@@ -19,6 +19,8 @@ Plans gifts for others, tracks gifts received, and shows statistics per year. It
   about, per item, in `ConflictDialog`. A new field needs a name there (`fieldKeys` and
   `drive.merge.fields`) and, if its value is not plain text, a case in `formatValue`.
 - Raise `version` in `driveFormat` when older pages would lose new data.
+- Notes are Markdown, shown with `components/Markdown.tsx`: it never renders raw HTML and keeps
+  react-markdown's filter of unsafe link addresses, because notes arrive from other devices.
 - Browser tests find controls by `data-testid`, never by label: labels change with the wording and the
   language. Ids are kebab-case (`person-add`), `data-name` tells repeated controls apart, and
   `data-status` on the Drive button holds its state.

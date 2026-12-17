@@ -5,14 +5,22 @@ import { getAssignees, membersFromName } from '../utils/gifts.ts';
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** v43 marked owned gifts with `hasIt` and single assignees with `assignee`. */
+/**
+ * v43 marked owned gifts with `hasIt` and single assignees with `assignee`. Ideas
+ * had one `url` before they had a list of links.
+ */
 const upgradeIdea = (idea: unknown): unknown => {
   if (!isRecord(idea)) {
     return idea;
   }
-  const { hasIt, assignee, ...rest } = idea;
+  const { hasIt, assignee, url, ...rest } = idea;
+  const hasUrl = typeof url === 'string' && url.trim() !== '';
   return {
     ...rest,
+    links:
+      rest.links ??
+      // Named after the idea, so two devices upgrading it agree on the id.
+      (hasUrl ? [{ id: `${String(rest.id)}-link`, label: '', url }] : []),
     rejectionReason: rest.rejectionReason || (hasIt === true ? 'hasIt' : ''),
     assignees:
       Array.isArray(rest.assignees) ? rest.assignees

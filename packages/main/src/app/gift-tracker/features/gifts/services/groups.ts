@@ -16,6 +16,14 @@ export const getSourceId = (ideaId: string): string =>
 const firstFilled = (texts: string[]): string =>
   texts.find((text) => text !== '') ?? '';
 
+/** Copies of one idea share links and variants; each is kept once. */
+const unionById = <TEntry extends { id: string }>(
+  entries: TEntry[],
+): TEntry[] =>
+  entries.filter(
+    ({ id }, index) => entries.findIndex((other) => other.id === id) === index,
+  );
+
 /**
  * The same idea on several cards: quantities add up, unit prices average out.
  * Their `selected` and `rejectionReason` must match, or the total spent changes.
@@ -32,7 +40,9 @@ const mergeSameIdea = (ideas: Idea[]): Idea => {
     price: qty > 0 ? roundCents(sumCost(ideas) / qty) : 0,
     assignees: [...new Set(ideas.flatMap((idea) => idea.assignees ?? []))],
     appreciation: Math.max(...ideas.map((idea) => idea.appreciation)),
-    url: firstFilled(ideas.map((idea) => idea.url)),
+    links: unionById(ideas.flatMap((idea) => idea.links)),
+    variants: unionById(ideas.flatMap((idea) => idea.variants)),
+    chosenVariant: firstFilled(ideas.map((idea) => idea.chosenVariant)),
     boughtDate: firstFilled(ideas.map((idea) => idea.boughtDate)),
     deliveryDate: firstFilled(ideas.map((idea) => idea.deliveryDate)),
     notes: [...new Set(ideas.map((idea) => idea.notes).filter(Boolean))].join(

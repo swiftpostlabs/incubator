@@ -269,7 +269,9 @@
           "givers": "Chi l'ha regalato",
           "budget": "Budget dell'anno",
           "other": "Contenuto",
-          "cards": "Raggruppati su un dispositivo, modificati sull'altro. Le schede che non tieni vengono scartate, con le loro modifiche."
+          "cards": "Raggruppati su un dispositivo, modificati sull'altro. Le schede che non tieni vengono scartate, con le loro modifiche.",
+          "label": "Nome del link",
+          "chosenVariant": "Variante scelta"
         },
         "cardSummary": "{name}: {count, plural, one {# opzione} other {# opzioni}}, {amount}"
       }
@@ -349,14 +351,14 @@
       "qty": "Qtà",
       "forWhom": "Per chi?",
       "unitPrice": "Prezzo unitario {currency}",
-      "url": "URL",
+      "url": "Link",
       "likelihood": "Probabilità",
       "score": "Voto",
       "boughtOn": "Comprato il",
       "eventDate": "Data dell'evento",
       "category": "Categoria",
       "status": "Stato",
-      "notes": "Note (es. taglia M, colore blu...)"
+      "notes": "Note (Markdown)"
     },
     "received": {
       "heading": "Ricevuti nel {year}",
@@ -502,6 +504,31 @@
       "totalReceived": "Valore totale ricevuto",
       "averagePerGift": "Costo medio / regalo",
       "indecision": "Indice di indecisione"
+    },
+    "details": {
+      "open": "Dettagli",
+      "edit": "Modifica",
+      "notes": "Note",
+      "noNotes": "Ancora nessuna nota.",
+      "notesHint": "Funziona il Markdown: **grassetto**, *corsivo*, - elenchi, [testo](https://…), tabelle.",
+      "links": "Link",
+      "noLinks": "Ancora nessun link.",
+      "addLink": "+ Link",
+      "linkLabel": "Nome (facoltativo)",
+      "linkUrl": "Indirizzo, es. negozio.example/articolo",
+      "removeLink": "Rimuovi link",
+      "variants": "Varianti",
+      "variantsHelp": "Opzioni simili, come marche o modelli. Quella scelta decide il prezzo.",
+      "addVariant": "+ Variante",
+      "variantTitle": "Marca o modello",
+      "variantPrice": "Prezzo {currency}",
+      "removeVariant": "Rimuovi variante",
+      "choose": "Scegli",
+      "chosenLabel": "Scelta",
+      "chosen": "Scelta: {title}.",
+      "unchosen": "Nessuna variante scelta.",
+      "variantCount": "{count, plural, one {# variante} other {# varianti}}",
+      "priceFromVariant": "Prezzo deciso dalla variante scelta: {title}"
     }
   }
 }

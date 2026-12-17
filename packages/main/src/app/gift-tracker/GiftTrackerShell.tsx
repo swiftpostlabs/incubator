@@ -30,8 +30,8 @@ const STORAGE_KEY = 'gift-tracker';
 
 const driveFormat: SyncFormat<GiftData> = {
   fileName: 'gift-tracker.json',
-  // 2 added received gifts, which an older page would drop.
-  version: 2,
+  // 2 added received gifts and 3 links and variants, which an older page would drop.
+  version: 3,
   parse: parseGiftData,
   isEmpty: ({ recipients, manualYears, household, received }) =>
     [recipients, manualYears, household, received].every(

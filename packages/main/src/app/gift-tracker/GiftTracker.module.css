@@ -1488,7 +1488,8 @@ button.addFab {
 .dateField .sliderLabel {
   margin-bottom: 2px;
 }
-.miniForm textarea {
+.miniForm textarea,
+.detailsSection textarea {
   width: 100%;
   min-height: 50px;
   resize: vertical;
@@ -1501,7 +1502,8 @@ button.addFab {
   border: 1px solid var(--border);
   border-radius: 8px;
 }
-.miniForm textarea:focus {
+.miniForm textarea:focus,
+.detailsSection textarea:focus {
   outline: none;
   border-color: var(--focus-ring);
   box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
@@ -1785,7 +1787,8 @@ button.rejectedMode.active {
   /* iOS zooms the page when a focused field is smaller than 16px. */
   .root input,
   .root select,
-  .root .miniForm textarea {
+  .root .miniForm textarea,
+  .root .detailsSection textarea {
     font-size: 16px;
   }
   .iconBtn {
@@ -1798,4 +1801,138 @@ button.rejectedMode.active {
     animation: none;
     transition: none;
   }
+}
+
+/* GIFT DETAILS */
+.markdown {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.markdown > :first-child {
+  margin-top: 0;
+}
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+.markdown p,
+.markdown ul,
+.markdown ol {
+  margin: 0.4em 0;
+}
+.markdown ul,
+.markdown ol {
+  padding-left: 1.4em;
+}
+.markdown h1,
+.markdown h2,
+.markdown h3 {
+  font-size: 1em;
+  margin: 0.6em 0 0.3em;
+}
+.markdown a {
+  color: var(--primary);
+}
+.markdown table {
+  border-collapse: collapse;
+  display: block;
+  overflow-x: auto;
+}
+.markdown th,
+.markdown td {
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+}
+.markdown code {
+  background: rgba(0, 0, 0, 0.3);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+/* In a gift row, only the first lines. */
+.markdownPreview {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.detailsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+.detailsSection h3 {
+  margin: 0;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+.linksEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.linksEditor > button {
+  align-self: flex-start;
+}
+.linkRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.linkRow input {
+  min-width: 0;
+}
+.linkList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.linkList a {
+  color: var(--primary);
+  overflow-wrap: anywhere;
+}
+.variantCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.2);
+}
+.variantCard.chosen {
+  border-color: var(--primary);
+}
+.variantHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.variantHeader strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.variantHeader button {
+  white-space: nowrap;
+}
+.linkRow input.variantPrice {
+  flex: 0 0 100px;
+}
+.variantBadge {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+button.detailsLink {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 2px 0;
+  color: var(--primary);
+  font-size: 0.8rem;
 }

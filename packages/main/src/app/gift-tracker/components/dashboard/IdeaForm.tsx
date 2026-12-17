@@ -4,6 +4,7 @@ import {
   CATEGORIES,
   CURRENCY,
   categoryKeys,
+  createId,
   getAssignees,
   getChanges,
   rejectionReasonKeys,
@@ -27,8 +28,10 @@ const emptyIdea: IdeaDraft = {
   title: '',
   price: 0,
   qty: 1,
-  url: '',
+  links: [],
   notes: '',
+  variants: [],
+  chosenVariant: '',
   appreciation: 0,
   likelihood: 5,
   category: 'NONE',
@@ -56,8 +59,10 @@ const IdeaForm: React.FC<Props> = ({ members, idea, onSave, onCancel }) => {
     const source = original;
     return {
       title: source.title,
-      url: source.url,
+      links: source.links,
       notes: source.notes,
+      variants: source.variants,
+      chosenVariant: source.chosenVariant,
       appreciation: source.appreciation,
       likelihood: source.likelihood,
       category: source.category,
@@ -69,6 +74,12 @@ const IdeaForm: React.FC<Props> = ({ members, idea, onSave, onCancel }) => {
       assignees: getAssignees(source, members),
     };
   });
+
+  // The form edits the first link; the details dialog edits all of them.
+  const [link, setLink] = useState(original.links[0]?.url ?? '');
+  const chosen = original.variants.find(
+    ({ id: variantId }) => variantId === original.chosenVariant,
+  );
 
   const update = (changes: Partial<FormValues>) => {
     setValues((current) => ({ ...current, ...changes }));
@@ -90,10 +101,16 @@ const IdeaForm: React.FC<Props> = ({ members, idea, onSave, onCancel }) => {
     if (title === '') {
       return;
     }
-    const { assignees } = values;
+    const { assignees, links } = values;
+    const url = link.trim();
+    const [first, ...others] = links;
     const draft: IdeaDraft = {
       ...values,
       title,
+      links:
+        url === '' ? others
+        : first === undefined ? [{ id: createId(), label: '', url }]
+        : [{ ...first, url }, ...others],
       price: Math.max(0, parseFloat(values.price) || 0),
       qty: Math.max(1, parseInt(values.qty, 10) || 1),
       // Nobody ticked means the same as everybody ticked.
@@ -175,17 +192,24 @@ const IdeaForm: React.FC<Props> = ({ members, idea, onSave, onCancel }) => {
           aria-label={t('form.unitPrice', { currency: CURRENCY })}
           placeholder={t('form.unitPrice', { currency: CURRENCY })}
           value={values.price}
+          disabled={chosen !== undefined}
+          title={
+            chosen === undefined ? undefined : (
+              t('details.priceFromVariant', { title: chosen.title })
+            )
+          }
           onChange={(event) => {
             update({ price: event.target.value });
           }}
         />
         <input
+          data-testid="idea-link"
           inputMode="url"
           aria-label={t('form.url')}
           placeholder={t('form.url')}
-          value={values.url}
+          value={link}
           onChange={(event) => {
-            update({ url: event.target.value });
+            setLink(event.target.value);
           }}
         />
       </div>

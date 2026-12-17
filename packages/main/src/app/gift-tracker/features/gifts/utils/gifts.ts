@@ -86,6 +86,27 @@ export const toSafeUrl = (url: string): string | null => {
   }
 };
 
+/** The idea with its chosen variant's price, or with no choice if that variant is gone. */
+export const withChosenPrice = (idea: Idea): Idea => {
+  if (idea.chosenVariant === '') {
+    return idea;
+  }
+  const chosen = idea.variants.find(({ id }) => id === idea.chosenVariant);
+  return chosen === undefined ?
+      { ...idea, chosenVariant: '' }
+    : { ...idea, price: chosen.price };
+};
+
+/** The address to open for an idea: its chosen variant's first safe link, else its own. */
+export const getMainLink = (idea: Idea): string | null => {
+  const chosen = idea.variants.find(({ id }) => id === idea.chosenVariant);
+  return (
+    [...(chosen?.links ?? []), ...idea.links]
+      .map((link) => toSafeUrl(link.url))
+      .find((url) => url !== null) ?? null
+  );
+};
+
 /**
  * The fields a form changed. Saving only these keeps what another tab or device
  * changed in the others while the form was open.

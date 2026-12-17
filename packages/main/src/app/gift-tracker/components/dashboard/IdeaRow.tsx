@@ -3,11 +3,12 @@ import {
   CATEGORIES,
   getAssignees,
   getCost,
-  toSafeUrl,
+  getMainLink,
 } from '../../features/gifts';
 import type { Idea } from '../../features/gifts';
 import { formatDay } from '../formatDay';
 import { formatMoney } from '../formatMoney';
+import Markdown from '../Markdown';
 import StatusBadge from '../StatusBadge';
 import styles from '../../GiftTracker.module.css';
 
@@ -17,6 +18,7 @@ interface Props {
   targetBudget: number;
   onToggle: () => void;
   onEdit: () => void;
+  onDetails: () => void;
   onDelete: () => void;
   onCopy: () => void;
 }
@@ -27,6 +29,7 @@ const IdeaRow: React.FC<Props> = ({
   targetBudget,
   onToggle,
   onEdit,
+  onDetails,
   onDelete,
   onCopy,
 }) => {
@@ -34,7 +37,8 @@ const IdeaRow: React.FC<Props> = ({
   const assignees = getAssignees(idea, members);
   const isForEveryone = assignees.length === members.length;
   const cost = getCost(idea);
-  const url = toSafeUrl(idea.url);
+  const url = getMainLink(idea);
+  const chosen = idea.variants.find(({ id }) => id === idea.chosenVariant);
 
   return (
     <div
@@ -73,6 +77,9 @@ const IdeaRow: React.FC<Props> = ({
           </span>
           {idea.qty > 1 && <span className={styles.qtyBadge}>{idea.qty}x</span>}
           <span title={idea.title}>{idea.title}</span>
+          {chosen !== undefined && (
+            <span className={styles.variantBadge}>· {chosen.title}</span>
+          )}
           {idea.rejectionReason !== '' && (
             <StatusBadge reason={idea.rejectionReason} />
           )}
@@ -115,8 +122,26 @@ const IdeaRow: React.FC<Props> = ({
             </span>
           )}
         </small>
+        <button
+          type="button"
+          data-testid="idea-details"
+          className={styles.detailsLink}
+          aria-label={`${t('details.open')}: ${idea.title}`}
+          onClick={(event) => {
+            // Not a click on the row, which would pick the gift.
+            event.stopPropagation();
+            onDetails();
+          }}
+        >
+          ⓘ {t('details.open')}
+          {chosen === undefined &&
+            idea.variants.length > 0 &&
+            ` · ${t('details.variantCount', { count: idea.variants.length })}`}
+        </button>
         {idea.notes !== '' && (
-          <div className={styles.ideaNotes}>📝 {idea.notes}</div>
+          <div className={styles.ideaNotes}>
+            <Markdown text={idea.notes} isPreview />
+          </div>
         )}
       </div>
       {url !== null && (
