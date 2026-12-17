@@ -29,7 +29,10 @@ jobs:
           cache: 'yarn'
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        # With an empty Yarn cache (any lockfile change), the nested install that
+        # builds agentic-tools fetches the same packages at the same time and can
+        # collide. The retry finds them cached.
+        run: yarn install --frozen-lockfile || yarn install --frozen-lockfile
 
       - name: Lint website
         run: yarn lint:ci
