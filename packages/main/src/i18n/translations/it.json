@@ -289,14 +289,16 @@
       "deleted": "Eliminato {year}."
     },
     "people": {
+      "addOpen": "+ Aggiungi",
+      "modePerson": "👤 Persona",
+      "modeGroup": "👥 Gruppo",
+      "personHelp": "Scrivi \"Ada & Bruno\" per una scheda condivisa.",
       "search": "Cerca persone...",
-      "new": "+ Persona",
-      "addTitle": "Aggiungi persona al {year}",
+      "addTitle": "Aggiungi al {year}",
       "noMatch": "Nessuno corrisponde a \"{query}\".",
       "addLabel": "Nome",
       "add": "Aggiungi",
       "duplicate": "Nome già presente in questa lista.",
-      "formGroup": "Crea gruppo",
       "allArchived": "Tutte le persone sono archiviate (completate).",
       "empty": "Ancora nessuna lista per il {year}."
     },
@@ -379,7 +381,6 @@
       "copyTitle": "Copia \"{title}\" a...",
       "noTargets": "Nessun'altra persona in questa lista.",
       "copied": "{count, plural, one {Regalo copiato a # persona.} other {Regalo copiato a # persone.}}",
-      "groupTitle": "Crea nuovo gruppo",
       "groupHelp": "Seleziona le persone da unire. Gli articoli duplicati verranno uniti: quantità sommate, prezzi mediati.",
       "noCandidates": "Aggiungi prima delle singole persone.",
       "groupName": "Nome gruppo (es. 'Mamma e Papà')",

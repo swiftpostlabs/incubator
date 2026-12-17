@@ -289,14 +289,16 @@
       "deleted": "Deleted {year}."
     },
     "people": {
+      "addOpen": "+ Add",
+      "modePerson": "👤 Person",
+      "modeGroup": "👥 Group",
+      "personHelp": "Type \"Ada & Bruno\" for one card they share.",
       "search": "Search people...",
-      "new": "+ Person",
-      "addTitle": "Add person to {year}",
+      "addTitle": "Add to {year}",
       "noMatch": "No one matches \"{query}\".",
       "addLabel": "Name",
       "add": "Add",
       "duplicate": "Name already in this list.",
-      "formGroup": "Form Group",
       "allArchived": "All recipients archived (Done).",
       "empty": "No list for {year} yet."
     },
@@ -379,7 +381,6 @@
       "copyTitle": "Copy \"{title}\" to...",
       "noTargets": "No other people in this list.",
       "copied": "{count, plural, one {Copied gift to # person.} other {Copied gift to # people.}}",
-      "groupTitle": "Form New Group",
       "groupHelp": "Select people to merge. Duplicate items will be merged: quantities summed, prices averaged.",
       "noCandidates": "Add individual people first.",
       "groupName": "Group Name (e.g. 'Mom & Dad')",
