@@ -8,7 +8,7 @@ import styles from '../../GiftTracker.module.css';
 import { useGiftTracker } from '../../GiftTrackerContext';
 import PeopleDialog from '../PeopleDialog';
 import YearNavigation from '../YearNavigation';
-import AddPersonDialog from './AddPersonDialog';
+import AddDialog from './AddDialog';
 import RecipientCard from './RecipientCard';
 
 const DashboardView: React.FC = () => {
@@ -22,7 +22,6 @@ const DashboardView: React.FC = () => {
   } = useGiftTracker();
   const [search, setSearch] = useState('');
   const [isAdding, setIsAdding] = useState(false);
-  const [isGrouping, setIsGrouping] = useState(false);
   const [copying, setCopying] = useState<{
     from: Recipient;
     idea: Idea;
@@ -58,25 +57,6 @@ const DashboardView: React.FC = () => {
             setSearch(event.target.value);
           }}
         />
-        <button
-          type="button"
-          data-testid="person-new"
-          onClick={() => {
-            setIsAdding(true);
-          }}
-        >
-          {t('people.new')}
-        </button>
-        <button
-          type="button"
-          data-testid="group-form"
-          className={styles.secondary}
-          onClick={() => {
-            setIsGrouping(true);
-          }}
-        >
-          👥 {t('people.formGroup')}
-        </button>
       </section>
 
       <div className={styles.gridLayout}>
@@ -129,10 +109,20 @@ const DashboardView: React.FC = () => {
       </div>
 
       {isAdding && (
-        <AddPersonDialog
+        <AddDialog
+          groupCandidates={visible.filter((recipient) => !isGroup(recipient))}
           onAdded={() => {
             // The new card must not be hidden by the search.
             setSearch('');
+            setIsAdding(false);
+          }}
+          onGroup={(recipientIds, name) => {
+            runUndoable(
+              t('dialog.merged', { count: recipientIds.length }),
+              () => {
+                actions.createGroup(recipientIds, name);
+              },
+            );
             setIsAdding(false);
           }}
           onClose={() => {
@@ -146,7 +136,6 @@ const DashboardView: React.FC = () => {
           people={visible.filter(({ id }) => id !== copying.from.id)}
           emptyMessage={t('dialog.noTargets')}
           confirmLabel={t('copy')}
-          minimum={1}
           onConfirm={(recipientIds) => {
             runUndoable(
               t('dialog.copied', { count: recipientIds.length }),
@@ -161,29 +150,16 @@ const DashboardView: React.FC = () => {
           }}
         />
       )}
-      {isGrouping && (
-        <PeopleDialog
-          title={t('dialog.groupTitle')}
-          description={t('dialog.groupHelp')}
-          people={visible.filter((recipient) => !isGroup(recipient))}
-          emptyMessage={t('dialog.noCandidates')}
-          confirmLabel={t('dialog.merge')}
-          minimum={2}
-          nameLabel={t('dialog.groupName')}
-          onConfirm={(recipientIds, name) => {
-            runUndoable(
-              t('dialog.merged', { count: recipientIds.length }),
-              () => {
-                actions.createGroup(recipientIds, name);
-              },
-            );
-            setIsGrouping(false);
-          }}
-          onClose={() => {
-            setIsGrouping(false);
-          }}
-        />
-      )}
+      <button
+        type="button"
+        data-testid="add-open"
+        className={`${styles.active} ${styles.addFab}`}
+        onClick={() => {
+          setIsAdding(true);
+        }}
+      >
+        {t('people.addOpen')}
+      </button>
     </>
   );
 };

@@ -13,7 +13,10 @@ interface Props {
   children?: React.ReactNode;
 }
 
-/** Mount it to open it. Escape and a click outside close it. */
+/**
+ * Mount it to open it. Escape and a click outside close it. Opening focuses the
+ * first control, or one marked with `data-autofocus`.
+ */
 const Modal: React.FC<Props> = ({
   title,
   description,
@@ -29,6 +32,7 @@ const Modal: React.FC<Props> = ({
   useEffect(() => {
     const dialog = dialogRef.current;
     dialog?.showModal();
+    dialog?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     return () => {
       dialog?.close();
     };

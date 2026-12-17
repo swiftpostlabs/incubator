@@ -1395,12 +1395,37 @@ button.dashed {
   justify-content: space-between;
 }
 .peopleSearch {
-  /* Wide enough to read the hint; on phones the buttons move below. */
-  flex: 1 1 220px;
+  flex: 1;
   min-width: 0;
 }
-.peopleToolbar button {
-  white-space: nowrap;
+/* Always in reach, however long the list. */
+button.addFab {
+  position: fixed;
+  right: 20px;
+  bottom: 24px;
+  z-index: 900;
+  padding: 14px 22px;
+  border-radius: 50px;
+  font-size: 16px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+}
+.modeSwitch {
+  display: flex;
+  gap: 8px;
+}
+.modeSwitch button {
+  flex: 1;
+}
+.addForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* On narrow screens Undo would cover the add button, so it sits above it. */
+@media (max-width: 600px) {
+  .toastContainer {
+    bottom: 90px;
+  }
 }
 .formError {
   margin: 0;
