@@ -506,13 +506,9 @@
       "indecision": "Indice di indecisione"
     },
     "details": {
-      "open": "Dettagli",
-      "edit": "Modifica",
       "notes": "Note",
-      "noNotes": "Ancora nessuna nota.",
       "notesHint": "Funziona il Markdown: **grassetto**, *corsivo*, - elenchi, [testo](https://…), tabelle.",
       "links": "Link",
-      "noLinks": "Ancora nessun link.",
       "addLink": "+ Link",
       "linkLabel": "Nome (facoltativo)",
       "linkUrl": "Indirizzo, es. negozio.example/articolo",
@@ -525,10 +521,10 @@
       "removeVariant": "Rimuovi variante",
       "choose": "Scegli",
       "chosenLabel": "Scelta",
-      "chosen": "Scelta: {title}.",
       "unchosen": "Nessuna variante scelta.",
       "variantCount": "{count, plural, one {# variante} other {# varianti}}",
-      "priceFromVariant": "Prezzo deciso dalla variante scelta: {title}"
+      "priceFromVariant": "Prezzo deciso dalla variante scelta: {title}",
+      "discard": "Annullare le modifiche?"
     }
   }
 }

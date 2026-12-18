@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { createId } from '../../features/gifts';
 import type { IdeaLink } from '../../features/gifts';
@@ -5,12 +6,15 @@ import styles from '../../GiftTracker.module.css';
 
 interface Props {
   links: IdeaLink[];
+  /** A link whose address gets the cursor when the dialog opens. */
+  focusId?: string;
   onChange: (links: IdeaLink[]) => void;
 }
 
 /** Adds, edits, and removes links, each with an optional name. */
-const LinksEditor: React.FC<Props> = ({ links, onChange }) => {
+const LinksEditor: React.FC<Props> = ({ links, focusId, onChange }) => {
   const t = useTranslations('giftTracker');
+  const [addedId, setAddedId] = useState<string | null>(null);
 
   const update = (id: string, changes: Partial<IdeaLink>) => {
     onChange(
@@ -33,6 +37,9 @@ const LinksEditor: React.FC<Props> = ({ links, onChange }) => {
           />
           <input
             data-testid="link-url"
+            data-autofocus={link.id === focusId ? true : undefined}
+            // A link added here is typed into at once.
+            autoFocus={link.id === addedId}
             inputMode="url"
             aria-label={t('details.linkUrl')}
             placeholder={t('details.linkUrl')}
@@ -58,9 +65,11 @@ const LinksEditor: React.FC<Props> = ({ links, onChange }) => {
       <button
         type="button"
         data-testid="link-add"
-        className={styles.secondary}
+        className={`${styles.secondary} ${styles.addEntry}`}
         onClick={() => {
-          onChange([...links, { id: createId(), label: '', url: '' }]);
+          const id = createId();
+          setAddedId(id);
+          onChange([...links, { id, label: '', url: '' }]);
         }}
       >
         {t('details.addLink')}

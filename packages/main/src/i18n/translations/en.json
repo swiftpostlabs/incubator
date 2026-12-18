@@ -506,13 +506,9 @@
       "indecision": "Indecision Index"
     },
     "details": {
-      "open": "Details",
-      "edit": "Edit",
       "notes": "Notes",
-      "noNotes": "No notes yet.",
       "notesHint": "Markdown works: **bold**, *italic*, - lists, [text](https://…), tables.",
       "links": "Links",
-      "noLinks": "No links yet.",
       "addLink": "+ Link",
       "linkLabel": "Name (optional)",
       "linkUrl": "Address, e.g. shop.example/item",
@@ -525,10 +521,10 @@
       "removeVariant": "Remove variant",
       "choose": "Choose",
       "chosenLabel": "Chosen",
-      "chosen": "Chose {title}.",
       "unchosen": "No variant chosen.",
       "variantCount": "{count, plural, one {# variant} other {# variants}}",
-      "priceFromVariant": "Price set by the chosen variant: {title}"
+      "priceFromVariant": "Price set by the chosen variant: {title}",
+      "discard": "Discard your changes?"
     }
   }
 }

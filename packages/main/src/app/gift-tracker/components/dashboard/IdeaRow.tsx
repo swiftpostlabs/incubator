@@ -1,3 +1,6 @@
+import AddLinkOutlinedIcon from '@mui/icons-material/AddLinkOutlined';
+import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
+import NotesOutlinedIcon from '@mui/icons-material/NotesOutlined';
 import { useTranslations } from 'next-intl';
 import {
   CATEGORIES,
@@ -9,6 +12,7 @@ import type { Idea } from '../../features/gifts';
 import { formatDay } from '../formatDay';
 import { formatMoney } from '../formatMoney';
 import Markdown from '../Markdown';
+import type { DetailsFocus } from './IdeaDetailsDialog';
 import StatusBadge from '../StatusBadge';
 import styles from '../../GiftTracker.module.css';
 
@@ -18,7 +22,8 @@ interface Props {
   targetBudget: number;
   onToggle: () => void;
   onEdit: () => void;
-  onDetails: () => void;
+  /** Opens the details, with the cursor in the notes or in a new link or variant. */
+  onDetails: (focus: DetailsFocus) => void;
   onDelete: () => void;
   onCopy: () => void;
 }
@@ -39,6 +44,27 @@ const IdeaRow: React.FC<Props> = ({
   const cost = getCost(idea);
   const url = getMainLink(idea);
   const chosen = idea.variants.find(({ id }) => id === idea.chosenVariant);
+  const detailButtons: {
+    focus: DetailsFocus;
+    label: string;
+    icon: React.ReactNode;
+  }[] = [
+    {
+      focus: 'notes',
+      label: t('details.notes'),
+      icon: <NotesOutlinedIcon fontSize="inherit" />,
+    },
+    {
+      focus: 'link',
+      label: t('details.addLink'),
+      icon: <AddLinkOutlinedIcon fontSize="inherit" />,
+    },
+    {
+      focus: 'variant',
+      label: t('details.addVariant'),
+      icon: <LayersOutlinedIcon fontSize="inherit" />,
+    },
+  ];
 
   return (
     <div
@@ -77,9 +103,14 @@ const IdeaRow: React.FC<Props> = ({
           </span>
           {idea.qty > 1 && <span className={styles.qtyBadge}>{idea.qty}x</span>}
           <span title={idea.title}>{idea.title}</span>
-          {chosen !== undefined && (
+          {chosen !== undefined ?
             <span className={styles.variantBadge}>· {chosen.title}</span>
-          )}
+          : idea.variants.length > 0 && (
+              <span className={styles.variantBadge}>
+                {t('details.variantCount', { count: idea.variants.length })}
+              </span>
+            )
+          }
           {idea.rejectionReason !== '' && (
             <StatusBadge reason={idea.rejectionReason} />
           )}
@@ -122,22 +153,29 @@ const IdeaRow: React.FC<Props> = ({
             </span>
           )}
         </small>
-        <button
-          type="button"
-          data-testid="idea-details"
-          className={styles.detailsLink}
-          aria-label={`${t('details.open')}: ${idea.title}`}
+        <div
+          className={styles.detailChips}
+          // Not a click on the row, which would pick the gift.
           onClick={(event) => {
-            // Not a click on the row, which would pick the gift.
             event.stopPropagation();
-            onDetails();
           }}
         >
-          ⓘ {t('details.open')}
-          {chosen === undefined &&
-            idea.variants.length > 0 &&
-            ` · ${t('details.variantCount', { count: idea.variants.length })}`}
-        </button>
+          {detailButtons.map(({ focus, label, icon }) => (
+            <button
+              key={focus}
+              type="button"
+              data-testid={`idea-${focus}`}
+              className={styles.iconBtn}
+              aria-label={`${label}: ${idea.title}`}
+              title={label}
+              onClick={() => {
+                onDetails(focus);
+              }}
+            >
+              {icon}
+            </button>
+          ))}
+        </div>
         {idea.notes !== '' && (
           <div className={styles.ideaNotes}>
             <Markdown text={idea.notes} isPreview />
