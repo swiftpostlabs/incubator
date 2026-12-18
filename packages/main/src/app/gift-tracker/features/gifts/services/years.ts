@@ -1,7 +1,7 @@
 import type { GiftData } from '../types.ts';
 import { createRecipient } from './recipients.ts';
 
-/** Every year with data, plus the current one, newest first. */
+/** Every year with data and the current one, oldest first like the tabs. */
 export const getYears = (data: GiftData, currentYear: number): number[] =>
   [
     ...new Set([
@@ -11,7 +11,7 @@ export const getYears = (data: GiftData, currentYear: number): number[] =>
       ...data.recipients.map((recipient) => recipient.year),
       ...data.received.map((gift) => gift.year),
     ]),
-  ].sort((a, b) => b - a);
+  ].sort((a, b) => a - b);
 
 export const addYear = (data: GiftData, year: number): GiftData => ({
   ...data,
