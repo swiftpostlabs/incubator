@@ -185,9 +185,9 @@
       "confirmRestoreDrive": "Replace the data on this device and in your Google Drive with this backup? Changes another device has not synced yet are added to it.",
       "restored": "Backup restored.",
       "invalidFile": "This file is not a GiftTracker backup. Nothing was changed.",
-      "confirmReset": "⚠️ Delete ALL gift tracker data on this device?",
-      "confirmResetDrive": "⚠️ Delete ALL gift tracker data on this device and in your Google Drive?",
-      "confirmResetLinked": "⚠️ Delete ALL gift tracker data on this device? Google Drive is not connected, so its copy stays and loads again when you reconnect.",
+      "confirmReset": "Delete ALL gift tracker data on this device?",
+      "confirmResetDrive": "Delete ALL gift tracker data on this device and in your Google Drive?",
+      "confirmResetLinked": "Delete ALL gift tracker data on this device? Google Drive is not connected, so its copy stays and loads again when you reconnect.",
       "wiped": "Data deleted.",
       "saveFailed": "Your changes are not being saved: this browser blocked storage or it is full. Download a backup before closing this page."
     },
@@ -285,15 +285,15 @@
       "importHint": "Copy people from {year}",
       "confirmImport": "Import people from {year}?",
       "imported": "{count, plural, =0 {Everyone is already here.} one {Imported # person.} other {Imported # people.}}",
-      "delete": "× Delete {year}",
+      "delete": "Delete {year}",
       "deleteHint": "Delete all data for {year}",
       "confirmDelete": "Delete {year}, with everyone and every gift in it?",
       "deleted": "Deleted {year}."
     },
     "people": {
       "addOpen": "+ Add",
-      "modePerson": "👤 Person",
-      "modeGroup": "👥 Group",
+      "modePerson": "Person",
+      "modeGroup": "Group",
       "personHelp": "Type \"Ada & Bruno\" for one card they share.",
       "search": "Search people...",
       "addTitle": "Add to {year}",
@@ -331,7 +331,7 @@
       "default": "Default",
       "likelihood": "Likelihood",
       "price": "Price ({currency})",
-      "score": "Score (★)"
+      "score": "Score"
     },
     "idea": {
       "select": "Select {title}",
@@ -436,9 +436,9 @@
     },
     "history": {
       "filter": "Filter by Person",
-      "bought": "✓ Purchased",
-      "ideas": "💡 Ideas Only",
-      "rejected": "🚫 Rejected / Has It",
+      "bought": "Purchased",
+      "ideas": "Ideas Only",
+      "rejected": "Rejected / Has It",
       "reasons": "Select rejection reasons to show:",
       "selectAll": "Select All",
       "clear": "Clear",

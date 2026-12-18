@@ -1,3 +1,4 @@
+import PeopleOutlineRoundedIcon from '@mui/icons-material/PeopleOutlineRounded';
 import { useTranslations } from 'next-intl';
 import type { GiftShare } from '../../features/gifts';
 import styles from '../../GiftTracker.module.css';
@@ -23,7 +24,7 @@ const GiftName: React.FC<Props> = ({ gift }) => {
           aria-label={sharedLabel}
           title={sharedLabel}
         >
-          👥
+          <PeopleOutlineRoundedIcon fontSize="inherit" />
         </span>
       )}
     </>

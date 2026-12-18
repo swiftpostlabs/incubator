@@ -1,3 +1,5 @@
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { CURRENCY, createId, getChanges } from '../../features/gifts';
@@ -211,7 +213,7 @@ const IdeaDetailsDialog: React.FC<Props> = ({
                     );
                   }}
                 >
-                  ×
+                  <CloseRoundedIcon fontSize="inherit" />
                 </button>
               </div>
               <button
@@ -228,7 +230,10 @@ const IdeaDetailsDialog: React.FC<Props> = ({
                 }}
               >
                 {isChosen ?
-                  `✓ ${t('details.chosenLabel')}`
+                  <>
+                    <CheckRoundedIcon fontSize="inherit" />{' '}
+                    {t('details.chosenLabel')}
+                  </>
                 : t('details.choose')}
               </button>
               <textarea

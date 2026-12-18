@@ -1,3 +1,8 @@
+import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
+import NotesOutlinedIcon from '@mui/icons-material/NotesOutlined';
+import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import { useTranslations } from 'next-intl';
 import { CATEGORIES, toSafeUrl } from '../../features/gifts';
 import type { ReceivedGift } from '../../features/gifts';
@@ -28,7 +33,9 @@ const ReceivedRow: React.FC<Props> = ({ gift, onEdit, onDelete }) => {
           </span>
           <span title={title}>{title}</span>
           {date !== '' && (
-            <span className={styles.dateBadge}>📅 {formatDay(date)}</span>
+            <span className={styles.dateBadge}>
+              <EventOutlinedIcon fontSize="inherit" /> {formatDay(date)}
+            </span>
           )}
         </div>
         <small>
@@ -38,7 +45,11 @@ const ReceivedRow: React.FC<Props> = ({ gift, onEdit, onDelete }) => {
           })}
           {appreciation > 0 && ` | ${t('form.score')}: ${appreciation}`}
         </small>
-        {notes !== '' && <div className={styles.ideaNotes}>📝 {notes}</div>}
+        {notes !== '' && (
+          <div className={styles.ideaNotes}>
+            <NotesOutlinedIcon fontSize="inherit" /> {notes}
+          </div>
+        )}
       </div>
       {url !== null && (
         <a
@@ -47,7 +58,7 @@ const ReceivedRow: React.FC<Props> = ({ gift, onEdit, onDelete }) => {
           rel="noreferrer"
           aria-label={t('idea.openLink', { title })}
         >
-          🔗
+          <LinkRoundedIcon fontSize="inherit" />
         </a>
       )}
       <div className={styles.rowActions}>
@@ -59,7 +70,7 @@ const ReceivedRow: React.FC<Props> = ({ gift, onEdit, onDelete }) => {
           title={t('idea.edit')}
           onClick={onEdit}
         >
-          ✎
+          <EditOutlinedIcon fontSize="inherit" />
         </button>
         <button
           type="button"
@@ -69,7 +80,7 @@ const ReceivedRow: React.FC<Props> = ({ gift, onEdit, onDelete }) => {
           title={t('idea.delete')}
           onClick={onDelete}
         >
-          ×
+          <CloseRoundedIcon fontSize="inherit" />
         </button>
       </div>
     </li>

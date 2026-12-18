@@ -1,5 +1,6 @@
 'use client';
 
+import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import { useTranslations } from 'next-intl';
 import { getHallOfFame } from '../../features/gifts';
 import styles from '../../GiftTracker.module.css';
@@ -12,7 +13,10 @@ const HallOfFameView: React.FC = () => {
   const t = useTranslations('giftTracker');
   return (
     <div className={styles.rankingSection}>
-      <h3>🌟 {t('stats.allTimeFavorites')}</h3>
+      <h3>
+        <AutoAwesomeOutlinedIcon fontSize="inherit" />{' '}
+        {t('stats.allTimeFavorites')}
+      </h3>
       <div className={styles.tableScroll}>
         <table>
           <thead>

@@ -1,5 +1,7 @@
 'use client';
 
+import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
+import CardGiftcardOutlinedIcon from '@mui/icons-material/CardGiftcardOutlined';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { getKnownGivers, getReceived } from '../../features/gifts';
@@ -52,7 +54,11 @@ const ReceivedView: React.FC = () => {
       <section className={styles.householdPanel}>
         <NamesField
           testId="member"
-          label={`🏠 ${t('received.household')}`}
+          label={
+            <>
+              <HomeOutlinedIcon fontSize="inherit" /> {t('received.household')}
+            </>
+          }
           placeholder={t('received.memberName')}
           names={household}
           text={memberText}
@@ -71,7 +77,8 @@ const ReceivedView: React.FC = () => {
 
       <section className={styles.recipientCard}>
         <h2 className={styles.receivedHeading}>
-          🎀 {t('received.heading', { year: String(selectedYear) })}
+          <CardGiftcardOutlinedIcon fontSize="inherit" />{' '}
+          {t('received.heading', { year: String(selectedYear) })}
         </h2>
         {household.length > 1 && (
           <div

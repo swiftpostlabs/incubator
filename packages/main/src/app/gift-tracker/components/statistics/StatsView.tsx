@@ -1,5 +1,7 @@
 'use client';
 
+import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
+import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
 import { useTranslations } from 'next-intl';
 import { CURRENCY, getYearlyStats } from '../../features/gifts';
 import { formatMoney } from '../formatMoney';
@@ -20,7 +22,10 @@ const StatsView: React.FC = () => {
       <YearNavigation />
       <div className={styles.budgetPanel}>
         <div className={styles.budgetHeader}>
-          <h3>💰 {t('stats.budget', yearText)}</h3>
+          <h3>
+            <SavingsOutlinedIcon fontSize="inherit" />{' '}
+            {t('stats.budget', yearText)}
+          </h3>
           <label>
             {t('stats.limit', { currency: CURRENCY })}
             <input
@@ -59,7 +64,10 @@ const StatsView: React.FC = () => {
         </div>
       </div>
       <div className={styles.rankingSection}>
-        <h3>🏆 {t('stats.rankings', yearText)}</h3>
+        <h3>
+          <EmojiEventsOutlinedIcon fontSize="inherit" />{' '}
+          {t('stats.rankings', yearText)}
+        </h3>
         <div className={styles.tableScroll}>
           <table>
             <thead>

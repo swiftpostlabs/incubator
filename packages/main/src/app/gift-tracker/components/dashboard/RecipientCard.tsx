@@ -1,3 +1,8 @@
+import CallSplitRoundedIcon from '@mui/icons-material/CallSplitRounded';
+import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
@@ -115,7 +120,7 @@ const RecipientCard: React.FC<Props> = ({
                 title={`${t('card.dismissGroup')} (${members.join(', ')})`}
                 onClick={onDismissGroup}
               >
-                ⑃
+                <CallSplitRoundedIcon fontSize="inherit" />
               </button>
             )}
             <button
@@ -125,7 +130,9 @@ const RecipientCard: React.FC<Props> = ({
               title={archiveLabel}
               onClick={onToggleArchived}
             >
-              {isArchived ? '↩' : '✓'}
+              {isArchived ?
+                <UndoRoundedIcon fontSize="inherit" />
+              : <CheckRoundedIcon fontSize="inherit" />}
             </button>
             <button
               type="button"
@@ -135,7 +142,7 @@ const RecipientCard: React.FC<Props> = ({
               title={t('card.delete')}
               onClick={onRemove}
             >
-              ×
+              <CloseRoundedIcon fontSize="inherit" />
             </button>
           </div>
         </div>
@@ -200,7 +207,7 @@ const RecipientCard: React.FC<Props> = ({
                   rel="noreferrer"
                   aria-label={t('idea.openLink', { title: idea.title })}
                 >
-                  🔗
+                  <LinkRoundedIcon fontSize="inherit" />
                 </a>
               )}
             </div>

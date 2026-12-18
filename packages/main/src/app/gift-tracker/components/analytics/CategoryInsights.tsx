@@ -1,3 +1,11 @@
+import SellOutlinedIcon from '@mui/icons-material/SellOutlined';
+import BiotechOutlinedIcon from '@mui/icons-material/BiotechOutlined';
+import PsychologyOutlinedIcon from '@mui/icons-material/PsychologyOutlined';
+import FavoriteBorderRoundedIcon from '@mui/icons-material/FavoriteBorderRounded';
+import GpsFixedRoundedIcon from '@mui/icons-material/GpsFixedRounded';
+import TrendingDownRoundedIcon from '@mui/icons-material/TrendingDownRounded';
+import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
+import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import { useTranslations } from 'next-intl';
 import {
   CATEGORIES,
@@ -28,7 +36,7 @@ const SpendCard: React.FC<Props> = ({ data }) => {
   const highest = rows.at(0)?.spend || 1;
   return (
     <AnalyticsCard
-      icon="🏷️"
+      icon={<SellOutlinedIcon fontSize="inherit" />}
       title={t('analytics.spend')}
       help={t('analytics.spendHelp')}
     >
@@ -63,7 +71,7 @@ const InterestsCard: React.FC<Props> = ({ data }) => {
   const rows = getInterests(data);
   return (
     <AnalyticsCard
-      icon="🧬"
+      icon={<BiotechOutlinedIcon fontSize="inherit" />}
       title={t('analytics.dna')}
       help={t('analytics.dnaHelp')}
       note={t('analytics.dnaNote')}
@@ -96,14 +104,26 @@ const IntuitionCard: React.FC<Props> = ({ data }) => {
   const t = useTranslations('giftTracker');
   const intuition = getIntuition(data);
   const results = [
-    { key: 'spotOn', icon: '🎯', label: t('analytics.accurate') },
-    { key: 'under', icon: '📉', label: t('analytics.under') },
-    { key: 'over', icon: '📈', label: t('analytics.over') },
+    {
+      key: 'spotOn',
+      icon: <GpsFixedRoundedIcon fontSize="inherit" />,
+      label: t('analytics.accurate'),
+    },
+    {
+      key: 'under',
+      icon: <TrendingDownRoundedIcon fontSize="inherit" />,
+      label: t('analytics.under'),
+    },
+    {
+      key: 'over',
+      icon: <TrendingUpRoundedIcon fontSize="inherit" />,
+      label: t('analytics.over'),
+    },
   ] as const;
 
   return (
     <AnalyticsCard
-      icon="🔮"
+      icon={<PsychologyOutlinedIcon fontSize="inherit" />}
       title={t('analytics.intuition')}
       help={t('analytics.intuitionHelp')}
       note={t('analytics.intuitionNote')}
@@ -173,7 +193,7 @@ const LoveCard: React.FC<Props> = ({ data }) => {
   const rows = getCategoryLove(data);
   return (
     <AnalyticsCard
-      icon="❤️"
+      icon={<FavoriteBorderRoundedIcon fontSize="inherit" />}
       title={t('analytics.love')}
       help={t('analytics.loveHelp')}
       note={t('analytics.loveNote')}
@@ -189,7 +209,7 @@ const LoveCard: React.FC<Props> = ({ data }) => {
                   {t(`categories.${category}`)} ({count})
                 </span>
                 <strong className={score >= 8 ? styles.accentText : undefined}>
-                  ★ {score.toFixed(1)}
+                  <StarRoundedIcon fontSize="inherit" /> {score.toFixed(1)}
                 </strong>
               </div>
               <Meter

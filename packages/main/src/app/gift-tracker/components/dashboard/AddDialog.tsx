@@ -1,3 +1,5 @@
+import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
+import PeopleOutlineRoundedIcon from '@mui/icons-material/PeopleOutlineRounded';
 import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { getPeople, hasRecipient } from '../../features/gifts';
@@ -96,8 +98,15 @@ const AddDialog: React.FC<Props> = ({
             }}
           >
             {option === 'person' ?
-              t('people.modePerson')
-            : t('people.modeGroup')}
+              <>
+                <PersonOutlineRoundedIcon fontSize="inherit" />{' '}
+                {t('people.modePerson')}
+              </>
+            : <>
+                <PeopleOutlineRoundedIcon fontSize="inherit" />{' '}
+                {t('people.modeGroup')}
+              </>
+            }
           </button>
         ))}
       </div>

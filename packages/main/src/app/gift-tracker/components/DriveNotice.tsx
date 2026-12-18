@@ -1,3 +1,4 @@
+import CloudOutlinedIcon from '@mui/icons-material/CloudOutlined';
 import { useTranslations } from 'next-intl';
 import type { DriveSync } from '@/features/google-drive-sync';
 import styles from '../GiftTracker.module.css';
@@ -27,7 +28,8 @@ const DriveNotice: React.FC<Props> = ({ drive, hasData, onPress }) => {
     <div className={styles.driveNotice} role="status">
       <span>{getMessage()}</span>
       <button type="button" data-testid="drive-notice-action" onClick={onPress}>
-        ☁️ {needsReconnect ? t('reconnect') : t('noticeAction')}
+        <CloudOutlinedIcon fontSize="inherit" />{' '}
+        {needsReconnect ? t('reconnect') : t('noticeAction')}
       </button>
     </div>
   );
