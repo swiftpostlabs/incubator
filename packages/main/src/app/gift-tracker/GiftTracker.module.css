@@ -1928,11 +1928,18 @@ button.rejectedMode.active {
   color: var(--text-muted);
   white-space: nowrap;
 }
-button.detailsLink {
+/* Under each gift, so one tap opens the dialog where it is needed. */
+.detailChips {
+  display: flex;
+  gap: 2px;
+  margin-top: 2px;
+  margin-left: -6px;
+}
+button.variantChoose {
   align-self: flex-start;
-  background: none;
-  border: none;
-  padding: 2px 0;
-  color: var(--primary);
-  font-size: 0.8rem;
+  padding: 4px 12px;
+  font-size: 0.85rem;
+}
+button.addEntry {
+  align-self: flex-start;
 }

@@ -11,6 +11,7 @@ import type { GiftActions, Idea, Recipient } from '../../features/gifts';
 import { formatMoney } from '../formatMoney';
 import styles from '../../GiftTracker.module.css';
 import IdeaDetailsDialog from './IdeaDetailsDialog';
+import type { DetailsFocus } from './IdeaDetailsDialog';
 import IdeaForm from './IdeaForm';
 import IdeaRow from './IdeaRow';
 
@@ -81,12 +82,15 @@ const RecipientCard: React.FC<Props> = ({
   const t = useTranslations('giftTracker');
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [detailsId, setDetailsId] = useState<string | null>(null);
+  const [details, setDetails] = useState<{
+    ideaId: string;
+    focus: DetailsFocus;
+  } | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('default');
 
   const { id, name, members, ideas, isArchived, targetBudget } = recipient;
   // The live idea, so a choice made in the dialog shows at once; gone if deleted.
-  const detailsIdea = ideas.find((idea) => idea.id === detailsId);
+  const detailsIdea = ideas.find((idea) => idea.id === details?.ideaId);
   const bought = getBoughtIdeas(recipient);
   const spent = sumCost(bought);
   const sortOrder = sortOrders[sortKey];
@@ -238,8 +242,8 @@ const RecipientCard: React.FC<Props> = ({
               onEdit={() => {
                 setEditingId(idea.id);
               }}
-              onDetails={() => {
-                setDetailsId(idea.id);
+              onDetails={(focus) => {
+                setDetails({ ideaId: idea.id, focus });
               }}
               onDelete={() => {
                 onDeleteIdea(idea);
@@ -251,12 +255,13 @@ const RecipientCard: React.FC<Props> = ({
         )}
       </div>
 
-      {detailsIdea !== undefined && (
+      {details !== null && detailsIdea !== undefined && (
         <IdeaDetailsDialog
           recipientId={id}
           idea={detailsIdea}
+          focus={details.focus}
           onClose={() => {
-            setDetailsId(null);
+            setDetails(null);
           }}
         />
       )}
