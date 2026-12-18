@@ -1,3 +1,4 @@
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import { useId } from 'react';
 import { useTranslations } from 'next-intl';
 import { splitNames } from '../../features/gifts';
@@ -6,7 +7,7 @@ import styles from '../../GiftTracker.module.css';
 interface Props {
   /** Starts the test ids of the parts: `-input` and `-remove`. */
   testId: string;
-  label: string;
+  label: React.ReactNode;
   placeholder: string;
   names: string[];
   suggestions?: string[];
@@ -63,7 +64,7 @@ const NamesField: React.FC<Props> = ({
                   onRemove(name);
                 }}
               >
-                ×
+                <CloseRoundedIcon fontSize="inherit" />
               </button>
             </li>
           ))}

@@ -1,3 +1,7 @@
+import QueryStatsRoundedIcon from '@mui/icons-material/QueryStatsRounded';
+import BarChartRoundedIcon from '@mui/icons-material/BarChartRounded';
+import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
+import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import { useTranslations } from 'next-intl';
 import {
   CURRENCY,
@@ -33,7 +37,7 @@ const ProfilesCard: React.FC<Pick<Props, 'data'>> = ({ data }) => {
   const t = useTranslations('giftTracker');
   return (
     <AnalyticsCard
-      icon="🧐"
+      icon={<QueryStatsRoundedIcon fontSize="inherit" />}
       title={t('analytics.profiling')}
       help={t('analytics.profilingHelp')}
       isWide
@@ -87,7 +91,7 @@ const GeneralTrends: React.FC<Props> = ({ data, years }) => {
       <h2 className={styles.sectionHeading}>{t('generalTrends')}</h2>
       <div className={styles.analyticsGrid}>
         <AnalyticsCard
-          icon="📊"
+          icon={<BarChartRoundedIcon fontSize="inherit" />}
           title={t('adherence')}
           help={t('adherenceHelp')}
         >
@@ -112,7 +116,7 @@ const GeneralTrends: React.FC<Props> = ({ data, years }) => {
         </AnalyticsCard>
 
         <AnalyticsCard
-          icon="📈"
+          icon={<TrendingUpRoundedIcon fontSize="inherit" />}
           title={t('inflation')}
           help={t('inflationHelp')}
         >
@@ -129,7 +133,7 @@ const GeneralTrends: React.FC<Props> = ({ data, years }) => {
         </AnalyticsCard>
 
         <AnalyticsCard
-          icon="🗓️"
+          icon={<CalendarMonthOutlinedIcon fontSize="inherit" />}
           title={t('planning')}
           help={t('planningHelp')}
           note={t('planningNote')}
@@ -147,7 +151,7 @@ const GeneralTrends: React.FC<Props> = ({ data, years }) => {
         </AnalyticsCard>
 
         <AnalyticsCard
-          icon="📊"
+          icon={<BarChartRoundedIcon fontSize="inherit" />}
           title={t('distribution')}
           help={t('distributionHelp')}
         >

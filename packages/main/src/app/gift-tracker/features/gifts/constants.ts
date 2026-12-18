@@ -47,16 +47,14 @@ export const rejectionReasonKeys = [
 export type RejectionReasonKey = (typeof rejectionReasonKeys)[number];
 export type RejectedReasonKey = Exclude<RejectionReasonKey, ''>;
 
-export const REJECTION_REASONS: Record<
-  RejectedReasonKey,
-  { icon: string; color: string }
-> = {
-  hasIt: { icon: '🏠', color: '#3b82f6' },
-  expensive: { icon: CURRENCY, color: '#e11d48' },
-  disliked: { icon: '👎', color: '#8b5cf6' },
-  badReviews: { icon: '⭐', color: '#52525b' },
-  outOfStock: { icon: '🚫', color: '#f59e0b' },
-  other: { icon: '…', color: '#10b981' },
+// Each reason's icon is in StatusBadge, beside the markup that draws it.
+export const REJECTION_REASONS: Record<RejectedReasonKey, { color: string }> = {
+  hasIt: { color: '#3b82f6' },
+  expensive: { color: '#e11d48' },
+  disliked: { color: '#8b5cf6' },
+  badReviews: { color: '#52525b' },
+  outOfStock: { color: '#f59e0b' },
+  other: { color: '#10b981' },
 };
 
 export const rejectedReasonKeys = rejectionReasonKeys.filter(

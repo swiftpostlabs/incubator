@@ -185,9 +185,9 @@
       "confirmRestoreDrive": "Sostituire i dati su questo dispositivo e nel tuo Google Drive con questo backup? Le modifiche che un altro dispositivo non ha ancora sincronizzato verranno aggiunte.",
       "restored": "Backup ripristinato.",
       "invalidFile": "Questo file non è un backup di GiftTracker. Non è stato modificato nulla.",
-      "confirmReset": "⚠️ Eliminare TUTTI i dati di Gift Tracker su questo dispositivo?",
-      "confirmResetDrive": "⚠️ Eliminare TUTTI i dati dei regali su questo dispositivo e nel tuo Google Drive?",
-      "confirmResetLinked": "⚠️ Eliminare TUTTI i dati dei regali su questo dispositivo? Google Drive non è collegato, quindi la sua copia resta e verrà ricaricata quando ti ricolleghi.",
+      "confirmReset": "Eliminare TUTTI i dati di Gift Tracker su questo dispositivo?",
+      "confirmResetDrive": "Eliminare TUTTI i dati dei regali su questo dispositivo e nel tuo Google Drive?",
+      "confirmResetLinked": "Eliminare TUTTI i dati dei regali su questo dispositivo? Google Drive non è collegato, quindi la sua copia resta e verrà ricaricata quando ti ricolleghi.",
       "wiped": "Dati eliminati.",
       "saveFailed": "Le modifiche non vengono salvate: il browser ha bloccato la memoria o lo spazio è esaurito. Scarica un backup prima di chiudere la pagina."
     },
@@ -285,15 +285,15 @@
       "importHint": "Copia le persone dal {year}",
       "confirmImport": "Importare le persone dal {year}?",
       "imported": "{count, plural, =0 {Ci sono già tutti.} one {Importata # persona.} other {Importate # persone.}}",
-      "delete": "× Elimina {year}",
+      "delete": "Elimina {year}",
       "deleteHint": "Elimina tutti i dati del {year}",
       "confirmDelete": "Eliminare il {year}, con tutte le persone e i regali?",
       "deleted": "Eliminato {year}."
     },
     "people": {
       "addOpen": "+ Aggiungi",
-      "modePerson": "👤 Persona",
-      "modeGroup": "👥 Gruppo",
+      "modePerson": "Persona",
+      "modeGroup": "Gruppo",
       "personHelp": "Scrivi \"Ada & Bruno\" per una scheda condivisa.",
       "search": "Cerca persone...",
       "addTitle": "Aggiungi al {year}",
@@ -331,7 +331,7 @@
       "default": "Predefinito",
       "likelihood": "Probabilità",
       "price": "Prezzo ({currency})",
-      "score": "Voto (★)"
+      "score": "Voto"
     },
     "idea": {
       "select": "Seleziona {title}",
@@ -436,9 +436,9 @@
     },
     "history": {
       "filter": "Filtra per persona",
-      "bought": "✓ Acquistati",
-      "ideas": "💡 Solo idee",
-      "rejected": "🚫 Scartati / Ce l'ha già",
+      "bought": "Acquistati",
+      "ideas": "Solo idee",
+      "rejected": "Scartati / Ce l'ha già",
       "reasons": "Seleziona i motivi di scarto da mostrare:",
       "selectAll": "Seleziona tutti",
       "clear": "Deseleziona",

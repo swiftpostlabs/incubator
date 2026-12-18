@@ -1,3 +1,10 @@
+import PeopleOutlineRoundedIcon from '@mui/icons-material/PeopleOutlineRounded';
+import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
+import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
+import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
+import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import AddLinkOutlinedIcon from '@mui/icons-material/AddLinkOutlined';
 import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
 import NotesOutlinedIcon from '@mui/icons-material/NotesOutlined';
@@ -122,7 +129,7 @@ const IdeaRow: React.FC<Props> = ({
                 aria-label={t('idea.forEveryone')}
                 title={t('idea.forEveryone')}
               >
-                👥
+                <PeopleOutlineRoundedIcon fontSize="inherit" />
               </span>
             : <span className={`${styles.assigneeBadge} ${styles.individual}`}>
                 {assignees.join(', ')}
@@ -132,7 +139,8 @@ const IdeaRow: React.FC<Props> = ({
               className={styles.dateBadge}
               title={t('idea.due', { date: idea.deliveryDate })}
             >
-              📅 {formatDay(idea.deliveryDate)}
+              <EventOutlinedIcon fontSize="inherit" />{' '}
+              {formatDay(idea.deliveryDate)}
             </span>
           )}
         </div>
@@ -149,7 +157,7 @@ const IdeaRow: React.FC<Props> = ({
               aria-label={t('idea.overBudget')}
               title={t('idea.overBudget')}
             >
-              ⚠️
+              <WarningAmberRoundedIcon fontSize="inherit" />
             </span>
           )}
         </small>
@@ -192,7 +200,7 @@ const IdeaRow: React.FC<Props> = ({
             event.stopPropagation();
           }}
         >
-          🔗
+          <LinkRoundedIcon fontSize="inherit" />
         </a>
       )}
       <div
@@ -209,7 +217,7 @@ const IdeaRow: React.FC<Props> = ({
           title={t('idea.copy')}
           onClick={onCopy}
         >
-          ❐
+          <ContentCopyOutlinedIcon fontSize="inherit" />
         </button>
         <button
           type="button"
@@ -219,7 +227,7 @@ const IdeaRow: React.FC<Props> = ({
           title={t('idea.edit')}
           onClick={onEdit}
         >
-          ✎
+          <EditOutlinedIcon fontSize="inherit" />
         </button>
         <button
           type="button"
@@ -229,7 +237,7 @@ const IdeaRow: React.FC<Props> = ({
           title={t('idea.delete')}
           onClick={onDelete}
         >
-          ×
+          <CloseRoundedIcon fontSize="inherit" />
         </button>
       </div>
     </div>

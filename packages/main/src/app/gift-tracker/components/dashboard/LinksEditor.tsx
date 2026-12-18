@@ -1,3 +1,4 @@
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { createId } from '../../features/gifts';
@@ -58,7 +59,7 @@ const LinksEditor: React.FC<Props> = ({ links, focusId, onChange }) => {
               onChange(links.filter(({ id }) => id !== link.id));
             }}
           >
-            ×
+            <CloseRoundedIcon fontSize="inherit" />
           </button>
         </div>
       ))}

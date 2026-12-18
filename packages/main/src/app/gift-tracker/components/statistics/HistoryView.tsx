@@ -1,5 +1,9 @@
 'use client';
 
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
+import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
+import BlockRoundedIcon from '@mui/icons-material/BlockRounded';
+import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
@@ -23,6 +27,12 @@ const modeClassNames: Record<HistoryMode, string> = {
   rejected: styles.rejectedMode,
 };
 
+const modeIcons: Record<HistoryMode, React.ReactNode> = {
+  bought: <CheckRoundedIcon fontSize="inherit" />,
+  ideas: <LightbulbOutlinedIcon fontSize="inherit" />,
+  rejected: <BlockRoundedIcon fontSize="inherit" />,
+};
+
 const HistoryView: React.FC = () => {
   const { data } = useGiftTracker();
   const t = useTranslations('giftTracker');
@@ -36,7 +46,9 @@ const HistoryView: React.FC = () => {
 
   return (
     <div>
-      <h3>👤 {t('history.filter')}</h3>
+      <h3>
+        <PersonOutlineRoundedIcon fontSize="inherit" /> {t('history.filter')}
+      </h3>
       <div className={styles.historyControls}>
         <div className={styles.filterCloud}>
           {getPeople(data).map((person) => {
@@ -77,7 +89,7 @@ const HistoryView: React.FC = () => {
                 setMode(option);
               }}
             >
-              {t(`history.${option}`)}
+              {modeIcons[option]} {t(`history.${option}`)}
             </button>
           ))}
         </div>

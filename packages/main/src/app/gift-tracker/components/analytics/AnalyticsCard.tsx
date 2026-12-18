@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 import styles from '../../GiftTracker.module.css';
 
 interface Props {
-  icon: string;
+  icon: React.ReactNode;
   title: string;
   help: string;
   note?: string;

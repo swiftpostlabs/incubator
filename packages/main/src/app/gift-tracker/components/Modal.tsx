@@ -1,3 +1,4 @@
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import { useEffect, useId, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import styles from '../GiftTracker.module.css';
@@ -65,7 +66,7 @@ const Modal: React.FC<Props> = ({
             aria-label={t('close')}
             onClick={onClose}
           >
-            ×
+            <CloseRoundedIcon fontSize="inherit" />
           </button>
         )}
         {description !== undefined && (

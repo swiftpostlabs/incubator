@@ -1,3 +1,4 @@
+import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import { useTranslations } from 'next-intl';
 import { importYear } from '../features/gifts';
 import styles from '../GiftTracker.module.css';
@@ -101,6 +102,7 @@ const YearNavigation: React.FC<Props> = ({ canImport = true }) => {
           title={t('deleteHint', { year: String(selectedYear) })}
           onClick={handleDelete}
         >
+          <DeleteOutlineRoundedIcon fontSize="inherit" />{' '}
           {t('delete', { year: String(selectedYear) })}
         </button>
       </div>

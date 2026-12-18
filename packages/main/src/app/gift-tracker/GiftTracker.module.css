@@ -19,6 +19,12 @@
   --likelihood: #06b6d4;
 }
 
+/* MUI icons sit on the text's baseline like letters, so they look low beside
+   the words they mark. */
+.root :global(.MuiSvgIcon-root) {
+  vertical-align: -0.15em;
+}
+
 .root {
   width: 100%;
   /* The site's body is a flex row one screen tall. Stretched to it, the

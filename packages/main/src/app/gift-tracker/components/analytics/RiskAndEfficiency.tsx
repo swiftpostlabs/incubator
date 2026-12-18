@@ -1,3 +1,7 @@
+import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
+import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
+import HeartBrokenOutlinedIcon from '@mui/icons-material/HeartBrokenOutlined';
+import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import { useTranslations } from 'next-intl';
 import {
   CURRENCY,
@@ -19,7 +23,11 @@ const RiskCard: React.FC<Props> = ({ data }) => {
   const points = getRiskPoints(data);
   const highest = Math.max(0, ...points.map(({ price }) => price)) || 100;
   return (
-    <AnalyticsCard icon="⚠️" title={t('risk')} help={t('riskHelp')}>
+    <AnalyticsCard
+      icon={<WarningAmberRoundedIcon fontSize="inherit" />}
+      title={t('risk')}
+      help={t('riskHelp')}
+    >
       <div className={styles.riskPlot}>
         {points.length === 0 && <EmptyCard message={t('riskEmpty')} />}
         {points.map(({ id, title, price, likelihood, isRisky }) => {
@@ -55,7 +63,11 @@ const SavingsCard: React.FC<Props> = ({ data }) => {
   const t = useTranslations('giftTracker.analytics');
   const rows = getTopSavings(data);
   return (
-    <AnalyticsCard icon="💰" title={t('savings')} help={t('savingsHelp')}>
+    <AnalyticsCard
+      icon={<SavingsOutlinedIcon fontSize="inherit" />}
+      title={t('savings')}
+      help={t('savingsHelp')}
+    >
       {rows.length === 0 && <EmptyCard message={t('savingsEmpty')} />}
       <div className={styles.meterList}>
         {rows.map(({ id, name, year, saved }, index) => (
@@ -79,7 +91,7 @@ const MissedCard: React.FC<Props> = ({ data }) => {
   const rows = getMissedGifts(data);
   return (
     <AnalyticsCard
-      icon="💔"
+      icon={<HeartBrokenOutlinedIcon fontSize="inherit" />}
       title={t('analytics.missed')}
       help={t('analytics.missedHelp')}
       isWide
@@ -106,7 +118,9 @@ const MissedCard: React.FC<Props> = ({ data }) => {
                   <td className={styles.dangerText}>
                     {formatMoney(price, Number.isInteger(price) ? 0 : 2)}
                   </td>
-                  <td>★ {score}</td>
+                  <td>
+                    <StarRoundedIcon fontSize="inherit" /> {score}
+                  </td>
                 </tr>
               ))}
             </tbody>

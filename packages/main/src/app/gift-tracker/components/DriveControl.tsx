@@ -1,3 +1,8 @@
+import CloudDoneOutlinedIcon from '@mui/icons-material/CloudDoneOutlined';
+import CloudOutlinedIcon from '@mui/icons-material/CloudOutlined';
+import CloudSyncOutlinedIcon from '@mui/icons-material/CloudSyncOutlined';
+import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
+import SyncProblemRoundedIcon from '@mui/icons-material/SyncProblemRounded';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { DriveSync, SyncStatus } from '@/features/google-drive-sync';
@@ -5,13 +10,13 @@ import styles from '../GiftTracker.module.css';
 import ConflictDialog from './ConflictDialog';
 import Modal from './Modal';
 
-const icons: Record<SyncStatus, string> = {
-  disconnected: '☁️',
-  connecting: '⏳',
-  syncing: '⏳',
-  synced: '✅',
-  conflict: '⚠️',
-  error: '⚠️',
+const icons: Record<SyncStatus, React.ReactNode> = {
+  disconnected: <CloudOutlinedIcon fontSize="inherit" />,
+  connecting: <CloudSyncOutlinedIcon fontSize="inherit" />,
+  syncing: <CloudSyncOutlinedIcon fontSize="inherit" />,
+  synced: <CloudDoneOutlinedIcon fontSize="inherit" />,
+  conflict: <SyncProblemRoundedIcon fontSize="inherit" />,
+  error: <ErrorOutlineRoundedIcon fontSize="inherit" />,
 };
 
 const formatSavedAt = (savedAt: string): string =>

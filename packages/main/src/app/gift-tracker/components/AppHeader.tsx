@@ -1,3 +1,4 @@
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -82,7 +83,7 @@ const AppHeader: React.FC<Props> = ({
               setIsSettingsOpen(true);
             }}
           >
-            ⚙️ {t('settings.title')}
+            <SettingsOutlinedIcon fontSize="inherit" /> {t('settings.title')}
           </button>
         </div>
       </div>

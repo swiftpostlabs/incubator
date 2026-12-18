@@ -1,5 +1,6 @@
 'use client';
 
+import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import { useCallback, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
@@ -236,7 +237,7 @@ const GiftTrackerShell: React.FC<Props> = ({ fontClassName, children }) => {
                   hideToast();
                 }}
               >
-                ↩ {t('undo')}
+                <UndoRoundedIcon fontSize="inherit" /> {t('undo')}
               </button>
             )}
           </div>
