@@ -3,7 +3,7 @@ import type { GiftActions, GiftData } from './features/gifts';
 
 export interface GiftTrackerState {
   data: GiftData;
-  /** Newest first. */
+  /** Oldest first. */
   years: number[];
   selectedYear: number;
   currentYear: number;

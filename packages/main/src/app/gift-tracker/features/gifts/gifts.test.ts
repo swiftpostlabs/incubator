@@ -347,7 +347,7 @@ describe('cards and years', () => {
     const data = { ...dataOf(person('Ada')), budgets: { 2026: 5, 2025: 6 } };
     const after = removeYear(data, 2026);
     assert.deepEqual(after.budgets, { 2025: 6 });
-    assert.deepEqual(getYears(after, 2027), [2027, 2025]);
+    assert.deepEqual(getYears(after, 2027), [2025, 2027]);
   });
 });
 
@@ -515,7 +515,7 @@ describe('received gifts', () => {
       draft({ date: '2024-12-25' }),
     );
     assert.equal(moved.received[0].year, 2024);
-    assert.deepEqual(getYears(moved, 2026), [2026, 2024]);
+    assert.deepEqual(getYears(moved, 2026), [2024, 2026]);
     assert.deepEqual(removeYear(moved, 2024).received, []);
   });
 

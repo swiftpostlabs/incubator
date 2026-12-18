@@ -21,8 +21,8 @@ const YearNavigation: React.FC<Props> = ({ canImport = true }) => {
     actions,
     runUndoable,
   } = useGiftTracker();
-  // Newest first, so the next entry is the year before.
-  const previousYear = years[years.indexOf(selectedYear) + 1];
+  // Oldest first, so the entry before is the year before.
+  const previousYear = years[years.indexOf(selectedYear) - 1];
 
   const handleAdd = () => {
     const example = String(Math.max(...years) + 1);
