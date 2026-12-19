@@ -1,7 +1,7 @@
 'use client';
 
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import ThemeProvider from '@swiftpost/elysium/core/ThemeProvider';
 import {
@@ -26,7 +26,7 @@ import {
 import type { GiftData } from './features/gifts';
 import styles from './GiftTracker.module.css';
 import { GiftTrackerContext } from './GiftTrackerContext';
-import { giftColors, giftTheme } from './theme';
+import { createGiftTheme, giftColors } from './theme';
 
 // The stylesheet's colours beyond the theme's palette, from one place.
 const colorVariables = {
@@ -63,6 +63,8 @@ const createFreshData = (year: number): GiftData => ({
 interface Props {
   /** Defines the font variable the stylesheet uses. */
   fontClassName: string;
+  /** The same font by name, for the theme. */
+  fontFamily: string;
   children: React.ReactNode;
 }
 
@@ -70,7 +72,12 @@ interface Props {
  * What all pages of the gift tracker share. It stays mounted while moving
  * between them, so the Drive connection, year, and Undo offer survive.
  */
-const GiftTrackerShell: React.FC<Props> = ({ fontClassName, children }) => {
+const GiftTrackerShell: React.FC<Props> = ({
+  fontClassName,
+  fontFamily,
+  children,
+}) => {
+  const giftTheme = useMemo(() => createGiftTheme(fontFamily), [fontFamily]);
   const t = useTranslations('giftTracker');
   const [currentYear] = useState(() => new Date().getFullYear());
   const [freshData] = useState(() => createFreshData(currentYear));

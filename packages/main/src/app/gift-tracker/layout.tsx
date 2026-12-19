@@ -22,7 +22,10 @@ interface Props {
 
 export default function GiftTrackerLayout({ children }: Props) {
   return (
-    <GiftTrackerShell fontClassName={inter.variable}>
+    <GiftTrackerShell
+      fontClassName={inter.variable}
+      fontFamily={inter.style.fontFamily}
+    >
       {children}
     </GiftTrackerShell>
   );

@@ -20,22 +20,23 @@ export const giftColors = {
  * The variables go on `:root`, so dialogs and menus that render outside the
  * page still get them; the prefix keeps them apart from the site's own.
  */
-export const giftTheme = createTheme({
-  ...staticThemeOptions,
-  cssVariables: { cssVarPrefix: 'gift' },
-  palette: {
-    mode: 'dark',
-    primary: { main: '#6366f1', light: '#818cf8' },
-    success: { main: '#10b981' },
-    error: { main: '#ef4444' },
-    warning: { main: '#f59e0b' },
-    info: { main: '#38bdf8' },
-    background: { default: '#0f172a', paper: '#1e293b' },
-    text: { primary: '#f8fafc', secondary: '#94a3b8' },
-    divider: '#334155',
-  },
-  shape: { borderRadius: 8 },
-  typography: {
-    fontFamily: "var(--font-inter), 'Inter', sans-serif",
-  },
-});
+export const createGiftTheme = (fontFamily: string) =>
+  createTheme({
+    ...staticThemeOptions,
+    cssVariables: { cssVarPrefix: 'gift' },
+    palette: {
+      mode: 'dark',
+      primary: { main: '#6366f1', light: '#818cf8' },
+      success: { main: '#10b981' },
+      error: { main: '#ef4444' },
+      warning: { main: '#f59e0b' },
+      info: { main: '#38bdf8' },
+      background: { default: '#0f172a', paper: '#1e293b' },
+      text: { primary: '#f8fafc', secondary: '#94a3b8' },
+      divider: '#334155',
+    },
+    shape: { borderRadius: 8 },
+    // The font itself, not its CSS variable: dialogs and menus render outside
+    // the page's element, where the variable is not set.
+    typography: { fontFamily },
+  });
