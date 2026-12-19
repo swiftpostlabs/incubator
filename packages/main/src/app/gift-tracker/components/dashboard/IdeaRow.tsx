@@ -1,5 +1,4 @@
 import AddLinkOutlinedIcon from '@mui/icons-material/AddLinkOutlined';
-import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
@@ -21,6 +20,7 @@ import ListItemIcon from '@swiftpost/elysium/ui/base/ListItemIcon';
 import ListItemText from '@swiftpost/elysium/ui/base/ListItemText';
 import Menu from '@swiftpost/elysium/ui/base/Menu';
 import MenuItem from '@swiftpost/elysium/ui/base/MenuItem';
+import Tooltip from '@swiftpost/elysium/ui/base/Tooltip';
 import { alpha } from '@swiftpost/elysium/utils/styles/color';
 import {
   CATEGORIES,
@@ -164,7 +164,6 @@ const IdeaRow: React.FC<Props> = ({
   const t = useTranslations('giftTracker');
   const [editing, setEditing] = useState<Editing>(isNew ? 'title' : null);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
-  const [addAnchor, setAddAnchor] = useState<HTMLElement | null>(null);
   // An edit in the row waits for the menu to close: closing gives the focus
   // back to the menu button, which would end an edit started any sooner.
   const pendingAction = useRef<(() => void) | null>(null);
@@ -222,7 +221,6 @@ const IdeaRow: React.FC<Props> = ({
 
   const closeMenus = () => {
     setMenuAnchor(null);
-    setAddAnchor(null);
   };
 
   const menuItems: MenuEntry[] = [
@@ -254,7 +252,7 @@ const IdeaRow: React.FC<Props> = ({
   ];
 
   // Each opens one field in the row, without leaving the list.
-  const addItems: MenuEntry[] = [
+  const addItems = [
     {
       key: 'add-link',
       label: t('idea.addLink'),
@@ -262,7 +260,6 @@ const IdeaRow: React.FC<Props> = ({
       onClick: () => {
         setEditing('link');
       },
-      isInRow: true,
     },
     {
       key: 'add-note',
@@ -271,7 +268,6 @@ const IdeaRow: React.FC<Props> = ({
       onClick: () => {
         setEditing('notes');
       },
-      isInRow: true,
     },
     {
       key: 'add-variant',
@@ -288,7 +284,6 @@ const IdeaRow: React.FC<Props> = ({
         newVariantId.current = variantId;
         setEditing({ variantId, field: 'title' });
       },
-      isInRow: true,
     },
   ];
 
@@ -830,22 +825,34 @@ const IdeaRow: React.FC<Props> = ({
         >
           <MoreVertRoundedIcon fontSize="small" />
         </IconButton>
-        <IconButton
-          size="small"
-          data-testid="idea-quick-add"
-          aria-label={t('idea.quickAdd', { title: idea.title })}
-          aria-haspopup="menu"
-          aria-expanded={addAnchor !== null}
-          onClick={(event) => {
-            setAddAnchor(event.currentTarget);
-          }}
-          sx={{ color: 'text.secondary' }}
-        >
-          <AddRoundedIcon fontSize="small" />
-        </IconButton>
       </Box>
       {renderMenu(menuAnchor, menuItems, 'idea-menu-list')}
-      {renderMenu(addAnchor, addItems, 'idea-add-list')}
+
+      {/* Link on the left, note in the middle, variant on the right. */}
+      <Box
+        sx={{
+          gridColumn: '2 / -1',
+          display: 'flex',
+          justifyContent: 'space-between',
+          mt: 0.25,
+          mb: -0.5,
+          ml: -0.75,
+        }}
+      >
+        {addItems.map(({ key, label, icon, onClick }) => (
+          <Tooltip key={key} title={label}>
+            <IconButton
+              size="small"
+              data-testid={`idea-${key}`}
+              aria-label={`${label}: ${idea.title}`}
+              onClick={onClick}
+              sx={{ color: 'text.secondary' }}
+            >
+              {icon}
+            </IconButton>
+          </Tooltip>
+        ))}
+      </Box>
 
       <Box
         aria-hidden="true"
