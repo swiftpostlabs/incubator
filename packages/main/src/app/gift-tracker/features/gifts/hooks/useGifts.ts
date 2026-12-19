@@ -63,8 +63,8 @@ export const useGifts = (setData: SetGiftData) =>
       importYear: (from: number, to: number) => {
         setData((data) => years.importYear(data, from, to).data);
       },
-      setYearBudget: (year: number, budget: number) => {
-        setData((data) => years.setYearBudget(data, year, budget));
+      setBudgetOffset: (year: number, offset: number) => {
+        setData((data) => years.setBudgetOffset(data, year, offset));
       },
       addMembers: (names: string[]) => {
         setData((data) => received.addMembers(data, names));

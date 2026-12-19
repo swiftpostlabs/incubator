@@ -1,6 +1,7 @@
 import { categoryKeys } from '../constants.ts';
 import type { CategoryKey } from '../constants.ts';
 import type { GiftData, Idea } from '../types.ts';
+import { getYearBudget } from '../utils/budget.ts';
 import {
   getAssignees,
   getBoughtIdeas,
@@ -197,7 +198,7 @@ export const getYearTrends = (data: GiftData, years: number[]) =>
         .flatMap(getBoughtIdeas);
       return {
         year,
-        limit: data.budgets[year] ?? 0,
+        limit: getYearBudget(data, year).limit,
         spent: sumCost(bought),
         averagePrice: getAverageCost(bought),
       };

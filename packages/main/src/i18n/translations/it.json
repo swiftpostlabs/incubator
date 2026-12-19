@@ -267,7 +267,7 @@
           "date": "Ricevuto il",
           "receivers": "Chi l'ha ricevuto",
           "givers": "Chi l'ha regalato",
-          "budget": "Budget dell'anno",
+          "budget": "Modifica al budget dell'anno",
           "other": "Contenuto",
           "cards": "Raggruppati su un dispositivo, modificati sull'altro. Le schede che non tieni vengono scartate, con le loro modifiche.",
           "label": "Nome del link",
@@ -439,6 +439,9 @@
     "stats": {
       "budget": "Budget {year}",
       "limit": "Limite: {currency}",
+      "estimate": "Stima dai budget di ciascuno: {amount}",
+      "offset": "Tua modifica: {amount}",
+      "useEstimate": "Usa la stima",
       "spent": "Speso:",
       "over": "In più: {amount}",
       "left": "Restano: {amount}",

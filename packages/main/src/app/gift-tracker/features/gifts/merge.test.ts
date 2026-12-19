@@ -8,7 +8,7 @@ import { giftMergeRules } from './services/mergeRules.ts';
 import { parseGiftData } from './services/parseGiftData.ts';
 import { addMembers, addReceived } from './services/received.ts';
 import * as recipients from './services/recipients.ts';
-import { addYear, importYear, setYearBudget } from './services/years.ts';
+import { addYear, importYear, setBudgetOffset } from './services/years.ts';
 import { IdeaSchema } from './types.ts';
 import type { GiftData, IdeaDraft } from './types.ts';
 
@@ -17,7 +17,7 @@ const draft = (title: string): IdeaDraft =>
 
 const empty: GiftData = {
   recipients: [],
-  budgets: {},
+  budgetOffsets: {},
   manualYears: [],
   household: [],
   received: [],
@@ -35,7 +35,7 @@ const base: GiftData = {
     }),
     recipients.createRecipient('Bruno', 2026, { id: 'bruno' }),
   ],
-  budgets: { 2026: 300 },
+  budgetOffsets: { 2026: 300 },
   household: ['Gus'],
 };
 
@@ -379,7 +379,7 @@ describe('merging two devices', () => {
       'Hat',
       'Hal',
     );
-    const there = setYearBudget(
+    const there = setBudgetOffset(
       receive(receive(addMembers(base, ['hal', 'Ivy']), 'Pen'), 'Jam'),
       2026,
       400,
@@ -394,7 +394,7 @@ describe('merging two devices', () => {
         ['Hat', 'hal'],
       ],
     );
-    assert.equal(merged.budgets[2026], 400);
+    assert.equal(merged.budgetOffsets[2026], 400);
   });
 
   test('without an agreed copy, both are combined', () => {
@@ -404,12 +404,12 @@ describe('merging two devices', () => {
         'Carla',
         2026,
       ),
-      budgets: { 2026: 500 },
+      budgetOffsets: {},
     };
     const merged = mergeCleanly(here, base, null);
     assert.deepEqual(titlesOf(merged, 'Ada'), ['Mug', 'Scarf']);
     assert.equal(merged.recipients.length, 3);
-    // 500 is only the default of a new device.
-    assert.equal(merged.budgets[2026], 300);
+    // A new device has no change to the estimate, so the other's stays.
+    assert.equal(merged.budgetOffsets[2026], 300);
   });
 });

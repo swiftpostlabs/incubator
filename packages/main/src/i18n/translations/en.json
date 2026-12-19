@@ -267,7 +267,7 @@
           "date": "Received on",
           "receivers": "Who received it",
           "givers": "Who gave it",
-          "budget": "Year budget",
+          "budget": "Change to the year budget",
           "other": "Contents",
           "cards": "Grouped on one device, changed on the other. The cards you do not keep are dropped, with their changes.",
           "label": "Link name",
@@ -439,6 +439,9 @@
     "stats": {
       "budget": "{year} Budget",
       "limit": "Limit: {currency}",
+      "estimate": "Estimated from each person's budget: {amount}",
+      "offset": "Your change: {amount}",
+      "useEstimate": "Use the estimate",
       "spent": "Spent:",
       "over": "Over: {amount}",
       "left": "Left: {amount}",

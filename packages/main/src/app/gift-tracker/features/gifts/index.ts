@@ -1,5 +1,6 @@
 export * from './constants.ts';
 export * from './types.ts';
+export * from './utils/budget.ts';
 export * from './utils/gifts.ts';
 export { getCsvRows } from './services/exportCsv.ts';
 export { parseGiftData } from './services/parseGiftData.ts';

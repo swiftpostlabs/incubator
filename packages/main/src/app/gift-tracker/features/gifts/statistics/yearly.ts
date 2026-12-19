@@ -1,4 +1,5 @@
 import type { GiftData, Recipient } from '../types.ts';
+import { getYearBudget } from '../utils/budget.ts';
 import {
   getAssignees,
   getBoughtIdeas,
@@ -51,7 +52,7 @@ const getEmptyShares = (recipient: Recipient): GiftShare[] =>
 
 export const getYearlyStats = (data: GiftData, year: number) => {
   const recipients = data.recipients.filter((r) => r.year === year);
-  const budget = data.budgets[year] ?? 0;
+  const { estimate, offset, limit: budget } = getYearBudget(data, year);
   const spent = sumCost(recipients.flatMap(getBoughtIdeas));
   const ranking = recipients
     .flatMap((recipient) => {
@@ -62,6 +63,8 @@ export const getYearlyStats = (data: GiftData, year: number) => {
 
   return {
     budget,
+    estimate,
+    offset,
     spent,
     remaining: budget - spent,
     percent: budget > 0 ? (spent / budget) * 100 : 0,

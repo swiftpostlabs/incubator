@@ -1,7 +1,5 @@
 export const CURRENCY = '€';
 
-export const DEFAULT_YEAR_BUDGET = 500;
-
 export const categoryKeys = [
   'NONE',
   'TECH',
