@@ -23,6 +23,7 @@ import { getHistory } from './statistics/history.ts';
 import { getHallOfFame, getYearlyStats } from './statistics/yearly.ts';
 import { IdeaSchema } from './types.ts';
 import { guessCategory } from './utils/category.ts';
+import { getVariantPriceRange } from './utils/gifts.ts';
 import type { GiftData, Idea, ReceivedGiftDraft, Recipient } from './types.ts';
 import {
   getChanges,
@@ -640,5 +641,31 @@ describe('category guess', () => {
   test('no match, no category', () => {
     assert.equal(guessCategory('Something nice'), 'NONE');
     assert.equal(guessCategory(''), 'NONE');
+  });
+});
+
+describe('variant price range', () => {
+  const variant = (price: number) => ({
+    id: String(price),
+    title: 'Model',
+    price,
+    links: [],
+    notes: '',
+  });
+  test('lowest and highest priced variant; unpriced ones skipped', () => {
+    const idea = IdeaSchema.parse({
+      id: 'a',
+      title: 'Lamp',
+      variants: [variant(120), variant(0), variant(79)],
+    });
+    assert.deepEqual(getVariantPriceRange(idea), { min: 79, max: 120 });
+  });
+  test('null without priced variants', () => {
+    const idea = IdeaSchema.parse({
+      id: 'a',
+      title: 'Lamp',
+      variants: [variant(0)],
+    });
+    assert.equal(getVariantPriceRange(idea), null);
   });
 });

@@ -121,3 +121,19 @@ export const getChanges = <TValue extends object>(
         JSON.stringify(value) !== JSON.stringify(before[key as keyof TValue]),
     ),
   ) as Partial<TValue>;
+
+/**
+ * The lowest and highest price among the variants that have one; null when
+ * none does. Shown for a gift without a price of its own.
+ */
+export const getVariantPriceRange = (
+  idea: Idea,
+): { min: number; max: number } | null => {
+  const prices = idea.variants
+    .map(({ price }) => price)
+    .filter((price) => price > 0);
+  if (prices.length === 0) {
+    return null;
+  }
+  return { min: Math.min(...prices), max: Math.max(...prices) };
+};
