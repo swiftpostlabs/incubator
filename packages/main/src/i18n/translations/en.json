@@ -381,6 +381,7 @@
       "deleted": "Deleted option.",
       "menu": "More for {title}",
       "editTitle": "Edit title: {title}",
+      "editLikelihood": "Edit likelihood: {title}",
       "editPrice": "Edit price: {title}",
       "editNotes": "Edit notes: {title}",
       "notesPlaceholder": "Notes, Markdown works…",
