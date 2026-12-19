@@ -137,6 +137,16 @@ const DashboardView: React.FC = () => {
                   });
                 }
               }}
+              onDuplicate={() => {
+                const copyName = window
+                  .prompt(t('card.duplicatePrompt', { name }))
+                  ?.trim();
+                if (copyName) {
+                  runUndoable(t('card.duplicated', { name: copyName }), () => {
+                    actions.duplicateRecipient(id, copyName);
+                  });
+                }
+              }}
               onRemove={() => {
                 if (window.confirm(t('card.confirmDelete', { name }))) {
                   runUndoable(t('card.deleted', { name }), () => {

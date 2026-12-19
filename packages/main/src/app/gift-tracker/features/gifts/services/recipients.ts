@@ -49,6 +49,43 @@ export const updateRecipient = (
   ),
 });
 
+/**
+ * A copy of a card under another name, right after it: the same ideas to
+ * consider, with nothing chosen, bought, given or rated yet.
+ */
+export const duplicateRecipient = (
+  data: GiftData,
+  id: string,
+  name: string,
+): GiftData => {
+  const index = data.recipients.findIndex((recipient) => recipient.id === id);
+  const source = data.recipients[index];
+  if (source === undefined) {
+    return data;
+  }
+  const copy = createRecipient(name, source.year, {
+    targetBudget: source.targetBudget,
+    ideas: source.ideas.map((idea) => ({
+      ...idea,
+      id: createId(),
+      links: idea.links.map((link) => ({ ...link, id: createId() })),
+      variants: idea.variants.map((variant) => ({
+        ...variant,
+        links: variant.links.map((link) => ({ ...link, id: createId() })),
+      })),
+      selected: false,
+      appreciation: 0,
+      rejectionReason: '',
+      boughtDate: '',
+      deliveryDate: '',
+      assignees: null,
+    })),
+  });
+  const recipients = [...data.recipients];
+  recipients.splice(index + 1, 0, copy);
+  return { ...data, recipients };
+};
+
 export const removeRecipient = (data: GiftData, id: string): GiftData => ({
   ...data,
   recipients: data.recipients.filter((recipient) => recipient.id !== id),

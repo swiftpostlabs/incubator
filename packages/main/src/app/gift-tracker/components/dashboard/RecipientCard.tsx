@@ -1,10 +1,19 @@
 import CallSplitRoundedIcon from '@mui/icons-material/CallSplitRounded';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
+import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
-import { useState } from 'react';
+import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
+import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import Box from '@swiftpost/elysium/ui/base/Box';
+import IconButton from '@swiftpost/elysium/ui/base/IconButton';
+import ListItemIcon from '@swiftpost/elysium/ui/base/ListItemIcon';
+import ListItemText from '@swiftpost/elysium/ui/base/ListItemText';
+import Menu from '@swiftpost/elysium/ui/base/Menu';
+import MenuItem from '@swiftpost/elysium/ui/base/MenuItem';
+import Stack from '@swiftpost/elysium/ui/base/Stack';
 import {
   CURRENCY,
   getBoughtIdeas,
@@ -14,6 +23,8 @@ import {
 } from '../../features/gifts';
 import type { GiftActions, Idea, Recipient } from '../../features/gifts';
 import { formatMoney } from '../formatMoney';
+import InlineText from '../InlineText';
+import { parsePrice } from '../parsePrice';
 import styles from '../../GiftTracker.module.css';
 import IdeaDetailsDialog from './IdeaDetailsDialog';
 import IdeaForm from './IdeaForm';
@@ -70,6 +81,7 @@ interface Props {
   onCopyIdea: (idea: Idea) => void;
   onDeleteIdea: (idea: Idea) => void;
   onDismissGroup: () => void;
+  onDuplicate: () => void;
   onRemove: () => void;
   onToggleArchived: () => void;
 }
@@ -80,6 +92,7 @@ const RecipientCard: React.FC<Props> = ({
   onCopyIdea,
   onDeleteIdea,
   onDismissGroup,
+  onDuplicate,
   onRemove,
   onToggleArchived,
 }) => {
@@ -87,6 +100,12 @@ const RecipientCard: React.FC<Props> = ({
   const [isAdding, setIsAdding] = useState(false);
   const [detailsId, setDetailsId] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('default');
+  const [isEditingBudget, setIsEditingBudget] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const closeMenu = () => {
+    setIsMenuOpen(false);
+  };
 
   const { id, name, members, ideas, isArchived, targetBudget } = recipient;
   // The live idea, so a choice made in the dialog shows at once; gone if deleted.
@@ -102,90 +121,125 @@ const RecipientCard: React.FC<Props> = ({
       className={`${styles.recipientCard} ${isArchived ? styles.archived : ''}`}
       aria-label={name}
     >
-      <div className={styles.cardHeader}>
-        <div className={styles.cardHeaderTop}>
-          <h2>{name}</h2>
-          <div className={styles.cardActions}>
-            {isGroup(recipient) && (
-              <button
-                type="button"
-                data-testid="group-dismiss"
-                className={`${styles.iconBtn} ${styles.split}`}
-                aria-label={t('card.dismissGroup')}
-                title={`${t('card.dismissGroup')} (${members.join(', ')})`}
-                onClick={onDismissGroup}
-              >
-                <CallSplitRoundedIcon fontSize="inherit" />
-              </button>
-            )}
-            <button
-              type="button"
-              className={`${styles.iconBtn} ${styles.archive}`}
-              aria-label={archiveLabel}
-              title={archiveLabel}
-              onClick={onToggleArchived}
-            >
-              {isArchived ?
-                <UndoRoundedIcon fontSize="inherit" />
-              : <CheckRoundedIcon fontSize="inherit" />}
-            </button>
-            <button
-              type="button"
-              data-testid="person-delete"
-              className={`${styles.iconBtn} ${styles.delete}`}
-              aria-label={t('card.delete')}
-              title={t('card.delete')}
-              onClick={onRemove}
-            >
-              <CloseRoundedIcon fontSize="inherit" />
-            </button>
-          </div>
-        </div>
-        <div className={styles.cardMetaRow}>
-          <div className={styles.budgetControl}>
-            {/* Nothing picked yet: nothing spent or saved to speak of. */}
-            {bought.length > 0 && (
-              <>
-                <BudgetStatus spent={spent} limit={targetBudget} />
-                <span className={styles.budgetDivider}>/</span>
-              </>
-            )}
-            <input
-              data-testid="card-budget"
-              className={styles.budgetInput}
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="any"
-              aria-label={t('card.targetBudget')}
-              title={t('card.targetBudget')}
-              placeholder={t('card.limit')}
-              value={targetBudget || ''}
-              onChange={(event) => {
-                actions.setTargetBudget(
-                  id,
-                  Math.max(0, parseFloat(event.target.value) || 0),
-                );
-              }}
-            />
-          </div>
-          <select
-            className={styles.sortSelect}
-            aria-label={t('card.sort')}
-            title={t('card.sort')}
-            value={sortKey}
-            onChange={(event) => {
-              setSortKey(event.target.value as SortKey);
+      <Stack direction="row" alignItems="center" gap={0.5} sx={{ mb: 1.5 }}>
+        <Box
+          component="h2"
+          sx={{
+            m: 0,
+            flex: 1,
+            minWidth: 0,
+            fontSize: '1.25rem',
+            overflowWrap: 'anywhere',
+          }}
+        >
+          {name}
+        </Box>
+        <InlineText
+          value={targetBudget > 0 ? String(targetBudget) : ''}
+          label={t('card.targetBudget')}
+          testId="card-budget"
+          inputMode="decimal"
+          isSelectedOnEdit
+          placeholder={t('idea.noPrice', { currency: CURRENCY })}
+          isEditing={isEditingBudget}
+          onEditingChange={setIsEditingBudget}
+          onSave={(text) => {
+            const amount = text === '' ? 0 : parsePrice(text);
+            if (amount !== null) {
+              actions.setTargetBudget(id, Math.max(0, amount));
+            }
+          }}
+          sx={{
+            flexShrink: 0,
+            maxWidth: 170,
+            textAlign: 'right',
+            fontSize: '0.85rem',
+            color: 'text.secondary',
+          }}
+        >
+          {t('card.budgetShown', {
+            amount:
+              targetBudget > 0 ? formatMoney(targetBudget) : t('card.noBudget'),
+          })}
+        </InlineText>
+        <IconButton
+          size="small"
+          data-testid="person-done"
+          aria-label={archiveLabel}
+          title={archiveLabel}
+          onClick={() => {
+            // Done hides the card, so ask; bringing it back needs no question.
+            if (isArchived || window.confirm(t('card.confirmDone', { name }))) {
+              onToggleArchived();
+            }
+          }}
+        >
+          {isArchived ?
+            <UndoRoundedIcon fontSize="small" />
+          : <CheckRoundedIcon fontSize="small" />}
+        </IconButton>
+        <IconButton
+          size="small"
+          ref={menuButton}
+          data-testid="person-menu"
+          aria-label={t('card.more', { name })}
+          aria-haspopup="menu"
+          aria-expanded={isMenuOpen}
+          onClick={() => {
+            setIsMenuOpen(true);
+          }}
+        >
+          <MoreVertRoundedIcon fontSize="small" />
+        </IconButton>
+        <Menu
+          anchorEl={menuButton.current}
+          open={isMenuOpen}
+          // Locking the scroll removes the scrollbar and shifts the page.
+          disableScrollLock
+          onClose={closeMenu}
+        >
+          <MenuItem
+            data-testid="person-duplicate"
+            onClick={() => {
+              closeMenu();
+              onDuplicate();
             }}
           >
-            {sortKeys.map((key) => (
-              <option key={key} value={key}>
-                {t(`sort.${key}`, { currency: CURRENCY })}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+            <ListItemIcon>
+              <ContentCopyRoundedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>{t('card.duplicate')}</ListItemText>
+          </MenuItem>
+          {isGroup(recipient) && (
+            <MenuItem
+              data-testid="group-dismiss"
+              title={members.join(', ')}
+              onClick={() => {
+                closeMenu();
+                onDismissGroup();
+              }}
+            >
+              <ListItemIcon>
+                <CallSplitRoundedIcon fontSize="small" />
+              </ListItemIcon>
+              <ListItemText>{t('card.dismissGroup')}</ListItemText>
+            </MenuItem>
+          )}
+          <MenuItem
+            data-testid="person-delete"
+            sx={{ color: 'error.light' }}
+            onClick={() => {
+              closeMenu();
+              onRemove();
+            }}
+          >
+            <ListItemIcon sx={{ color: 'inherit' }}>
+              <DeleteOutlineRoundedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>{t('card.delete')}</ListItemText>
+          </MenuItem>
+        </Menu>
+      </Stack>
 
       <div className={styles.selectedGiftPreview}>
         {bought.length === 0 && (
@@ -214,17 +268,44 @@ const RecipientCard: React.FC<Props> = ({
             </div>
           );
         })}
-        {bought.length > 0 && targetBudget === 0 && (
+        {/* Nothing picked yet: nothing spent or saved to speak of. */}
+        {bought.length > 0 && (
           <div className={styles.previewTotal}>
-            {t('total')}: {formatMoney(spent)}
+            {targetBudget === 0 ?
+              `${t('total')}: ${formatMoney(spent)}`
+            : <BudgetStatus spent={spent} limit={targetBudget} />}
           </div>
         )}
       </div>
 
       <div className={styles.ideasList}>
-        <h3 className={styles.optionsHeading}>
-          {t('card.options', { count: ideas.length })}
-        </h3>
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="space-between"
+          gap={1}
+        >
+          <h3 className={styles.optionsHeading}>
+            {t('card.options', { count: ideas.length })}
+          </h3>
+          {ideas.length > 1 && (
+            <select
+              className={styles.sortSelect}
+              aria-label={t('card.sort')}
+              title={t('card.sort')}
+              value={sortKey}
+              onChange={(event) => {
+                setSortKey(event.target.value as SortKey);
+              }}
+            >
+              {sortKeys.map((key) => (
+                <option key={key} value={key}>
+                  {t(`sort.${key}`, { currency: CURRENCY })}
+                </option>
+              ))}
+            </select>
+          )}
+        </Stack>
         {sortedIdeas.map((idea) => (
           <IdeaRow
             key={idea.id}

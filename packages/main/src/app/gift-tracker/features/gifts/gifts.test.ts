@@ -10,6 +10,7 @@ import {
   chooseVariant,
   copyIdea,
   createRecipient,
+  duplicateRecipient,
   updateIdea,
 } from './services/recipients.ts';
 import {
@@ -667,5 +668,54 @@ describe('variant price range', () => {
       variants: [variant(0)],
     });
     assert.equal(getVariantPriceRange(idea), null);
+  });
+});
+
+describe('duplicate a person', () => {
+  const scarf = idea({
+    id: 'i1',
+    selected: true,
+    appreciation: 8,
+    boughtDate: '2026-12-01',
+    assignees: ['Ada'],
+    links: [{ id: 'l1', label: '', url: 'shop.example/scarf' }],
+  });
+  const ada = createRecipient('Ada', 2026, {
+    ideas: [scarf],
+    targetBudget: 50,
+  });
+  const bruno = createRecipient('Bruno', 2026);
+  const parsed = parseGiftData({ recipients: [ada, bruno] });
+  assert.ok(parsed);
+  const data = parsed;
+
+  test('adds the copy right after the original, under the new name', () => {
+    const { recipients } = duplicateRecipient(data, ada.id, 'Carla');
+    assert.deepEqual(
+      recipients.map((r) => r.name),
+      ['Ada', 'Carla', 'Bruno'],
+    );
+    assert.equal(recipients[1]?.targetBudget, 50);
+    assert.equal(recipients[1]?.year, 2026);
+  });
+
+  test('copies the ideas fresh: new ids, nothing chosen, bought or rated', () => {
+    const copy = duplicateRecipient(data, ada.id, 'Carla').recipients[1]
+      ?.ideas[0];
+    assert.ok(copy);
+    assert.equal(copy.title, scarf.title);
+    assert.notEqual(copy.id, scarf.id);
+    assert.notEqual(copy.links[0]?.id, 'l1');
+    assert.equal(copy.links[0]?.url, 'shop.example/scarf');
+    assert.equal(copy.selected, false);
+    assert.equal(copy.appreciation, 0);
+    assert.equal(copy.boughtDate, '');
+    assert.equal(copy.assignees, null);
+  });
+
+  test('leaves the original untouched', () => {
+    const before = structuredClone(data);
+    duplicateRecipient(data, ada.id, 'Carla');
+    assert.deepEqual(data, before);
   });
 });
