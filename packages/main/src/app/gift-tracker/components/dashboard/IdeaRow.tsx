@@ -45,7 +45,7 @@ import StatusBadge from '../StatusBadge';
 /** Taps on these do their own thing rather than opening the details. */
 const CONTROLS = 'a, button, input, textarea, select, label, [role="button"]';
 
-/** A variant's links, each named by its label or its site, to check at a glance. */
+/** A variant's links, each named by its site, to check at a glance. */
 const VariantLinks: React.FC<{ links: IdeaLink[] }> = ({ links }) => {
   const safe = links.flatMap((link) => {
     const href = toSafeUrl(link.url);
@@ -81,7 +81,7 @@ const VariantLinks: React.FC<{ links: IdeaLink[] }> = ({ links }) => {
           }}
         >
           <LinkRoundedIcon fontSize="inherit" />
-          {link.label || new URL(link.href).hostname.replace(/^www\./, '')}
+          {new URL(link.href).hostname.replace(/^www\./, '')}
         </Box>
       ))}
     </Box>
