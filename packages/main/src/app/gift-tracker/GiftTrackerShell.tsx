@@ -190,6 +190,9 @@ const GiftTrackerShell: React.FC<Props> = ({
       <div className={`${styles.root} ${fontClassName}`} style={colorVariables}>
         <div className={styles.appContainer}>
           <AppHeader
+            onHome={() => {
+              setSelectedYear(currentYear);
+            }}
             driveControl={
               drive.isAvailable ?
                 <DriveControl

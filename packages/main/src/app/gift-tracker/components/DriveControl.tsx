@@ -5,18 +5,31 @@ import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import SyncProblemRoundedIcon from '@mui/icons-material/SyncProblemRounded';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import IconButton from '@swiftpost/elysium/ui/base/IconButton';
+import Tooltip from '@swiftpost/elysium/ui/base/Tooltip';
 import type { DriveSync, SyncStatus } from '@/features/google-drive-sync';
 import styles from '../GiftTracker.module.css';
 import ConflictDialog from './ConflictDialog';
 import Modal from './Modal';
 
 const icons: Record<SyncStatus, React.ReactNode> = {
-  disconnected: <CloudOutlinedIcon fontSize="inherit" />,
-  connecting: <CloudSyncOutlinedIcon fontSize="inherit" />,
-  syncing: <CloudSyncOutlinedIcon fontSize="inherit" />,
-  synced: <CloudDoneOutlinedIcon fontSize="inherit" />,
-  conflict: <SyncProblemRoundedIcon fontSize="inherit" />,
-  error: <ErrorOutlineRoundedIcon fontSize="inherit" />,
+  disconnected: <CloudOutlinedIcon />,
+  connecting: <CloudSyncOutlinedIcon />,
+  syncing: <CloudSyncOutlinedIcon />,
+  synced: <CloudDoneOutlinedIcon />,
+  conflict: <SyncProblemRoundedIcon />,
+  error: <ErrorOutlineRoundedIcon />,
+};
+
+/** Grey until connected; green when in step; amber when it needs a look. */
+const getColor = (status: SyncStatus, needsReconnect: boolean) => {
+  if (needsReconnect || status === 'error' || status === 'conflict') {
+    return 'warning';
+  }
+  if (status === 'synced') {
+    return 'success';
+  }
+  return status === 'disconnected' ? 'default' : 'primary';
 };
 
 const formatSavedAt = (savedAt: string): string =>
@@ -190,22 +203,18 @@ const DriveControl: React.FC<Props> = ({
 
   return (
     <>
-      <button
-        type="button"
-        data-testid="drive-button"
-        data-status={needsReconnect ? 'reconnect' : status}
-        className={
-          status === 'error' || status === 'conflict' ?
-            styles.driveWarning
-          : styles.active
-        }
-        aria-label={`${t('drive.title')}: ${stateLabel}`}
-        title={stateLabel}
-        onClick={onPress}
-      >
-        <span aria-hidden="true">{icons[status]}</span>{' '}
-        {needsReconnect ? t('drive.reconnect') : t('drive.button')}
-      </button>
+      {/* Icon only: the state shows on hover, focus, or a long press. */}
+      <Tooltip title={`${t('drive.title')}: ${stateLabel}`}>
+        <IconButton
+          data-testid="drive-button"
+          data-status={needsReconnect ? 'reconnect' : status}
+          aria-label={`${t('drive.title')}: ${stateLabel}`}
+          color={getColor(status, needsReconnect)}
+          onClick={onPress}
+        >
+          {icons[status]}
+        </IconButton>
+      </Tooltip>
       {isOpen && items && (
         <ConflictDialog
           conflicts={items}

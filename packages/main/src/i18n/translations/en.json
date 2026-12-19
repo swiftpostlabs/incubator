@@ -149,7 +149,7 @@
   },
   "giftTracker": {
     "title": "Gift Tracker",
-    "heading": "GiftTracker",
+    "heading": "Gift Tracker",
     "loading": "Loading...",
     "save": "Save",
     "cancel": "Cancel",
@@ -161,6 +161,7 @@
     "sharedGift": "Shared gift ({name})",
     "nav": {
       "label": "Views",
+      "more": "More",
       "dashboard": "Dashboard",
       "received": "Received",
       "stats": "Stats",
@@ -184,7 +185,7 @@
       "confirmRestore": "Replace all current data with this backup?",
       "confirmRestoreDrive": "Replace the data on this device and in your Google Drive with this backup? Changes another device has not synced yet are added to it.",
       "restored": "Backup restored.",
-      "invalidFile": "This file is not a GiftTracker backup. Nothing was changed.",
+      "invalidFile": "This file is not a Gift Tracker backup. Nothing was changed.",
       "confirmReset": "Delete ALL gift tracker data on this device?",
       "confirmResetDrive": "Delete ALL gift tracker data on this device and in your Google Drive?",
       "confirmResetLinked": "Delete ALL gift tracker data on this device? Google Drive is not connected, so its copy stays and loads again when you reconnect.",
@@ -223,7 +224,7 @@
         "newerVersion": "Your Google Drive holds data from a newer version of this page. Reload the page to update it.",
         "request": "Google Drive could not be reached. Your changes are safe on this device."
       },
-      "noticeEmpty": "Already use GiftTracker on another device? Load your data from Google Drive. New here? Connect to save automatically.",
+      "noticeEmpty": "Already use Gift Tracker on another device? Load your data from Google Drive. New here? Connect to save automatically.",
       "noticeLinked": "Not connected to Google Drive. Reconnect to load the latest data and save your changes automatically.",
       "noticeAction": "Open Google Drive",
       "merge": {
