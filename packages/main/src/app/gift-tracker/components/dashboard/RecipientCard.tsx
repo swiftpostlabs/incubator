@@ -35,6 +35,7 @@ import { parsePrice } from '../parsePrice';
 import styles from '../../GiftTracker.module.css';
 import IdeaDetailsDialog from './IdeaDetailsDialog';
 import { useGiftTracker } from '../../GiftTrackerContext';
+import ResearchChip from '../ResearchChip';
 import AiPromptsDialog from './AiPromptsDialog';
 import IdeaRow from './IdeaRow';
 
@@ -176,39 +177,55 @@ const RecipientCard: React.FC<Props> = ({
               testId="card-name"
             />
           </Box>
-          {/* An icon in place of the words; they show on hover or a long press. */}
-          <Tooltip title={t('card.targetBudget')}>
-            <Stack
-              direction="row"
-              alignItems="center"
-              gap={0.5}
-              data-testid="card-budget-row"
-              sx={{ alignSelf: 'flex-start', color: 'text.secondary' }}
-            >
-              <DataUsageRoundedIcon fontSize="small" aria-hidden="true" />
-              <InlineText
-                value={targetBudget > 0 ? String(targetBudget) : ''}
-                label={t('card.targetBudget')}
-                testId="card-budget"
-                inputMode="decimal"
-                isSelectedOnEdit
-                placeholder={t('idea.noPrice', { currency: CURRENCY })}
-                isEditing={isEditingBudget}
-                onEditingChange={setIsEditingBudget}
-                onSave={(text) => {
-                  const amount = text === '' ? 0 : parsePrice(text);
-                  if (amount !== null) {
-                    actions.setTargetBudget(id, Math.max(0, amount));
-                  }
-                }}
-                sx={{ fontSize: '0.85rem', color: 'text.secondary' }}
+          <Stack
+            direction="row"
+            alignItems="center"
+            flexWrap="wrap"
+            columnGap={1.5}
+            rowGap={0.5}
+          >
+            {/* An icon in place of the words; they show on hover or a long press. */}
+            <Tooltip title={t('card.targetBudget')}>
+              <Stack
+                direction="row"
+                alignItems="center"
+                gap={0.5}
+                data-testid="card-budget-row"
+                sx={{ alignSelf: 'flex-start', color: 'text.secondary' }}
               >
-                {targetBudget > 0 ?
-                  formatMoney(targetBudget)
-                : t('card.noBudget')}
-              </InlineText>
-            </Stack>
-          </Tooltip>
+                <DataUsageRoundedIcon fontSize="small" aria-hidden="true" />
+                <InlineText
+                  value={targetBudget > 0 ? String(targetBudget) : ''}
+                  label={t('card.targetBudget')}
+                  testId="card-budget"
+                  inputMode="decimal"
+                  isSelectedOnEdit
+                  placeholder={t('idea.noPrice', { currency: CURRENCY })}
+                  isEditing={isEditingBudget}
+                  onEditingChange={setIsEditingBudget}
+                  onSave={(text) => {
+                    const amount = text === '' ? 0 : parsePrice(text);
+                    if (amount !== null) {
+                      actions.setTargetBudget(id, Math.max(0, amount));
+                    }
+                  }}
+                  sx={{ fontSize: '0.85rem', color: 'text.secondary' }}
+                >
+                  {targetBudget > 0 ?
+                    formatMoney(targetBudget)
+                  : t('card.noBudget')}
+                </InlineText>
+              </Stack>
+            </Tooltip>
+            <ResearchChip
+              isResearched={recipient.isResearched}
+              onToggle={() => {
+                actions.setResearched(id, !recipient.isResearched);
+              }}
+              subject={name}
+              testId="person-researched"
+            />
+          </Stack>
         </Stack>
         <IconButton
           size="small"
