@@ -539,6 +539,7 @@
       "addVariant": "Variante",
       "variantTitle": "Marca o modello",
       "variantPrice": "Prezzo {currency}",
+      "duplicateVariant": "Duplica per un altro negozio",
       "removeVariant": "Rimuovi variante",
       "unchosen": "Nessuna variante scelta.",
       "priceFromVariant": "Prezzo deciso dalla variante scelta: {title}"

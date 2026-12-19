@@ -1,5 +1,6 @@
 import AddLinkOutlinedIcon from '@mui/icons-material/AddLinkOutlined';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
 import { useRef, useState } from 'react';
@@ -159,6 +160,20 @@ const IdeaForm: React.FC<Props> = ({ onSave, onCancel }) => {
         : variant,
       ),
     );
+  };
+
+  /** The same item at another shop: a copy with an empty link to fill in. */
+  const duplicate = (variant: Entry) => {
+    const link = newLink();
+    setFocusId(link.id);
+    setVariants((current) => {
+      const index = current.indexOf(variant);
+      return [
+        ...current.slice(0, index + 1),
+        { ...variant, id: createId(), links: [link] },
+        ...current.slice(index + 1),
+      ];
+    });
   };
 
   const removeButton = (onClick: () => void, label: string) => (
@@ -395,19 +410,32 @@ const IdeaForm: React.FC<Props> = ({ onSave, onCancel }) => {
               }, t('details.removeLink'))}
             </Box>
           ))}
-          <Button
-            size="small"
-            data-testid="idea-variant-add-link"
-            startIcon={<AddLinkOutlinedIcon />}
-            onClick={() => {
-              const link = newLink();
-              setFocusId(link.id);
-              changeVariantLinks(variant.id, (current) => [...current, link]);
-            }}
-            sx={{ alignSelf: 'flex-start' }}
-          >
-            {t('details.addLink')}
-          </Button>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+            <Button
+              size="small"
+              data-testid="idea-variant-add-link"
+              startIcon={<AddLinkOutlinedIcon />}
+              onClick={() => {
+                const link = newLink();
+                setFocusId(link.id);
+                changeVariantLinks(variant.id, (current) => [...current, link]);
+              }}
+            >
+              {t('details.addLink')}
+            </Button>
+            <Button
+              size="small"
+              color="inherit"
+              data-testid="idea-variant-duplicate"
+              startIcon={<ContentCopyOutlinedIcon />}
+              onClick={() => {
+                duplicate(variant);
+              }}
+              sx={{ color: 'text.secondary' }}
+            >
+              {t('details.duplicateVariant')}
+            </Button>
+          </Box>
         </Stack>
       ))}
 

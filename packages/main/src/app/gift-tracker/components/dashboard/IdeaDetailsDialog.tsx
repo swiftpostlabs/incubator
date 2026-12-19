@@ -1,5 +1,6 @@
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import RadioButtonCheckedRoundedIcon from '@mui/icons-material/RadioButtonCheckedRounded';
 import RadioButtonUncheckedRoundedIcon from '@mui/icons-material/RadioButtonUncheckedRounded';
@@ -339,6 +340,21 @@ const IdeaDetailsDialog: React.FC<Props> = ({
     update({
       variants: idea.variants.filter(({ id }) => id !== variantId),
       chosenVariant: idea.chosenVariant === variantId ? '' : idea.chosenVariant,
+    });
+  };
+
+  /**
+   * The same item at another shop: a copy right after it, without the
+   * links, since the shop's link is what differs.
+   */
+  const duplicateVariant = (variant: Variant) => {
+    const index = idea.variants.indexOf(variant);
+    update({
+      variants: [
+        ...idea.variants.slice(0, index + 1),
+        { ...variant, id: createId(), links: [] },
+        ...idea.variants.slice(index + 1),
+      ],
     });
   };
 
@@ -719,6 +735,18 @@ const IdeaDetailsDialog: React.FC<Props> = ({
                       updateVariant(variant.id, { links });
                     }}
                   />
+                  <Button
+                    size="small"
+                    color="inherit"
+                    data-testid="variant-duplicate"
+                    startIcon={<ContentCopyOutlinedIcon />}
+                    onClick={() => {
+                      duplicateVariant(variant);
+                    }}
+                    sx={{ alignSelf: 'flex-start', color: 'text.secondary' }}
+                  >
+                    {t('details.duplicateVariant')}
+                  </Button>
                 </Stack>
               );
             })}
