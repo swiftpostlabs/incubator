@@ -29,6 +29,7 @@ import {
   getAssignees,
   getCost,
   getMainLink,
+  getVariantPriceRange,
   toSafeUrl,
 } from '../../features/gifts';
 import type { Idea, IdeaLink, Variant } from '../../features/gifts';
@@ -287,8 +288,14 @@ const IdeaRow: React.FC<Props> = ({
 
   // With a chosen variant, the price is the variant's: edit it there.
   const noPrice = t('idea.noPrice', { currency: CURRENCY });
+  const range = getVariantPriceRange(idea);
+  // Without a price of its own, the variants' prices give an idea of it.
+  const rangeText =
+    range === null ? noPrice
+    : range.min === range.max ? formatMoney(range.min)
+    : `${formatMoney(range.min)}–${formatMoney(range.max)}`;
   const priceText =
-    idea.price === 0 ? noPrice : formatMoney(hasChosen ? idea.price : cost);
+    idea.price === 0 ? rangeText : formatMoney(hasChosen ? idea.price : cost);
   const metaItems: React.ReactNode[] = [
     <span key="price">
       {idea.qty > 1 && idea.price > 0 && `${idea.qty} × `}
