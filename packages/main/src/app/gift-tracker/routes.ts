@@ -9,7 +9,6 @@ export const routes = {
   history: '/gift-tracker/history',
   hallOfFame: '/gift-tracker/hall-of-fame',
   analytics: '/gift-tracker/analytics',
-  settings: '/gift-tracker/settings',
 } as const;
 
 export type RouteKey = keyof typeof routes;

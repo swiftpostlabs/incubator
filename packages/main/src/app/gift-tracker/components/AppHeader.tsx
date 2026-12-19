@@ -104,14 +104,14 @@ const AppHeader: React.FC<Props> = ({ driveControl, onHome, dataActions }) => {
           </Box>
         </Box>
         {driveControl}
-        {/* Phones: settings behind ☰. Wider screens have a Settings tab. */}
+        {/* Settings open in a drawer from ☰ on every screen size. */}
         <IconButton
           data-testid="settings-open"
           aria-label={t('settings.title')}
           onClick={() => {
             setIsSettingsOpen(true);
           }}
-          sx={{ display: onPhone, color: 'text.secondary' }}
+          sx={{ color: 'text.secondary' }}
         >
           <MenuRoundedIcon />
         </IconButton>
@@ -124,8 +124,6 @@ const AppHeader: React.FC<Props> = ({ driveControl, onHome, dataActions }) => {
       >
         {mainKeys.map((key) => renderLink(key))}
         {moreKeys.map((key) => renderLink(key, fromTablet))}
-        <Box sx={{ flex: 1, display: fromTablet }} />
-        {renderLink('settings', fromTablet)}
         <Box
           component="button"
           type="button"
