@@ -59,9 +59,9 @@ const trimPath = (path: string) => path.replace(/\/$/, '');
 const driveFormat: SyncFormat<GiftData> = {
   fileName: 'gift-tracker.json',
   // 2 added received gifts, 3 links and variants, 4 kept budgets as changes
-  // to an estimate, and 5 marked people and options as researched; an older
-  // page would drop or misread them.
-  version: 5,
+  // to an estimate, 5 marked people and options as researched, and 6 gave
+  // people notes; an older page would drop or misread them.
+  version: 6,
   parse: parseGiftData,
   isEmpty: ({ recipients, manualYears, household, received }) =>
     [recipients, manualYears, household, received].every(

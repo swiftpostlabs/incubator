@@ -3,6 +3,7 @@ import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
+import NotesOutlinedIcon from '@mui/icons-material/NotesOutlined';
 import GroupAddOutlinedIcon from '@mui/icons-material/GroupAddOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
@@ -35,6 +36,7 @@ import { parsePrice } from '../parsePrice';
 import styles from '../../GiftTracker.module.css';
 import IdeaDetailsDialog from './IdeaDetailsDialog';
 import { useGiftTracker } from '../../GiftTrackerContext';
+import Markdown from '../Markdown';
 import ResearchChip from '../ResearchChip';
 import AiPromptsDialog from './AiPromptsDialog';
 import IdeaRow from './IdeaRow';
@@ -131,6 +133,8 @@ const RecipientCard: React.FC<Props> = ({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAiOpen, setIsAiOpen] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
+  const [isEditingNotes, setIsEditingNotes] = useState(false);
+  const afterMenu = useRef<(() => void) | null>(null);
   const closeMenu = () => {
     setIsMenuOpen(false);
   };
@@ -270,7 +274,34 @@ const RecipientCard: React.FC<Props> = ({
           // Locking the scroll removes the scrollbar and shifts the page.
           disableScrollLock
           onClose={closeMenu}
+          slotProps={{
+            transition: {
+              onExited: () => {
+                const action = afterMenu.current;
+                afterMenu.current = null;
+                action?.();
+              },
+            },
+          }}
         >
+          {recipient.notes === '' && (
+            <MenuItem
+              data-testid="person-add-note"
+              onClick={() => {
+                closeMenu();
+                // Closing gives the focus back to the menu button, which
+                // would end an edit started any sooner.
+                afterMenu.current = () => {
+                  setIsEditingNotes(true);
+                };
+              }}
+            >
+              <ListItemIcon>
+                <NotesOutlinedIcon fontSize="small" />
+              </ListItemIcon>
+              <ListItemText>{t('idea.addNote')}</ListItemText>
+            </MenuItem>
+          )}
           <MenuItem
             data-testid="person-ai"
             onClick={() => {
@@ -337,6 +368,30 @@ const RecipientCard: React.FC<Props> = ({
           </MenuItem>
         </Menu>
       </Stack>
+
+      {(recipient.notes !== '' || isEditingNotes) && (
+        <InlineText
+          value={recipient.notes}
+          onSave={(notes) => {
+            actions.setRecipientNotes(id, notes);
+          }}
+          isEditing={isEditingNotes}
+          onEditingChange={setIsEditingNotes}
+          label={t('card.editNotes', { name })}
+          testId="person-notes"
+          isMultiline
+          placeholder={t('card.notesPlaceholder')}
+          sx={{
+            display: 'block',
+            mt: -0.5,
+            mb: 1.5,
+            color: 'text.secondary',
+            fontSize: '0.9rem',
+          }}
+        >
+          <Markdown text={recipient.notes} isPreview />
+        </InlineText>
+      )}
 
       <div className={styles.selectedGiftPreview}>
         {bought.length === 0 && (

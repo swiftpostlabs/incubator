@@ -61,7 +61,11 @@ export const importYear = (
         recipient.year === from && !existing.has(recipient.name.toLowerCase()),
     )
     .map((recipient) =>
-      createRecipient(recipient.name, to, { members: recipient.members }),
+      createRecipient(recipient.name, to, {
+        members: recipient.members,
+        // What is known about the person still holds; the plans start over.
+        notes: recipient.notes,
+      }),
     );
   return {
     data: { ...data, recipients: [...data.recipients, ...imported] },

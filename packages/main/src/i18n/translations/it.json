@@ -363,7 +363,9 @@
       "addOption": "Aggiungi opzione",
       "editName": "Modifica nome: {name}",
       "groupWith": "Raggruppa con…",
-      "groupTitle": "Raggruppa {name} con…"
+      "groupTitle": "Raggruppa {name} con…",
+      "editNotes": "Modifica note: {name}",
+      "notesPlaceholder": "Su di loro: taglie, gusti, cosa hanno già"
     },
     "sort": {
       "default": "Ordine di inserimento",
@@ -405,7 +407,8 @@
       "details": "Dettagli",
       "addNote": "Aggiungi nota",
       "linkPlaceholder": "Incolla un link, Invio lo aggiunge",
-      "link": "Link"
+      "link": "Link",
+      "editVariantNotes": "Modifica note: {title}"
     },
     "form": {
       "name": "Nome regalo",

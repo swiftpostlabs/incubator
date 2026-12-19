@@ -363,7 +363,9 @@
       "addOption": "Add option",
       "editName": "Edit name: {name}",
       "groupWith": "Group with…",
-      "groupTitle": "Group {name} with…"
+      "groupTitle": "Group {name} with…",
+      "editNotes": "Edit notes: {name}",
+      "notesPlaceholder": "About them: sizes, likes, what they already have"
     },
     "sort": {
       "default": "Order added",
@@ -405,7 +407,8 @@
       "details": "Details",
       "addNote": "Add note",
       "linkPlaceholder": "Paste a link, Enter adds it",
-      "link": "Link"
+      "link": "Link",
+      "editVariantNotes": "Edit notes: {title}"
     },
     "form": {
       "name": "Gift Name",

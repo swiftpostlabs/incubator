@@ -33,6 +33,11 @@ export const useGifts = (setData: SetGiftData) =>
           recipients.updateRecipient(data, id, (r) => ({ ...r, isResearched })),
         );
       },
+      setRecipientNotes: (id: string, notes: string) => {
+        setData((data) =>
+          recipients.updateRecipient(data, id, (r) => ({ ...r, notes })),
+        );
+      },
       setTargetBudget: (id: string, targetBudget: number) => {
         setData((data) =>
           recipients.updateRecipient(data, id, (r) => ({ ...r, targetBudget })),
