@@ -59,7 +59,7 @@ const BudgetStatus: React.FC<BudgetStatusProps> = ({ spent, limit }) => {
   }
   return (
     <span title={t('totalSelected', { amount: formatMoney(spent) })}>
-      {formatMoney(spent, 0)}
+      {formatMoney(spent)}
     </span>
   );
 };
@@ -263,7 +263,6 @@ const RecipientCard: React.FC<Props> = ({
 
       {isAdding ?
         <IdeaForm
-          members={members}
           onSave={(draft) => {
             actions.addIdea(id, draft);
             setIsAdding(false);

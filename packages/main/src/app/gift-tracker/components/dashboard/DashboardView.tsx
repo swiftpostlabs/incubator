@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Box from '@swiftpost/elysium/ui/base/Box';
 import { useTranslations } from 'next-intl';
 import { isGroup, matchesSearch } from '../../features/gifts';
 import type { Idea, Recipient } from '../../features/gifts';
@@ -160,6 +161,8 @@ const DashboardView: React.FC = () => {
       >
         {t('people.addOpen')}
       </button>
+      {/* Room below the last card, so the add button never covers it. */}
+      <Box aria-hidden="true" sx={{ height: 88 }} />
     </>
   );
 };

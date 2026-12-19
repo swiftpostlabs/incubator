@@ -375,7 +375,8 @@
       "eventDate": "Data dell'evento",
       "category": "Categoria",
       "status": "Stato",
-      "notes": "Note (Markdown)"
+      "notes": "Note (Markdown)",
+      "more": "Aggiungi un link o una variante"
     },
     "received": {
       "heading": "Ricevuti nel {year}",
