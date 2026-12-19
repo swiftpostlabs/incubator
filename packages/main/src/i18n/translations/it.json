@@ -381,6 +381,7 @@
       "deleted": "Opzione eliminata.",
       "menu": "Altro per {title}",
       "editTitle": "Modifica titolo: {title}",
+      "namePlaceholder": "Dai un nome all'opzione",
       "editLikelihood": "Modifica probabilità: {title}",
       "editPrice": "Modifica prezzo: {title}",
       "editNotes": "Modifica note: {title}",
@@ -410,9 +411,7 @@
       "boughtOn": "Comprato il",
       "givenOn": "Regalato il",
       "category": "Categoria",
-      "status": "Stato",
-      "notes": "Note (Markdown)",
-      "more": "Aggiungi un link o una variante"
+      "status": "Stato"
     },
     "received": {
       "heading": "Ricevuti nel {year}",
@@ -574,7 +573,6 @@
       "addVariant": "Variante",
       "variantTitle": "Variante (es. marca / modello)",
       "variantPrice": "Prezzo {currency}",
-      "more": "Altri dettagli",
       "more": "Altri dettagli",
       "duplicateVariant": "Duplica",
       "removeVariant": "Rimuovi variante",

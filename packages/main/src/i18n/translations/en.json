@@ -381,6 +381,7 @@
       "deleted": "Deleted option.",
       "menu": "More for {title}",
       "editTitle": "Edit title: {title}",
+      "namePlaceholder": "Name the option",
       "editLikelihood": "Edit likelihood: {title}",
       "editPrice": "Edit price: {title}",
       "editNotes": "Edit notes: {title}",
@@ -410,9 +411,7 @@
       "boughtOn": "Bought On",
       "givenOn": "Given On",
       "category": "Category",
-      "status": "Status",
-      "notes": "Notes (Markdown)",
-      "more": "Add a link or a variant"
+      "status": "Status"
     },
     "received": {
       "heading": "Received in {year}",
@@ -574,7 +573,6 @@
       "addVariant": "Variant",
       "variantTitle": "Variant (e.g. brand / model)",
       "variantPrice": "Price {currency}",
-      "more": "More details",
       "more": "More details",
       "duplicateVariant": "Duplicate",
       "removeVariant": "Remove variant",

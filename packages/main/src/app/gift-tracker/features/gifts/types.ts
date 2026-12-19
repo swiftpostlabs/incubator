@@ -111,3 +111,16 @@ export type GiftData = z.infer<typeof GiftDataSchema>;
 
 /** An idea as entered in the form, before it has an id. */
 export type IdeaDraft = Omit<Idea, 'id' | 'selected'>;
+
+/** A gift option with nothing filled in yet: every field at its default. */
+export const createIdeaDraft = (): IdeaDraft => {
+  const {
+    id: _id,
+    selected: _selected,
+    ...draft
+  } = IdeaSchema.parse({
+    id: '',
+    title: '',
+  });
+  return draft;
+};
