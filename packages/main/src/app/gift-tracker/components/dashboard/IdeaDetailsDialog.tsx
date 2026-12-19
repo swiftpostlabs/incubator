@@ -159,7 +159,7 @@ const LinkList: React.FC<LinkListProps> = ({ links, onChange }) => {
           data-testid="link-row"
           sx={{
             display: 'grid',
-            gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr) auto',
+            gridTemplateColumns: 'minmax(0, 1fr) auto',
             gap: 1,
             alignItems: 'center',
           }}
@@ -177,14 +177,6 @@ const LinkList: React.FC<LinkListProps> = ({ links, onChange }) => {
             label={t('details.linkUrl')}
             testId="link-url"
             inputMode="url"
-          />
-          <AutoField
-            value={link.label}
-            onSave={(text) => {
-              update(link.id, { label: text.trim() });
-            }}
-            label={t('details.linkLabel')}
-            testId="link-label"
           />
           <IconButton
             size="small"
@@ -731,19 +723,7 @@ const IdeaDetailsDialog: React.FC<Props> = ({
                   gap: 1,
                 }}
               >
-                <TextField
-                  type="date"
-                  size="small"
-                  label={t('form.eventDate')}
-                  value={idea.deliveryDate}
-                  onChange={(event) => {
-                    update({ deliveryDate: event.target.value });
-                  }}
-                  slotProps={{
-                    htmlInput: { 'data-testid': 'details-event-date' },
-                    inputLabel: { shrink: true },
-                  }}
-                />
+                {/* Bought first, then given: the order they happen in. */}
                 <TextField
                   type="date"
                   size="small"
@@ -754,6 +734,19 @@ const IdeaDetailsDialog: React.FC<Props> = ({
                   }}
                   slotProps={{
                     htmlInput: { 'data-testid': 'details-bought-date' },
+                    inputLabel: { shrink: true },
+                  }}
+                />
+                <TextField
+                  type="date"
+                  size="small"
+                  label={t('form.givenOn')}
+                  value={idea.deliveryDate}
+                  onChange={(event) => {
+                    update({ deliveryDate: event.target.value });
+                  }}
+                  slotProps={{
+                    htmlInput: { 'data-testid': 'details-given-date' },
                     inputLabel: { shrink: true },
                   }}
                 />
