@@ -381,6 +381,7 @@
       "deleted": "Opzione eliminata.",
       "menu": "Altro per {title}",
       "editTitle": "Modifica titolo: {title}",
+      "editLikelihood": "Modifica probabilità: {title}",
       "editPrice": "Modifica prezzo: {title}",
       "editNotes": "Modifica note: {title}",
       "notesPlaceholder": "Note, funziona il Markdown…",

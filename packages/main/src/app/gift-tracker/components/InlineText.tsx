@@ -16,7 +16,7 @@ interface Props {
   /** For the field while editing; the text shown gets `-text`. */
   testId: string;
   isMultiline?: boolean;
-  inputMode?: 'text' | 'decimal' | 'url';
+  inputMode?: 'text' | 'decimal' | 'numeric' | 'url';
   maxLength?: number;
   /** Shows the text on one line, cut with "…"; the edit shows it whole. */
   isClamped?: boolean;
@@ -109,15 +109,16 @@ const InlineText: React.FC<Props> = ({
           } as React.InputHTMLAttributes<HTMLInputElement>,
         }}
         sx={[
+          // The filled style of the form fields: a tint and an underline.
+          // The gift theme sets these variables; see cssVariables in theme.ts.
           {
             font: 'inherit',
             color: 'inherit',
             px: 0.5,
             mx: -0.5,
-            borderRadius: '4px',
-            bgcolor: 'background.default',
-            outline: '1px solid',
-            outlineColor: 'primary.light',
+            borderRadius: '4px 4px 0 0',
+            bgcolor: 'var(--gift-palette-FilledInput-bg)',
+            boxShadow: 'inset 0 -2px 0 var(--gift-palette-primary-light)',
             '& .MuiInputBase-input': { p: 0 },
           },
           ...spreadSx(sx),

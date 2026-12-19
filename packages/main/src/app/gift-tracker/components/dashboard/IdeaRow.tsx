@@ -109,6 +109,7 @@ const isInVariant = (element: Element | null, variantId: string) =>
 type Editing =
   | 'title'
   | 'price'
+  | 'likely'
   | 'notes'
   | 'link'
   | { variantId: string; field: VariantField }
@@ -341,6 +342,10 @@ const IdeaRow: React.FC<Props> = ({
     : `${formatMoney(range.min)}–${formatMoney(range.max)}`;
   const priceText =
     idea.price === 0 ? rangeText : formatMoney(hasChosen ? idea.price : cost);
+  // The number in "Likely 5/10" is the field; the words around it stay text.
+  const [likelyBefore, likelyAfter] = t('idea.likely', {
+    likelihood: '\u0000',
+  }).split('\u0000');
   const metaItems: React.ReactNode[] = [
     <span key="price">
       {idea.qty > 1 && idea.price > 0 && `${idea.qty} × `}
@@ -373,7 +378,35 @@ const IdeaRow: React.FC<Props> = ({
       }
     </span>,
     <span key="likely">
-      {t('idea.likely', { likelihood: idea.likelihood })}
+      {likelyBefore}
+      <InlineText
+        value={String(idea.likelihood)}
+        isSelectedOnEdit
+        onSave={(text) => {
+          const likelihood = Number(text);
+          // Out of range or not a whole number: keep the old value.
+          if (
+            Number.isInteger(likelihood) &&
+            likelihood >= 1 &&
+            likelihood <= 10
+          ) {
+            onChange({ likelihood });
+          }
+        }}
+        isEditing={editing === 'likely'}
+        onEditingChange={(isEditing) => {
+          setEditing(isEditing ? 'likely' : null);
+        }}
+        label={t('idea.editLikelihood', { title: idea.title })}
+        testId="idea-row-likely"
+        inputMode="numeric"
+        maxLength={2}
+        sx={{
+          display: 'inline-block',
+          width: editing === 'likely' ? 28 : 'auto',
+        }}
+      />
+      {likelyAfter}
     </span>,
   ];
   // 0 means not rated: nothing to show.
