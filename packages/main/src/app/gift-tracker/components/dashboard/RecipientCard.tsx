@@ -33,11 +33,12 @@ import IdeaDetailsDialog from './IdeaDetailsDialog';
 import IdeaForm from './IdeaForm';
 import IdeaRow from './IdeaRow';
 
+// Likelihood first: the likeliest options are the ones to look at.
 const sortOrders = {
-  default: undefined,
   likelihood: (a: Idea, b: Idea) => b.likelihood - a.likelihood,
   price: (a: Idea, b: Idea) => a.price - b.price,
   score: (a: Idea, b: Idea) => b.appreciation - a.appreciation,
+  default: undefined,
 } as const;
 type SortKey = keyof typeof sortOrders;
 const sortKeys = Object.keys(sortOrders) as SortKey[];
@@ -45,13 +46,19 @@ const sortKeys = Object.keys(sortOrders) as SortKey[];
 interface BudgetStatusProps {
   spent: number;
   limit: number;
+  /** Until the person is done, money not spent yet is "saving", not saved. */
+  isDone: boolean;
 }
 
-const BudgetStatus: React.FC<BudgetStatusProps> = ({ spent, limit }) => {
+const BudgetStatus: React.FC<BudgetStatusProps> = ({
+  spent,
+  limit,
+  isDone,
+}) => {
   const t = useTranslations('giftTracker.card');
   const percent = Math.round((Math.abs(spent - limit) / limit) * 100);
 
-  if (limit > 0 && spent > limit) {
+  if (spent > limit) {
     return (
       <span
         className={styles.budgetWarningText}
@@ -61,21 +68,17 @@ const BudgetStatus: React.FC<BudgetStatusProps> = ({ spent, limit }) => {
       </span>
     );
   }
-  if (limit > 0 && spent < limit) {
+  if (spent < limit) {
     return (
       <span
         className={styles.budgetSuccessText}
         title={t('amountSaved', { amount: formatMoney(limit - spent) })}
       >
-        {t('saved', { percent })}
+        {t(isDone ? 'saved' : 'saving', { percent })}
       </span>
     );
   }
-  return (
-    <span title={t('totalSelected', { amount: formatMoney(spent) })}>
-      {formatMoney(spent)}
-    </span>
-  );
+  return null;
 };
 
 interface Props {
@@ -108,7 +111,7 @@ const RecipientCard: React.FC<Props> = ({
 }) => {
   const t = useTranslations('giftTracker');
   const [isAdding, setIsAdding] = useState(false);
-  const [sortKey, setSortKey] = useState<SortKey>('default');
+  const [sortKey, setSortKey] = useState<SortKey>('likelihood');
   const [isEditingBudget, setIsEditingBudget] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -122,6 +125,11 @@ const RecipientCard: React.FC<Props> = ({
   const bought = getBoughtIdeas(recipient);
   const spent = sumCost(bought);
   const sortOrder = sortOrders[sortKey];
+  // Scores come after the gift is given, so the option shows once there is one.
+  const hasScores = ideas.some((idea) => idea.appreciation > 0);
+  const shownSortKeys = sortKeys.filter((key) => key !== 'score' || hasScores);
+  const hasUnpriced = bought.some((idea) => idea.price === 0);
+  const noPrice = t('idea.noPrice', { currency: CURRENCY });
   const sortedIdeas = sortOrder ? [...ideas].sort(sortOrder) : ideas;
   const archiveLabel = t(isArchived ? 'card.markNotDone' : 'card.markDone');
 
@@ -260,31 +268,51 @@ const RecipientCard: React.FC<Props> = ({
           return (
             <div key={idea.id} className={styles.previewContent}>
               <div className={styles.previewTitle}>
-                {idea.qty > 1 && (
-                  <strong className={styles.qtyBadge}>{idea.qty}x</strong>
-                )}{' '}
-                <strong>{idea.title}</strong>
+                <strong>{idea.title}</strong>{' '}
+                {url !== null && (
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={t('idea.openLink', { title: idea.title })}
+                  >
+                    <LinkRoundedIcon fontSize="inherit" />
+                  </a>
+                )}
               </div>
-              {url !== null && (
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={t('idea.openLink', { title: idea.title })}
-                >
-                  <LinkRoundedIcon fontSize="inherit" />
-                </a>
-              )}
+              <Box
+                component="span"
+                data-testid="preview-price"
+                sx={{ whiteSpace: 'nowrap', color: 'text.secondary' }}
+              >
+                {idea.qty > 1 && idea.price > 0 && `${idea.qty} × `}
+                {idea.price > 0 ? formatMoney(idea.price) : noPrice}
+              </Box>
             </div>
           );
         })}
         {/* Nothing picked yet: nothing spent or saved to speak of. */}
         {bought.length > 0 && (
-          <div className={styles.previewTotal}>
-            {targetBudget === 0 ?
-              `${t('total')}: ${formatMoney(spent)}`
-            : <BudgetStatus spent={spent} limit={targetBudget} />}
-          </div>
+          <Stack
+            data-testid="preview-total"
+            direction="row"
+            justifyContent="space-between"
+            gap={1}
+            className={styles.previewTotal}
+          >
+            <span>
+              {t('total')}: {formatMoney(spent)}
+              {/* A gift without a price leaves the total unknown. */}
+              {hasUnpriced && ` + ${noPrice}`}
+            </span>
+            {targetBudget > 0 && !hasUnpriced && (
+              <BudgetStatus
+                spent={spent}
+                limit={targetBudget}
+                isDone={isArchived}
+              />
+            )}
+          </Stack>
         )}
       </div>
 
@@ -308,7 +336,7 @@ const RecipientCard: React.FC<Props> = ({
                 setSortKey(event.target.value as SortKey);
               }}
             >
-              {sortKeys.map((key) => (
+              {shownSortKeys.map((key) => (
                 <option key={key} value={key}>
                   {t(`sort.${key}`, { currency: CURRENCY })}
                 </option>
