@@ -1,6 +1,9 @@
+/** What newcomers see first: what this is, and how to start. */
+export const landingPath = '/gift-tracker';
+
 /** The pages in menu order, and their paths. */
 export const routes = {
-  dashboard: '/gift-tracker',
+  dashboard: '/gift-tracker/dashboard',
   received: '/gift-tracker/received',
   stats: '/gift-tracker/stats',
   history: '/gift-tracker/history',
@@ -11,3 +14,10 @@ export const routes = {
 export type RouteKey = keyof typeof routes;
 
 export const routeKeys = Object.keys(routes) as RouteKey[];
+
+/** Pages that show one year, so the year belongs in their address. */
+export const yearPaths: string[] = [
+  routes.dashboard,
+  routes.received,
+  routes.stats,
+];

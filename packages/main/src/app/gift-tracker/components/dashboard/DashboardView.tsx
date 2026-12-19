@@ -1,8 +1,10 @@
 'use client';
 
 import PersonAddAltRoundedIcon from '@mui/icons-material/PersonAddAltRounded';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Button from '@swiftpost/elysium/ui/base/Button';
+import Stack from '@swiftpost/elysium/ui/base/Stack';
+import Text from '@swiftpost/elysium/ui/base/Text';
 import Checkbox from '@swiftpost/elysium/ui/base/Checkbox';
 import FormControlLabel from '@swiftpost/elysium/ui/base/FormControlLabel';
 import { useTranslations } from 'next-intl';
@@ -22,9 +24,74 @@ const DashboardView: React.FC = () => {
     selectedYear: year,
     showArchived,
     setShowArchived,
+    setSelectedYear,
     actions,
     runUndoable,
+    notify,
   } = useGiftTracker();
+  const [details, setDetails] = useState<{
+    recipientId: string;
+    ideaId: string;
+  } | null>(null);
+  // A link may name a gift (?gift=…) that this device does not have yet,
+  // such as before Drive brings another device's changes.
+  const [pendingGift, setPendingGift] = useState<string | null>(() =>
+    new URLSearchParams(window.location.search).get('gift'),
+  );
+
+  useEffect(() => {
+    if (pendingGift === null) {
+      return;
+    }
+    const owner = data.recipients.find(({ ideas }) =>
+      ideas.some((idea) => idea.id === pendingGift),
+    );
+    if (owner === undefined) {
+      return;
+    }
+    setSelectedYear(owner.year);
+    // Its card must be on screen, as the details open from it.
+    setSearch('');
+    if (owner.isArchived) {
+      setShowArchived(true);
+    }
+    setDetails({ recipientId: owner.id, ideaId: pendingGift });
+    setPendingGift(null);
+  }, [data, pendingGift, setSelectedYear, setShowArchived]);
+
+  // The address names the open gift, so it can be bookmarked or shared.
+  useEffect(() => {
+    if (pendingGift !== null) {
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const gift = details?.ideaId ?? null;
+    if (params.get('gift') === gift) {
+      return;
+    }
+    if (gift === null) {
+      params.delete('gift');
+    } else {
+      params.set('gift', gift);
+    }
+    window.history.replaceState(null, '', `?${params.toString()}`);
+  }, [details, pendingGift]);
+
+  const shareIdea = (idea: Idea, recipientYear: number) => {
+    const url = new URL(window.location.href);
+    url.search = new URLSearchParams({
+      year: String(recipientYear),
+      gift: idea.id,
+    }).toString();
+    navigator.clipboard.writeText(url.toString()).then(
+      () => {
+        notify(t('idea.linkCopied'));
+      },
+      () => {
+        window.prompt(t('idea.copyLinkManually'), url.toString());
+      },
+    );
+  };
   const [search, setSearch] = useState('');
   const [isAdding, setIsAdding] = useState(false);
   const [copying, setCopying] = useState<{
@@ -107,6 +174,34 @@ const DashboardView: React.FC = () => {
         />
       </section>
 
+      {pendingGift !== null && (
+        <Stack
+          data-testid="gift-pending"
+          role="status"
+          direction="row"
+          alignItems="center"
+          gap={1}
+          sx={{
+            p: 1.5,
+            mt: 2,
+            borderRadius: '8px',
+            bgcolor: 'background.paper',
+          }}
+        >
+          <Text sx={{ flex: 1, fontSize: '0.9rem' }}>
+            {t('idea.linkPending')}
+          </Text>
+          <Button
+            size="small"
+            onClick={() => {
+              setPendingGift(null);
+            }}
+          >
+            {t('cancel')}
+          </Button>
+        </Stack>
+      )}
+
       <div className={styles.gridLayout}>
         {renderAdd('add-open')}
         {shown.length === 0 && (
@@ -136,6 +231,15 @@ const DashboardView: React.FC = () => {
                     actions.dismissGroup(id);
                   });
                 }
+              }}
+              detailsId={details?.recipientId === id ? details.ideaId : null}
+              onDetailsIdChange={(ideaId) => {
+                setDetails(
+                  ideaId === null ? null : { recipientId: id, ideaId },
+                );
+              }}
+              onShareIdea={(idea) => {
+                shareIdea(idea, recipient.year);
               }}
               onDuplicate={() => {
                 const copyName = window

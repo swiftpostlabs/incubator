@@ -1,7 +1,8 @@
 'use client';
 
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import ThemeProvider from '@swiftpost/elysium/core/ThemeProvider';
 import {
@@ -26,6 +27,7 @@ import {
 import type { GiftData } from './features/gifts';
 import styles from './GiftTracker.module.css';
 import { GiftTrackerContext } from './GiftTrackerContext';
+import { landingPath, yearPaths } from './routes';
 import { createGiftTheme, giftColors } from './theme';
 
 // The stylesheet's colours beyond the theme's palette, from one place.
@@ -38,6 +40,19 @@ const colorVariables = {
 } as React.CSSProperties;
 
 const STORAGE_KEY = 'gift-tracker';
+/** Set once someone starts, so the landing page stays out of their way. */
+const STARTED_KEY = 'gift-tracker-started';
+
+const readStarted = () => {
+  try {
+    return localStorage.getItem(STARTED_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+/** The page's address without its trailing slash, as the routes spell it. */
+const trimPath = (path: string) => path.replace(/\/$/, '');
 
 const driveFormat: SyncFormat<GiftData> = {
   fileName: 'gift-tracker.json',
@@ -102,6 +117,49 @@ const GiftTrackerShell: React.FC<Props> = ({
   const selectedYear = years.includes(chosenYear) ? chosenYear : currentYear;
   const [showArchived, setShowArchived] = useState(false);
   const [isDriveOpen, setIsDriveOpen] = useState(false);
+  const [isStarted, setIsStarted] = useState(false);
+  const path = trimPath(usePathname());
+  const isYearPage = yearPaths.includes(path);
+
+  useEffect(() => {
+    setIsStarted(readStarted());
+  }, []);
+
+  const markStarted = useCallback(() => {
+    setIsStarted(true);
+    try {
+      localStorage.setItem(STARTED_KEY, '1');
+    } catch {
+      // Without storage the landing shows again next time; nothing breaks.
+    }
+  }, []);
+
+  // A page opened with ?year=… shows that year, when this device has it.
+  useEffect(() => {
+    if (!isLoaded || !isYearPage) {
+      return;
+    }
+    const year = Number(
+      new URLSearchParams(window.location.search).get('year'),
+    );
+    if (getYears(data, currentYear).includes(year)) {
+      setSelectedYear(year);
+    }
+    // Only on arriving at a page: later the tabs set the year.
+  }, [isLoaded, path]);
+
+  // The address follows the year shown, so it can be bookmarked or shared.
+  useEffect(() => {
+    if (!isLoaded || !isYearPage) {
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('year') === String(selectedYear)) {
+      return;
+    }
+    params.set('year', String(selectedYear));
+    window.history.replaceState(null, '', `?${params.toString()}`);
+  }, [isLoaded, isYearPage, path, selectedYear]);
 
   /** Undo restores a whole copy, so any later change withdraws the offer. */
   const setData = useCallback(
@@ -238,13 +296,21 @@ const GiftTrackerShell: React.FC<Props> = ({
                 setShowArchived,
                 actions,
                 runUndoable,
+                notify: showToast,
+                isDriveAvailable: drive.isAvailable,
+                openDrive: handleDrivePress,
+                hasStarted: isStarted || wasStored || drive.isLinked,
+                markStarted,
               }}
             >
-              <DriveNotice
-                drive={drive}
-                hasData={!driveFormat.isEmpty(data)}
-                onPress={handleDrivePress}
-              />
+              {/* The landing page makes the same offer itself. */}
+              {path !== landingPath && (
+                <DriveNotice
+                  drive={drive}
+                  hasData={!driveFormat.isEmpty(data)}
+                  onPress={handleDrivePress}
+                />
+              )}
               <main>{children}</main>
             </GiftTrackerContext.Provider>
           : <p className={styles.previewEmpty}>{t('loading')}</p>}

@@ -82,6 +82,10 @@ interface Props {
   onDeleteIdea: (idea: Idea) => void;
   onDismissGroup: () => void;
   onDuplicate: () => void;
+  /** The idea whose details are open, if one on this card. */
+  detailsId: string | null;
+  onDetailsIdChange: (ideaId: string | null) => void;
+  onShareIdea: (idea: Idea) => void;
   onRemove: () => void;
   onToggleArchived: () => void;
 }
@@ -93,12 +97,14 @@ const RecipientCard: React.FC<Props> = ({
   onDeleteIdea,
   onDismissGroup,
   onDuplicate,
+  detailsId,
+  onDetailsIdChange,
+  onShareIdea,
   onRemove,
   onToggleArchived,
 }) => {
   const t = useTranslations('giftTracker');
   const [isAdding, setIsAdding] = useState(false);
-  const [detailsId, setDetailsId] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('default');
   const [isEditingBudget, setIsEditingBudget] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -319,7 +325,10 @@ const RecipientCard: React.FC<Props> = ({
               actions.updateIdea(id, idea.id, changes);
             }}
             onOpenDetails={() => {
-              setDetailsId(idea.id);
+              onDetailsIdChange(idea.id);
+            }}
+            onShare={() => {
+              onShareIdea(idea);
             }}
             onDelete={() => {
               onDeleteIdea(idea);
@@ -337,7 +346,7 @@ const RecipientCard: React.FC<Props> = ({
           idea={detailsIdea}
           members={members}
           onClose={() => {
-            setDetailsId(null);
+            onDetailsIdChange(null);
           }}
         />
       )}

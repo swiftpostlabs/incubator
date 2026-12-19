@@ -159,6 +159,27 @@
     "total": "Totale",
     "notAvailable": "N/D",
     "sharedGift": "Regalo condiviso ({name})",
+    "landing": {
+      "title": "Pianifica i regali, senza la corsa dell’ultimo minuto",
+      "lead": "Tieni in un solo posto tutte le persone a cui fai regali: idee, prezzi, budget e quello che hai già comprato. Resta su questo dispositivo, o nel tuo Google Drive.",
+      "features": {
+        "plan": {
+          "title": "Una lista per persona",
+          "text": "Raccogli idee, varianti e link, poi scegli quella giusta."
+        },
+        "budget": {
+          "title": "Budget che tornano",
+          "text": "Fissa un obiettivo per persona e vedi quanto risparmi o sfori."
+        },
+        "learn": {
+          "title": "Impara dagli anni passati",
+          "text": "Vedi cosa è piaciuto, quanto hai speso e i regali ricevuti."
+        }
+      },
+      "startLocal": "Inizia su questo dispositivo",
+      "startGoogle": "Collega Google Drive e inizia",
+      "hint": "Inizi su questo dispositivo? Puoi collegare Google Drive anche dopo, dall’icona della nuvola."
+    },
     "nav": {
       "label": "Viste",
       "more": "Altro",
@@ -343,6 +364,10 @@
       "score": "Voto"
     },
     "idea": {
+      "copyLink": "Copia link",
+      "linkCopied": "Link copiato. Apre questo regalo per chi usa gli stessi dati su Google Drive.",
+      "copyLinkManually": "Copia questo link:",
+      "linkPending": "Questo link è per un regalo non ancora su questo dispositivo. Si apre qui quando arrivano i tuoi dati, per esempio dopo aver collegato Google Drive.",
       "select": "Seleziona {title}",
       "overBudget": "Questo articolo da solo supera il budget previsto",
       "forEveryone": "Per tutti",
