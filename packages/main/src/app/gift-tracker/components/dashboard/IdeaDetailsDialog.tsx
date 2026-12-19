@@ -190,7 +190,8 @@ const LinkList: React.FC<LinkListProps> = ({ links, onChange }) => {
           </IconButton>
         </Box>
       ))}
-      {isAdding ?
+      {/* With no links yet, the field is there already; + adds more. */}
+      {isAdding || links.length === 0 ?
         <AutoField
           value=""
           onSave={() => undefined}
@@ -204,7 +205,7 @@ const LinkList: React.FC<LinkListProps> = ({ links, onChange }) => {
           label={t('details.linkUrl')}
           testId="link-new"
           inputMode="url"
-          isAutoFocused
+          isAutoFocused={isAdding}
         />
       : <Button
           size="small"
@@ -750,7 +751,8 @@ const IdeaDetailsDialog: React.FC<Props> = ({
                 </Stack>
               );
             })}
-            {isAddingVariant ?
+            {/* The first variant's field is there already; + adds more. */}
+            {isAddingVariant || idea.variants.length === 0 ?
               <AutoField
                 value=""
                 onSave={() => undefined}
@@ -774,7 +776,7 @@ const IdeaDetailsDialog: React.FC<Props> = ({
                 }}
                 label={t('details.variantTitle')}
                 testId="variant-new"
-                isAutoFocused
+                isAutoFocused={isAddingVariant}
               />
             : <Button
                 size="small"
