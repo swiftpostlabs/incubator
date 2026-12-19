@@ -532,8 +532,8 @@ const RecipientCard: React.FC<Props> = ({
       {isAiOpen && (
         <AiPromptsDialog
           recipient={recipient}
-          onAdd={(drafts) => {
-            actions.addIdeas(id, drafts);
+          onApply={(plan) => {
+            actions.applyAiPlan(id, plan);
           }}
           onClose={() => {
             setIsAiOpen(false);

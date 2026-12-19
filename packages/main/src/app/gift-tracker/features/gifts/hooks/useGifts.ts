@@ -4,6 +4,7 @@ import * as groups from '../services/groups.ts';
 import * as received from '../services/received.ts';
 import * as recipients from '../services/recipients.ts';
 import * as years from '../services/years.ts';
+import type { AiPlan } from '../services/aiExchange.ts';
 
 type SetGiftData = (update: (data: GiftData) => GiftData) => void;
 
@@ -47,13 +48,19 @@ export const useGifts = (setData: SetGiftData) =>
         setData((data) => recipients.addIdea(data, recipientId, draft, ideaId));
       },
       /** Several at once, so one Undo takes them all back. */
-      addIdeas: (recipientId: string, drafts: IdeaDraft[]) => {
-        setData((data) =>
-          drafts.reduce(
-            (next, draft) => recipients.addIdea(next, recipientId, draft),
+      /** An AI's answer in one step: its updates, then its new options. */
+      applyAiPlan: (recipientId: string, plan: AiPlan) => {
+        setData((data) => {
+          const updated = plan.updated.reduce(
+            (next, { ideaId, changes }) =>
+              recipients.updateIdea(next, recipientId, ideaId, changes),
             data,
-          ),
-        );
+          );
+          return plan.added.reduce(
+            (next, draft) => recipients.addIdea(next, recipientId, draft),
+            updated,
+          );
+        });
       },
       updateIdea: (
         recipientId: string,
