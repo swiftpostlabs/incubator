@@ -300,7 +300,7 @@
     },
     "year": {
       "label": "Anni",
-      "add": "+ Anno",
+      "addLabel": "Aggiungi un anno",
       "prompt": "Inserisci un anno (es. {example}):",
       "invalid": "Inserisci un anno di quattro cifre.",
       "import": "Importa {year}",
