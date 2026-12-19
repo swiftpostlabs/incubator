@@ -1,4 +1,4 @@
-import styles from '../../GiftTracker.module.css';
+import Box from '@swiftpost/elysium/ui/base/Box';
 
 interface Props {
   score: number;
@@ -7,9 +7,22 @@ interface Props {
 }
 
 const ScoreBar: React.FC<Props> = ({ score, emptyLabel }) => (
-  <div className={styles.scoreBar} style={{ width: `${score * 10}%` }}>
+  <Box
+    sx={{
+      display: 'flex',
+      alignItems: 'center',
+      width: `${score * 10}%`,
+      height: 20,
+      pl: 0.625,
+      borderRadius: '4px',
+      bgcolor: 'primary.main',
+      color: 'common.white',
+      fontSize: '0.7rem',
+      whiteSpace: 'nowrap',
+    }}
+  >
     {score === 0 && emptyLabel !== undefined ? emptyLabel : score}
-  </div>
+  </Box>
 );
 
 export type ScoreBarProps = Props;

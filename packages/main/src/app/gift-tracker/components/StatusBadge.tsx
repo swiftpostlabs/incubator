@@ -4,9 +4,9 @@ import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded';
 import StarHalfRoundedIcon from '@mui/icons-material/StarHalfRounded';
 import ThumbDownOutlinedIcon from '@mui/icons-material/ThumbDownOutlined';
 import { useTranslations } from 'next-intl';
+import Box from '@swiftpost/elysium/ui/base/Box';
 import { CURRENCY, REJECTION_REASONS } from '../features/gifts';
 import type { RejectedReasonKey } from '../features/gifts';
-import styles from '../GiftTracker.module.css';
 
 const icons: Record<RejectedReasonKey, React.ReactNode> = {
   hasIt: <HomeOutlinedIcon fontSize="inherit" />,
@@ -24,15 +24,29 @@ interface Props {
 const StatusBadge: React.FC<Props> = ({ reason }) => {
   const t = useTranslations('giftTracker.reasons');
   return (
-    <span
-      className={styles.statusBadge}
-      style={{ background: REJECTION_REASONS[reason].color }}
+    <Box
+      component="span"
       role="img"
       aria-label={t(reason)}
       title={t(reason)}
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        minWidth: 24,
+        height: 24,
+        ml: 0.75,
+        px: 0.75,
+        borderRadius: '12px',
+        border: '1px solid rgba(255, 255, 255, 0.1)',
+        bgcolor: REJECTION_REASONS[reason].color,
+        color: 'common.white',
+        fontSize: '0.8rem',
+        cursor: 'help',
+      }}
     >
       {icons[reason]}
-    </span>
+    </Box>
   );
 };
 

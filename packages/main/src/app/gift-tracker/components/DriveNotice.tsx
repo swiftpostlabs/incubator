@@ -1,7 +1,8 @@
 import CloudOutlinedIcon from '@mui/icons-material/CloudOutlined';
 import { useTranslations } from 'next-intl';
 import type { DriveSync } from '@/features/google-drive-sync';
-import styles from '../GiftTracker.module.css';
+import Box from '@swiftpost/elysium/ui/base/Box';
+import { alpha } from '@swiftpost/elysium/utils/styles/color';
 
 interface Props {
   drive: DriveSync;
@@ -25,13 +26,29 @@ const DriveNotice: React.FC<Props> = ({ drive, hasData, onPress }) => {
   };
 
   return (
-    <div className={styles.driveNotice} role="status">
-      <span>{getMessage()}</span>
+    <Box
+      role="status"
+      sx={(theme) => ({
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 1.5,
+        mb: 2.5,
+        p: 1.875,
+        borderRadius: '12px',
+        border: `1px solid ${alpha(theme.palette.primary.main, 0.3)}`,
+        bgcolor: alpha(theme.palette.primary.main, 0.1),
+      })}
+    >
+      <Box component="span" sx={{ flex: '1 1 220px' }}>
+        {getMessage()}
+      </Box>
       <button type="button" data-testid="drive-notice-action" onClick={onPress}>
         <CloudOutlinedIcon fontSize="inherit" />{' '}
         {needsReconnect ? t('reconnect') : t('noticeAction')}
       </button>
-    </div>
+    </Box>
   );
 };
 

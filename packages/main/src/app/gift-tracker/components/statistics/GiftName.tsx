@@ -1,7 +1,8 @@
 import PeopleOutlineRoundedIcon from '@mui/icons-material/PeopleOutlineRounded';
 import { useTranslations } from 'next-intl';
 import type { GiftShare } from '../../features/gifts';
-import styles from '../../GiftTracker.module.css';
+import Box from '@swiftpost/elysium/ui/base/Box';
+import { giftColors } from '../../theme';
 
 interface Props {
   gift: GiftShare;
@@ -18,14 +19,20 @@ const GiftName: React.FC<Props> = ({ gift }) => {
       {gift.title}
       {gift.qty > 1 && ` (x${gift.qty})`}{' '}
       {gift.isShared && (
-        <span
-          className={styles.sharedBadgeIcon}
+        <Box
+          component="span"
           role="img"
           aria-label={sharedLabel}
           title={sharedLabel}
+          sx={{
+            ml: 0.75,
+            color: giftColors.shared,
+            fontSize: '1rem',
+            cursor: 'help',
+          }}
         >
           <PeopleOutlineRoundedIcon fontSize="inherit" />
-        </span>
+        </Box>
       )}
     </>
   );

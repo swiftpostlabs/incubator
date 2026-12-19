@@ -1,4 +1,4 @@
-import styles from '../../GiftTracker.module.css';
+import Box from '@swiftpost/elysium/ui/base/Box';
 
 interface Segment {
   percent: number;
@@ -13,19 +13,28 @@ interface Props {
 
 /** A horizontal bar filled from the left, in one or more colours. */
 const Meter: React.FC<Props> = ({ segments, height }) => (
-  <div className={styles.meter} style={{ height, borderRadius: height / 2 }}>
+  <Box
+    sx={{
+      display: 'flex',
+      width: '100%',
+      height,
+      overflow: 'hidden',
+      borderRadius: `${height / 2}px`,
+      bgcolor: 'rgba(255, 255, 255, 0.1)',
+    }}
+  >
     {segments.map(({ percent, color, title }) => (
-      <div
+      <Box
         key={color}
         title={title}
-        style={{
+        sx={{
           width: `${percent}%`,
-          background: color,
-          borderRadius: segments.length === 1 ? height / 2 : undefined,
+          bgcolor: color,
+          borderRadius: segments.length === 1 ? `${height / 2}px` : undefined,
         }}
       />
     ))}
-  </div>
+  </Box>
 );
 
 export type MeterProps = Props;

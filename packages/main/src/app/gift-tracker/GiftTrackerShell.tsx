@@ -3,6 +3,7 @@
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import { useCallback, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import ThemeProvider from '@swiftpost/elysium/core/ThemeProvider';
 import {
   downloadCsv,
   downloadJson,
@@ -26,6 +27,16 @@ import {
 import type { GiftData } from './features/gifts';
 import styles from './GiftTracker.module.css';
 import { GiftTrackerContext } from './GiftTrackerContext';
+import { giftColors, giftTheme } from './theme';
+
+// The stylesheet's colours beyond the theme's palette, from one place.
+const colorVariables = {
+  '--input-bg': giftColors.inputBg,
+  '--idea': giftColors.idea,
+  '--shared': giftColors.shared,
+  '--individual': giftColors.individual,
+  '--likelihood': giftColors.likelihood,
+} as React.CSSProperties;
 
 const STORAGE_KEY = 'gift-tracker';
 
@@ -168,82 +179,88 @@ const GiftTrackerShell: React.FC<Props> = ({ fontClassName, children }) => {
   };
 
   return (
-    <div className={`${styles.root} ${fontClassName}`}>
-      <div className={styles.appContainer}>
-        <AppHeader
-          driveControl={
-            drive.isAvailable ?
-              <DriveControl
+    <ThemeProvider theme={giftTheme}>
+      <div className={`${styles.root} ${fontClassName}`} style={colorVariables}>
+        <div className={styles.appContainer}>
+          <AppHeader
+            driveControl={
+              drive.isAvailable ?
+                <DriveControl
+                  drive={drive}
+                  isOpen={isDriveOpen}
+                  onOpenChange={setIsDriveOpen}
+                  onPress={handleDrivePress}
+                />
+              : undefined
+            }
+            showArchived={showArchived}
+            onShowArchivedChange={setShowArchived}
+            onExportCsv={() => {
+              downloadCsv(
+                getCsvRows(data, (reason) => t(`reasons.${reason}`)),
+                'gift_tracker_export.csv',
+              );
+            }}
+            onBackup={() => {
+              downloadJson(data, 'gift_tracker_backup.json');
+            }}
+            onRestore={(file) => {
+              void handleRestore(file);
+            }}
+            onReset={handleReset}
+          />
+          {hasSaveError && (
+            <p
+              role="alert"
+              data-testid="save-error"
+              className={styles.saveError}
+            >
+              {t('data.saveFailed')}
+            </p>
+          )}
+          {isLoaded ?
+            <GiftTrackerContext.Provider
+              value={{
+                data,
+                years,
+                selectedYear,
+                currentYear,
+                setSelectedYear,
+                showArchived,
+                actions,
+                runUndoable,
+              }}
+            >
+              <DriveNotice
                 drive={drive}
-                isOpen={isDriveOpen}
-                onOpenChange={setIsDriveOpen}
+                hasData={!driveFormat.isEmpty(data)}
                 onPress={handleDrivePress}
               />
-            : undefined
-          }
-          showArchived={showArchived}
-          onShowArchivedChange={setShowArchived}
-          onExportCsv={() => {
-            downloadCsv(
-              getCsvRows(data, (reason) => t(`reasons.${reason}`)),
-              'gift_tracker_export.csv',
-            );
-          }}
-          onBackup={() => {
-            downloadJson(data, 'gift_tracker_backup.json');
-          }}
-          onRestore={(file) => {
-            void handleRestore(file);
-          }}
-          onReset={handleReset}
-        />
-        {hasSaveError && (
-          <p role="alert" data-testid="save-error" className={styles.saveError}>
-            {t('data.saveFailed')}
-          </p>
-        )}
-        {isLoaded ?
-          <GiftTrackerContext.Provider
-            value={{
-              data,
-              years,
-              selectedYear,
-              currentYear,
-              setSelectedYear,
-              showArchived,
-              actions,
-              runUndoable,
-            }}
-          >
-            <DriveNotice
-              drive={drive}
-              hasData={!driveFormat.isEmpty(data)}
-              onPress={handleDrivePress}
-            />
-            <main>{children}</main>
-          </GiftTrackerContext.Provider>
-        : <p className={styles.previewEmpty}>{t('loading')}</p>}
+              <main>{children}</main>
+            </GiftTrackerContext.Provider>
+          : <p className={styles.previewEmpty}>{t('loading')}</p>}
+        </div>
+        <div role="status">
+          {toast && (
+            <div key={toast.id} className={styles.toastContainer}>
+              <span>{toast.message}</span>
+              {toast.onUndo && (
+                <button
+                  type="button"
+                  data-testid="undo"
+                  onClick={() => {
+                    toast.onUndo?.();
+                    hideToast();
+                  }}
+                >
+                  <UndoRoundedIcon fontSize="inherit" /> {t('undo')}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
-      <div role="status">
-        {toast && (
-          <div key={toast.id} className={styles.toastContainer}>
-            <span>{toast.message}</span>
-            {toast.onUndo && (
-              <button
-                type="button"
-                data-testid="undo"
-                onClick={() => {
-                  toast.onUndo?.();
-                  hideToast();
-                }}
-              >
-                <UndoRoundedIcon fontSize="inherit" /> {t('undo')}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+    </ThemeProvider>
   );
 };
 

@@ -69,9 +69,11 @@ src/app/<subproject>/
 - An app with one view needs only `page.tsx` and one client component.
 - Tabs of the original become routes, so each view has an address and Back works. State that must
   survive moving between views goes in the shell, which the layout keeps mounted.
-- Keep the original look in a CSS module with its class names and variables. Scope its resets and
-  `body` rules to the shell's root element, so they do not reach other pages. Use Elysium when the
-  look does not have to match.
+- Rebuild the look on a theme derived from Elysium's gamut theme (the app's own `theme.ts`, with
+  CSS variables under the app's prefix), Elysium components, and `sx`.
+- The original stylesheet may come along as a CSS module only as a bridge while views move: scope
+  its resets and `body` rules to the shell's root element, point its variables at the theme's, and
+  delete rules as components move. The port is finished when the module is gone.
 
 ## 4. Port it
 

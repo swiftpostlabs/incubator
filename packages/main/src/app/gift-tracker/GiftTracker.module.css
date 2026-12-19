@@ -1,22 +1,18 @@
-/* The GiftTracker v43 stylesheet, scoped to this page. The design has its own
-   dark palette, so it does not use the site theme. */
+/* The GiftTracker v43 stylesheet, scoped to this page, while its parts move to
+   the page's MUI theme (theme.ts). Its short variables read the theme's, so
+   each colour is set once; the shell sets the colours beyond the palette. */
 .root {
-  --bg: #0f172a;
-  --card-bg: #1e293b;
-  --input-bg: #0b1120;
-  --primary: #6366f1;
-  --accent: #10b981;
-  --text: #f8fafc;
-  --text-muted: #94a3b8;
-  --danger: #ef4444;
-  --border: #334155;
-  --focus-ring: #818cf8;
-  --chart-line: #38bdf8;
-  --warning: #f59e0b;
-  --idea: #a855f7;
-  --shared: #ec4899;
-  --individual: #3b82f6;
-  --likelihood: #06b6d4;
+  --bg: var(--gift-palette-background-default);
+  --card-bg: var(--gift-palette-background-paper);
+  --primary: var(--gift-palette-primary-main);
+  --accent: var(--gift-palette-success-main);
+  --text: var(--gift-palette-text-primary);
+  --text-muted: var(--gift-palette-text-secondary);
+  --danger: var(--gift-palette-error-main);
+  --border: var(--gift-palette-divider);
+  --focus-ring: var(--gift-palette-primary-light);
+  --chart-line: var(--gift-palette-info-main);
+  --warning: var(--gift-palette-warning-main);
 }
 
 /* MUI icons sit on the text's baseline like letters, so they look low beside
@@ -540,21 +536,6 @@ button.dangerZone:hover {
 }
 
 /* REJECTION BADGES */
-.statusBadge {
-  font-size: 0.8rem;
-  min-width: 24px;
-  width: auto;
-  height: 24px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  margin-left: 6px;
-  color: #fff;
-  cursor: help;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 0 6px;
-}
 
 .assigneeBadge {
   font-size: 0.65rem;
@@ -904,24 +885,7 @@ input[type='range'].scoreRange::-webkit-slider-thumb {
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
-.scoreBar {
-  background: var(--primary);
-  height: 20px;
-  border-radius: 4px;
-  font-size: 0.7rem;
-  display: flex;
-  align-items: center;
-  padding-left: 5px;
-  color: white;
-  white-space: nowrap;
-}
 
-.sharedBadgeIcon {
-  color: var(--shared);
-  margin-left: 6px;
-  cursor: help;
-  font-size: 1rem;
-}
 
 /* KPI DASHBOARD */
 .kpiRow {
@@ -1265,21 +1229,6 @@ input[type='range'].scoreRange::-webkit-slider-thumb {
   background: var(--accent);
   color: white;
 }
-.driveNotice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
-  padding: 15px;
-  background: rgba(99, 102, 241, 0.1);
-  border: 1px solid rgba(99, 102, 241, 0.3);
-  border-radius: 12px;
-}
-.driveNotice > span {
-  flex: 1 1 220px;
-}
 .modal.sidebar {
   width: min(320px, 85vw);
   max-width: none;
@@ -1597,12 +1546,6 @@ button.rejectedMode.active {
 .cardNote {
   font-size: 0.85rem;
   color: var(--text-muted);
-}
-.meter {
-  width: 100%;
-  display: flex;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.1);
 }
 .meterList {
   display: flex;
