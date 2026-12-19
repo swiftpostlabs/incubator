@@ -5,6 +5,7 @@ import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
 import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
+import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
 import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import Box from '@swiftpost/elysium/ui/base/Box';
@@ -14,6 +15,7 @@ import ListItemText from '@swiftpost/elysium/ui/base/ListItemText';
 import Menu from '@swiftpost/elysium/ui/base/Menu';
 import MenuItem from '@swiftpost/elysium/ui/base/MenuItem';
 import Stack from '@swiftpost/elysium/ui/base/Stack';
+import Tooltip from '@swiftpost/elysium/ui/base/Tooltip';
 import {
   CURRENCY,
   getBoughtIdeas,
@@ -23,6 +25,7 @@ import {
 } from '../../features/gifts';
 import type { GiftActions, Idea, Recipient } from '../../features/gifts';
 import { formatMoney } from '../formatMoney';
+import AddButton from '../AddButton';
 import InlineText from '../InlineText';
 import { parsePrice } from '../parsePrice';
 import styles from '../../GiftTracker.module.css';
@@ -127,47 +130,48 @@ const RecipientCard: React.FC<Props> = ({
       className={`${styles.recipientCard} ${isArchived ? styles.archived : ''}`}
       aria-label={name}
     >
-      <Stack direction="row" alignItems="center" gap={0.5} sx={{ mb: 1.5 }}>
-        <Box
-          component="h2"
-          sx={{
-            m: 0,
-            flex: 1,
-            minWidth: 0,
-            fontSize: '1.25rem',
-            overflowWrap: 'anywhere',
-          }}
-        >
-          {name}
-        </Box>
-        <InlineText
-          value={targetBudget > 0 ? String(targetBudget) : ''}
-          label={t('card.targetBudget')}
-          testId="card-budget"
-          inputMode="decimal"
-          isSelectedOnEdit
-          placeholder={t('idea.noPrice', { currency: CURRENCY })}
-          isEditing={isEditingBudget}
-          onEditingChange={setIsEditingBudget}
-          onSave={(text) => {
-            const amount = text === '' ? 0 : parsePrice(text);
-            if (amount !== null) {
-              actions.setTargetBudget(id, Math.max(0, amount));
-            }
-          }}
-          sx={{
-            flexShrink: 0,
-            maxWidth: 170,
-            textAlign: 'right',
-            fontSize: '0.85rem',
-            color: 'text.secondary',
-          }}
-        >
-          {t('card.budgetShown', {
-            amount:
-              targetBudget > 0 ? formatMoney(targetBudget) : t('card.noBudget'),
-          })}
-        </InlineText>
+      <Stack direction="row" alignItems="flex-start" gap={0.5} sx={{ mb: 1.5 }}>
+        <Stack sx={{ flex: 1, minWidth: 0 }}>
+          <Box
+            component="h2"
+            sx={{ m: 0, fontSize: '1.25rem', overflowWrap: 'anywhere' }}
+          >
+            {name}
+          </Box>
+          {/* An icon in place of the words; they show on hover or a long press. */}
+          <Tooltip title={t('card.targetBudget')}>
+            <Stack
+              direction="row"
+              alignItems="center"
+              gap={0.5}
+              data-testid="card-budget-row"
+              sx={{ alignSelf: 'flex-start', color: 'text.secondary' }}
+            >
+              <SavingsOutlinedIcon fontSize="small" aria-hidden="true" />
+              <InlineText
+                value={targetBudget > 0 ? String(targetBudget) : ''}
+                label={t('card.targetBudget')}
+                testId="card-budget"
+                inputMode="decimal"
+                isSelectedOnEdit
+                placeholder={t('idea.noPrice', { currency: CURRENCY })}
+                isEditing={isEditingBudget}
+                onEditingChange={setIsEditingBudget}
+                onSave={(text) => {
+                  const amount = text === '' ? 0 : parsePrice(text);
+                  if (amount !== null) {
+                    actions.setTargetBudget(id, Math.max(0, amount));
+                  }
+                }}
+                sx={{ fontSize: '0.85rem', color: 'text.secondary' }}
+              >
+                {targetBudget > 0 ?
+                  formatMoney(targetBudget)
+                : t('card.noBudget')}
+              </InlineText>
+            </Stack>
+          </Tooltip>
+        </Stack>
         <IconButton
           size="small"
           data-testid="person-done"
@@ -361,16 +365,14 @@ const RecipientCard: React.FC<Props> = ({
             setIsAdding(false);
           }}
         />
-      : <button
-          type="button"
-          data-testid="idea-add"
-          className={styles.addIdeaBtn}
+      : <AddButton
+          testId="idea-add"
+          label={t('card.addOption')}
           onClick={() => {
             setIsAdding(true);
           }}
-        >
-          {t('card.addOption')}
-        </button>
+          sx={{ mt: 0.5 }}
+        />
       }
     </article>
   );

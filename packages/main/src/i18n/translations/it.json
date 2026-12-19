@@ -344,7 +344,6 @@
       "totalSelected": "Totale selezionato: {amount}",
       "amountSaved": "Risparmiato: {amount}",
       "limit": "Limite",
-      "budgetShown": "Budget: {amount}",
       "noBudget": "non impostato",
       "confirmDone": "Segnare {name} come completato? Le persone completate restano nascoste finché non attivi Mostra completati.",
       "more": "Altro per {name}",
@@ -355,10 +354,10 @@
       "sort": "Ordina le idee",
       "noGift": "Nessun regalo selezionato",
       "options": "OPZIONI ({count})",
-      "addOption": "+ Aggiungi opzione"
+      "addOption": "Aggiungi opzione"
     },
     "sort": {
-      "default": "Predefinito",
+      "default": "Ordine di inserimento",
       "likelihood": "Probabilità",
       "price": "Prezzo ({currency})",
       "score": "Voto"
@@ -420,7 +419,7 @@
       "memberRemoved": "{name} non è più nella lista. I regali già ricevuti restano.",
       "addName": "Aggiungi",
       "removeName": "Rimuovi {name}",
-      "add": "+ Aggiungi regalo ricevuto",
+      "add": "Aggiungi regalo ricevuto",
       "empty": "Ancora nessun regalo ricevuto qui.",
       "receivers": "Chi lo ha ricevuto?",
       "givers": "Chi lo ha regalato?",

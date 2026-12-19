@@ -344,7 +344,6 @@
       "totalSelected": "Total selected: {amount}",
       "amountSaved": "Saved: {amount}",
       "limit": "Limit",
-      "budgetShown": "Target budget: {amount}",
       "noBudget": "not set",
       "confirmDone": "Mark {name} as done? Done people are hidden unless Show done is on.",
       "more": "More for {name}",
@@ -355,10 +354,10 @@
       "sort": "Sort ideas",
       "noGift": "No gift selected",
       "options": "OPTIONS ({count})",
-      "addOption": "+ Add Option"
+      "addOption": "Add option"
     },
     "sort": {
-      "default": "Default",
+      "default": "Order added",
       "likelihood": "Likelihood",
       "price": "Price ({currency})",
       "score": "Score"
@@ -420,7 +419,7 @@
       "memberRemoved": "Removed {name}. Gifts already received stay.",
       "addName": "Add",
       "removeName": "Remove {name}",
-      "add": "+ Add Received Gift",
+      "add": "Add received gift",
       "empty": "No received gifts here yet.",
       "receivers": "Who received it?",
       "givers": "Who gave it?",
