@@ -624,6 +624,7 @@ const IdeaRow: React.FC<Props> = ({
                       }
                     }}
                     maxLength={VARIANT_TITLE_MAX}
+                    isClamped
                     isEditing={isEditingVariant(editing, variant.id, 'title')}
                     onEditingChange={(isEditing) => {
                       if (isEditing) {
@@ -664,7 +665,9 @@ const IdeaRow: React.FC<Props> = ({
                     {variant.price === 0 ? noPrice : formatMoney(variant.price)}
                   </InlineText>
                   <VariantLinks links={variant.links} />
-                  {isEditingVariant(editing, variant.id, 'link') && (
+                  {/* A variant being added shows its link field from the start. */}
+                  {(isEditingVariant(editing, variant.id, 'link') ||
+                    newVariantId.current === variant.id) && (
                     <InlineText
                       value=""
                       onSave={() => undefined}
@@ -678,11 +681,13 @@ const IdeaRow: React.FC<Props> = ({
                           });
                         }
                       }}
-                      isEditing
+                      isEditing={isEditingVariant(editing, variant.id, 'link')}
                       onEditingChange={(isEditing) => {
-                        if (!isEditing) {
-                          setEditing(null);
-                        }
+                        setEditing(
+                          isEditing ?
+                            { variantId: variant.id, field: 'link' }
+                          : null,
+                        );
                       }}
                       label={t('idea.addLink')}
                       testId="variant-row-link-new"
