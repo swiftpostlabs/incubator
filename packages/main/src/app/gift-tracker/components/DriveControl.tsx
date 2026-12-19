@@ -5,10 +5,10 @@ import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import SyncProblemRoundedIcon from '@mui/icons-material/SyncProblemRounded';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import Button from '@swiftpost/elysium/ui/base/Button';
 import IconButton from '@swiftpost/elysium/ui/base/IconButton';
 import Tooltip from '@swiftpost/elysium/ui/base/Tooltip';
 import type { DriveSync, SyncStatus } from '@/features/google-drive-sync';
-import styles from '../GiftTracker.module.css';
 import ConflictDialog from './ConflictDialog';
 import Modal from './Modal';
 
@@ -120,52 +120,47 @@ const DriveControl: React.FC<Props> = ({
     if (isConflict) {
       return (
         <>
-          <button
-            type="button"
+          <Button
+            variant="outlined"
             data-testid="drive-keep-remote"
-            className={styles.secondary}
             onClick={() => {
               close();
               void drive.sync('remote');
             }}
           >
             {t('drive.keepRemote')}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="outlined"
             data-testid="drive-keep-local"
-            className={styles.secondary}
             onClick={() => {
               close();
               void drive.sync('local');
             }}
           >
             {t('drive.keepLocal')}
-          </button>
+          </Button>
         </>
       );
     }
     return (
       <>
         {isLinked && (
-          <button
-            type="button"
+          <Button
+            variant="text"
             data-testid="drive-disconnect"
-            className={styles.secondary}
             onClick={() => {
               drive.disconnect();
               close();
             }}
           >
             {t('drive.disconnect')}
-          </button>
+          </Button>
         )}
-        <button type="button" className={styles.secondary} onClick={close}>
-          {t('cancel')}
-        </button>
+        <Button onClick={close}>{t('cancel')}</Button>
         {isConnected || canRetry ?
-          <button
-            type="button"
+          <Button
+            variant="contained"
             data-testid={
               errorCode === 'permission' ? 'drive-connect' : 'drive-sync'
             }
@@ -181,9 +176,9 @@ const DriveControl: React.FC<Props> = ({
             {errorCode === 'permission' ?
               t('drive.connect')
             : t('drive.syncNow')}
-          </button>
-        : <button
-            type="button"
+          </Button>
+        : <Button
+            variant="contained"
             data-testid="drive-connect"
             disabled={!isSignInReady || status === 'connecting'}
             onClick={() => {
@@ -192,7 +187,7 @@ const DriveControl: React.FC<Props> = ({
             }}
           >
             {t('drive.connect')}
-          </button>
+          </Button>
         }
       </>
     );

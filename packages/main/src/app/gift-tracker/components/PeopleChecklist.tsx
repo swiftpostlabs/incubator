@@ -1,5 +1,8 @@
+import Checkbox from '@swiftpost/elysium/ui/base/Checkbox';
+import FormControlLabel from '@swiftpost/elysium/ui/base/FormControlLabel';
+import Stack from '@swiftpost/elysium/ui/base/Stack';
+import Text from '@swiftpost/elysium/ui/base/Text';
 import type { Recipient } from '../features/gifts';
-import styles from '../GiftTracker.module.css';
 
 interface Props {
   people: Recipient[];
@@ -16,24 +19,31 @@ const PeopleChecklist: React.FC<Props> = ({
   onToggle,
 }) => {
   if (people.length === 0) {
-    return <div className={styles.emptyState}>{emptyMessage}</div>;
+    return <Text sx={{ color: 'text.secondary' }}>{emptyMessage}</Text>;
   }
   return (
-    <div className={styles.modalList}>
+    <Stack sx={{ maxHeight: '50vh', overflowY: 'auto' }}>
       {people.map((recipient) => (
-        <label key={recipient.id} className={styles.modalItem}>
-          <input
-            data-testid="people-option"
-            type="checkbox"
-            checked={selected.includes(recipient.id)}
-            onChange={() => {
-              onToggle(recipient.id);
-            }}
-          />
-          <span>{recipient.name}</span>
-        </label>
+        <FormControlLabel
+          key={recipient.id}
+          label={recipient.name}
+          control={
+            <Checkbox
+              checked={selected.includes(recipient.id)}
+              onChange={() => {
+                onToggle(recipient.id);
+              }}
+              slotProps={{
+                input: {
+                  'data-testid': 'people-option',
+                } as React.InputHTMLAttributes<HTMLInputElement>,
+              }}
+            />
+          }
+          sx={{ mr: 0, overflowWrap: 'anywhere' }}
+        />
       ))}
-    </div>
+    </Stack>
   );
 };
 

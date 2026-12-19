@@ -1,5 +1,8 @@
-import { useEffect, useId, useRef } from 'react';
-import styles from '../GiftTracker.module.css';
+import Dialog from '@swiftpost/elysium/ui/base/Dialog';
+import DialogActions from '@swiftpost/elysium/ui/base/DialogActions';
+import DialogContent from '@swiftpost/elysium/ui/base/DialogContent';
+import DialogContentText from '@swiftpost/elysium/ui/base/DialogContentText';
+import DialogTitle from '@swiftpost/elysium/ui/base/DialogTitle';
 
 interface Props {
   title: string;
@@ -10,60 +13,40 @@ interface Props {
   children?: React.ReactNode;
 }
 
-/**
- * Mount it to open it. Escape and a click outside close it. Opening focuses the
- * first control, or one marked with `data-autofocus`.
- */
+/** An MUI dialog with a title, text, content and buttons. Mount it to open it. */
 const Modal: React.FC<Props> = ({
   title,
   description,
   actions,
   onClose,
   children,
-}) => {
-  const titleId = useId();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    dialog?.showModal();
-    dialog?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
-    return () => {
-      dialog?.close();
-    };
-  }, []);
-
-  return (
-    <dialog
-      ref={dialogRef}
-      className={styles.modal}
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      onClick={(event) => {
-        // The dialog itself is only hit outside its content: the backdrop.
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
-    >
-      <div className={styles.modalContent}>
-        <div id={titleId} className={styles.modalTitle}>
-          {title}
-        </div>
+}) => (
+  <Dialog
+    open
+    onClose={onClose}
+    fullWidth
+    maxWidth="sm"
+    // Locking the scroll removes the scrollbar and shifts the page.
+    disableScrollLock
+  >
+    <DialogTitle>{title}</DialogTitle>
+    {(description !== undefined || children !== undefined) && (
+      <DialogContent>
         {description !== undefined && (
-          <p className={styles.modalDescription}>{description}</p>
+          <DialogContentText sx={{ mb: children === undefined ? 0 : 2 }}>
+            {description}
+          </DialogContentText>
         )}
         {children}
-        {actions !== undefined && (
-          <div className={styles.modalActions}>{actions}</div>
-        )}
-      </div>
-    </dialog>
-  );
-};
+      </DialogContent>
+    )}
+    {actions !== undefined && (
+      <DialogActions disableSpacing sx={{ flexWrap: 'wrap', gap: 1 }}>
+        {actions}
+      </DialogActions>
+    )}
+  </Dialog>
+);
 
 export type ModalProps = Props;
 export default Modal;

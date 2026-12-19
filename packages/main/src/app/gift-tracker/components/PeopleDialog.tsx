@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import Button from '@swiftpost/elysium/ui/base/Button';
 import type { Recipient } from '../features/gifts';
-import styles from '../GiftTracker.module.css';
 import Modal from './Modal';
 import PeopleChecklist, { toggleId } from './PeopleChecklist';
 
@@ -32,11 +32,9 @@ const PeopleDialog: React.FC<Props> = ({
       onClose={onClose}
       actions={
         <>
-          <button type="button" className={styles.secondary} onClick={onClose}>
-            {t('cancel')}
-          </button>
-          <button
-            type="button"
+          <Button onClick={onClose}>{t('cancel')}</Button>
+          <Button
+            variant="contained"
             data-testid="people-confirm"
             disabled={selected.length === 0}
             onClick={() => {
@@ -44,7 +42,7 @@ const PeopleDialog: React.FC<Props> = ({
             }}
           >
             {confirmLabel}
-          </button>
+          </Button>
         </>
       }
     >
