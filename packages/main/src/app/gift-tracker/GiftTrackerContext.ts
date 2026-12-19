@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { AskOptions } from './components/AskDialog';
 import type { DataActions } from './components/SettingsPanel';
 import type { GiftActions, GiftData } from './features/gifts';
 
@@ -17,6 +18,16 @@ export interface GiftTrackerState {
   runUndoable: (message: string, action: () => void) => void;
   /** Copies of the data, and deleting it, for the settings. */
   dataActions: DataActions;
+  /**
+   * Opens a dialog: resolves with the text typed, '' for a yes, or null when
+   * cancelled. Use it in place of the browser's confirm, prompt and alert.
+   */
+  ask: (options: AskOptions) => Promise<string | null>;
+  /** A yes or no question; true for yes. */
+  confirm: (
+    message: string,
+    options?: Omit<AskOptions, 'message' | 'input'>,
+  ) => Promise<boolean>;
   /** Shows a short message. */
   notify: (message: string) => void;
   /** Whether Google Drive can be offered on this site. */

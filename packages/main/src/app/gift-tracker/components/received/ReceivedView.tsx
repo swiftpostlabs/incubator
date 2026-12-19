@@ -16,7 +16,7 @@ import ReceivedRow from './ReceivedRow';
 
 const ReceivedView: React.FC = () => {
   const t = useTranslations('giftTracker');
-  const { data, selectedYear, setSelectedYear, actions, runUndoable } =
+  const { data, selectedYear, setSelectedYear, actions, runUndoable, confirm } =
     useGiftTracker();
   const { household } = data;
   const [filter, setFilter] = useState<string[]>([]);
@@ -41,8 +41,12 @@ const ReceivedView: React.FC = () => {
     }
   };
 
-  const handleDelete = ({ id, title }: ReceivedGift) => {
-    if (window.confirm(t('idea.confirmDelete', { title }))) {
+  const handleDelete = async ({ id, title }: ReceivedGift) => {
+    const yes = await confirm(t('idea.confirmDelete', { title }), {
+      confirmLabel: t('idea.delete'),
+      isDanger: true,
+    });
+    if (yes) {
       runUndoable(t('received.deleted'), () => {
         actions.removeReceived(id);
       });
@@ -137,7 +141,7 @@ const ReceivedView: React.FC = () => {
                   setEditing(gift.id);
                 }}
                 onDelete={() => {
-                  handleDelete(gift);
+                  void handleDelete(gift);
                 }}
               />,
           )}
