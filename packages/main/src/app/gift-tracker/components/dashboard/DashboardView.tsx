@@ -12,6 +12,7 @@ import { isGroup, matchesSearch } from '../../features/gifts';
 import type { Idea, Recipient } from '../../features/gifts';
 import styles from '../../GiftTracker.module.css';
 import { useGiftTracker } from '../../GiftTrackerContext';
+import AddButton from '../AddButton';
 import PeopleDialog from '../PeopleDialog';
 import YearNavigation from '../YearNavigation';
 import AddDialog from './AddDialog';
@@ -116,25 +117,15 @@ const DashboardView: React.FC = () => {
   // People are added now and then, so the button is a quiet full-width row
   // before the first card and after the last, not a floating one.
   const renderAdd = (testId: string) => (
-    <Button
-      data-testid={testId}
-      variant="outlined"
-      color="inherit"
-      startIcon={<PersonAddAltRoundedIcon />}
+    <AddButton
+      testId={testId}
+      label={t('people.addOpen')}
+      icon={<PersonAddAltRoundedIcon />}
       onClick={() => {
         setIsAdding(true);
       }}
-      sx={{
-        gridColumn: '1 / -1',
-        py: 1.25,
-        borderStyle: 'dashed',
-        borderColor: 'divider',
-        color: 'text.secondary',
-        '&:hover': { borderStyle: 'dashed', color: 'text.primary' },
-      }}
-    >
-      {t('people.addOpen')}
-    </Button>
+      sx={{ gridColumn: '1 / -1' }}
+    />
   );
 
   return (

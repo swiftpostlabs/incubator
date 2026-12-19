@@ -8,6 +8,7 @@ import { getKnownGivers, getReceived } from '../../features/gifts';
 import type { ReceivedGift } from '../../features/gifts';
 import styles from '../../GiftTracker.module.css';
 import { useGiftTracker } from '../../GiftTrackerContext';
+import AddButton from '../AddButton';
 import YearNavigation from '../YearNavigation';
 import NamesField from './NamesField';
 import ReceivedForm from './ReceivedForm';
@@ -152,17 +153,14 @@ const ReceivedView: React.FC = () => {
             }}
             onCancel={closeForm}
           />
-        : <button
-            type="button"
-            data-testid="received-add"
-            className={styles.addIdeaBtn}
-            disabled={household.length === 0}
+        : <AddButton
+            testId="received-add"
+            label={t('received.add')}
+            isDisabled={household.length === 0}
             onClick={() => {
               setEditing('new');
             }}
-          >
-            {t('received.add')}
-          </button>
+          />
         }
       </section>
     </>
