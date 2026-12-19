@@ -144,14 +144,16 @@ const DashboardView: React.FC = () => {
   return (
     <>
       <YearNavigation />
+      {/* The search takes the width; Show done is a quiet option under it. */}
       <Stack
         component="section"
-        direction="row"
-        flexWrap="wrap"
-        alignItems="center"
-        justifyContent="space-between"
-        gap={1.5}
-        sx={{ p: 1.5, borderRadius: '12px', bgcolor: 'background.paper' }}
+        gap={0.5}
+        sx={{
+          p: 1.5,
+          pb: 0.5,
+          borderRadius: '12px',
+          bgcolor: 'background.paper',
+        }}
       >
         <TextField
           type="search"
@@ -176,11 +178,13 @@ const DashboardView: React.FC = () => {
               ),
             },
           }}
-          sx={{ flex: 1, minWidth: 0 }}
         />
         <FormControlLabel
           title={t('nav.showDoneHint')}
-          sx={{ mr: 0, whiteSpace: 'nowrap' }}
+          slotProps={{
+            typography: { variant: 'body2', color: 'text.secondary' },
+          }}
+          sx={{ mr: 0, alignSelf: 'flex-start', whiteSpace: 'nowrap' }}
           control={
             <Checkbox
               size="small"
