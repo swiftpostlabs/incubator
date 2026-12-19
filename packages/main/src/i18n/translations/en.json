@@ -282,6 +282,7 @@
       "prompt": "Enter year (e.g., {example}):",
       "invalid": "Enter a four-digit year.",
       "import": "Import {year}",
+      "menu": "More for {year}",
       "importHint": "Copy people from {year}",
       "confirmImport": "Import people from {year}?",
       "imported": "{count, plural, =0 {Everyone is already here.} one {Imported # person.} other {Imported # people.}}",

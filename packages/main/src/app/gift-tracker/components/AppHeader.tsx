@@ -9,8 +9,6 @@ import SettingsSidebar from './SettingsSidebar';
 
 interface Props {
   driveControl?: React.ReactNode;
-  showArchived: boolean;
-  onShowArchivedChange: (showArchived: boolean) => void;
   onExportCsv: () => void;
   onBackup: () => void;
   onRestore: (file: File) => void;
@@ -19,8 +17,6 @@ interface Props {
 
 const AppHeader: React.FC<Props> = ({
   driveControl,
-  showArchived,
-  onShowArchivedChange,
   onExportCsv,
   onBackup,
   onRestore,
@@ -37,21 +33,6 @@ const AppHeader: React.FC<Props> = ({
       <h1>🎁 {t('heading')}</h1>
       <div className={styles.headerColumn}>
         <nav className={styles.headerRow} aria-label={t('nav.label')}>
-          {path === routes.dashboard && (
-            <label
-              className={styles.checkboxLabel}
-              title={t('nav.showDoneHint')}
-            >
-              <input
-                type="checkbox"
-                checked={showArchived}
-                onChange={(event) => {
-                  onShowArchivedChange(event.target.checked);
-                }}
-              />
-              {t('nav.showDone')}
-            </label>
-          )}
           {routeKeys.map((key) => {
             const isCurrent = routes[key] === path;
             return (

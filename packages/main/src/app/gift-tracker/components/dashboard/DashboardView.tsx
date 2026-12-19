@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import Box from '@swiftpost/elysium/ui/base/Box';
+import Checkbox from '@swiftpost/elysium/ui/base/Checkbox';
+import FormControlLabel from '@swiftpost/elysium/ui/base/FormControlLabel';
 import { useTranslations } from 'next-intl';
 import { isGroup, matchesSearch } from '../../features/gifts';
 import type { Idea, Recipient } from '../../features/gifts';
@@ -18,6 +20,7 @@ const DashboardView: React.FC = () => {
     data,
     selectedYear: year,
     showArchived,
+    setShowArchived,
     actions,
     runUndoable,
   } = useGiftTracker();
@@ -57,6 +60,25 @@ const DashboardView: React.FC = () => {
           onChange={(event) => {
             setSearch(event.target.value);
           }}
+        />
+        <FormControlLabel
+          title={t('nav.showDoneHint')}
+          sx={{ mr: 0, whiteSpace: 'nowrap' }}
+          control={
+            <Checkbox
+              size="small"
+              checked={showArchived}
+              slotProps={{
+                input: {
+                  'data-testid': 'show-done',
+                } as React.InputHTMLAttributes<HTMLInputElement>,
+              }}
+              onChange={(event) => {
+                setShowArchived(event.target.checked);
+              }}
+            />
+          }
+          label={t('nav.showDone')}
         />
       </section>
 

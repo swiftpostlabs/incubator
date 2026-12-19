@@ -99,11 +99,6 @@
   align-items: center;
   flex: 1;
 }
-.yearActions {
-  display: flex;
-  gap: 10px;
-  flex-shrink: 0;
-}
 .yearTab {
   background: transparent;
   border: 1px solid var(--border);
@@ -123,28 +118,6 @@
   border-style: dashed;
   color: var(--accent);
   border-color: var(--accent);
-}
-.importBtn {
-  border-style: solid;
-  border-color: var(--border);
-  color: var(--text-muted);
-  font-size: 0.8rem;
-}
-.importBtn:hover {
-  border-color: var(--text);
-  color: var(--text);
-}
-.deleteYearBtn {
-  border-style: solid;
-  border-color: var(--danger);
-  color: var(--danger);
-  font-size: 0.8rem;
-  opacity: 0.8;
-}
-.deleteYearBtn:hover {
-  background: var(--danger);
-  color: white;
-  opacity: 1;
 }
 
 /* BUTTONS */
@@ -1069,9 +1042,6 @@ input[type='range'].scoreRange::-webkit-slider-thumb {
   .headerRow {
     justify-content: center;
   }
-  .yearNavigation {
-    flex-wrap: wrap;
-  }
   .analyticsGrid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1646,10 +1616,6 @@ button.rejectedMode.active {
   }
   .tooltipText::after {
     display: none;
-  }
-  /* Otherwise the year tabs get too little room to show "+ Year". */
-  .yearTabs {
-    flex-basis: 100%;
   }
   .rankingSection th,
   .rankingSection td,
