@@ -18,6 +18,8 @@ import Stack from '@swiftpost/elysium/ui/base/Stack';
 import Tooltip from '@swiftpost/elysium/ui/base/Tooltip';
 import {
   CURRENCY,
+  createId,
+  createIdeaDraft,
   getBoughtIdeas,
   isGroup,
   sumCost,
@@ -30,7 +32,6 @@ import InlineText from '../InlineText';
 import { parsePrice } from '../parsePrice';
 import styles from '../../GiftTracker.module.css';
 import IdeaDetailsDialog from './IdeaDetailsDialog';
-import IdeaForm from './IdeaForm';
 import IdeaRow from './IdeaRow';
 
 // Likelihood first: the likeliest options are the ones to look at.
@@ -110,7 +111,8 @@ const RecipientCard: React.FC<Props> = ({
   onToggleArchived,
 }) => {
   const t = useTranslations('giftTracker');
-  const [isAdding, setIsAdding] = useState(false);
+  // The option just added, whose name is being typed in its row.
+  const [newIdeaId, setNewIdeaId] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('likelihood');
   const [isEditingBudget, setIsEditingBudget] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -130,7 +132,10 @@ const RecipientCard: React.FC<Props> = ({
   const shownSortKeys = sortKeys.filter((key) => key !== 'score' || hasScores);
   const hasUnpriced = bought.some((idea) => idea.price === 0);
   const noPrice = t('idea.noPrice', { currency: CURRENCY });
-  const sortedIdeas = sortOrder ? [...ideas].sort(sortOrder) : ideas;
+  // The new option stays at the end while it is named, where the add was.
+  const sortedIdeas = (sortOrder ? [...ideas].sort(sortOrder) : ideas)
+    .filter((idea) => idea.id !== newIdeaId)
+    .concat(ideas.filter((idea) => idea.id === newIdeaId));
   const archiveLabel = t(isArchived ? 'card.markNotDone' : 'card.markDone');
 
   return (
@@ -368,6 +373,14 @@ const RecipientCard: React.FC<Props> = ({
             onCopy={() => {
               onCopyIdea(idea);
             }}
+            isNew={idea.id === newIdeaId}
+            onNewDone={(title) => {
+              // Left without a name: it was never wanted.
+              if (title === '') {
+                actions.removeIdea(id, idea.id);
+              }
+              setNewIdeaId(null);
+            }}
           />
         ))}
       </div>
@@ -383,25 +396,18 @@ const RecipientCard: React.FC<Props> = ({
         />
       )}
 
-      {isAdding ?
-        <IdeaForm
-          onSave={(draft) => {
-            actions.addIdea(id, draft);
-            setIsAdding(false);
-          }}
-          onCancel={() => {
-            setIsAdding(false);
-          }}
-        />
-      : <AddButton
+      {newIdeaId === null && (
+        <AddButton
           testId="idea-add"
           label={t('card.addOption')}
           onClick={() => {
-            setIsAdding(true);
+            const ideaId = createId();
+            actions.addIdea(id, createIdeaDraft(), ideaId);
+            setNewIdeaId(ideaId);
           }}
           sx={{ mt: 0.5 }}
         />
-      }
+      )}
     </article>
   );
 };

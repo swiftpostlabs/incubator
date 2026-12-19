@@ -30,8 +30,8 @@ export const useGifts = (setData: SetGiftData) =>
           recipients.updateRecipient(data, id, (r) => ({ ...r, targetBudget })),
         );
       },
-      addIdea: (recipientId: string, draft: IdeaDraft) => {
-        setData((data) => recipients.addIdea(data, recipientId, draft));
+      addIdea: (recipientId: string, draft: IdeaDraft, ideaId?: string) => {
+        setData((data) => recipients.addIdea(data, recipientId, draft, ideaId));
       },
       updateIdea: (
         recipientId: string,

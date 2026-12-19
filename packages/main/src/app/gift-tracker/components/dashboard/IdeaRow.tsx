@@ -31,6 +31,7 @@ import {
   getCost,
   getMainLink,
   getVariantPriceRange,
+  guessCategory,
   toSafeUrl,
 } from '../../features/gifts';
 import type { Idea, IdeaLink, Variant } from '../../features/gifts';
@@ -137,6 +138,10 @@ interface Props {
   onCopy: () => void;
   /** Copies a link that opens this gift's details. */
   onShare: () => void;
+  /** Just added: the name is being typed, and leaving it empty takes it away. */
+  isNew?: boolean;
+  /** Called once the new option's first name edit ends. */
+  onNewDone?: (title: string) => void;
 }
 
 /**
@@ -153,9 +158,11 @@ const IdeaRow: React.FC<Props> = ({
   onDelete,
   onCopy,
   onShare,
+  isNew = false,
+  onNewDone,
 }) => {
   const t = useTranslations('giftTracker');
-  const [editing, setEditing] = useState<Editing>(null);
+  const [editing, setEditing] = useState<Editing>(isNew ? 'title' : null);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [addAnchor, setAddAnchor] = useState<HTMLElement | null>(null);
   // An edit in the row waits for the menu to close: closing gives the focus
@@ -505,13 +512,24 @@ const IdeaRow: React.FC<Props> = ({
             value={idea.title}
             onSave={(title) => {
               if (title !== '') {
-                onChange({ title });
+                // A new option's category is guessed from its first name.
+                onChange(
+                  isNew && idea.category === 'NONE' ?
+                    { title, category: guessCategory(title) }
+                  : { title },
+                );
               }
             }}
             isEditing={editing === 'title'}
             onEditingChange={(isEditing) => {
               setEditing(isEditing ? 'title' : null);
             }}
+            onClose={(title) => {
+              if (isNew) {
+                onNewDone?.(title);
+              }
+            }}
+            placeholder={t('idea.namePlaceholder')}
             label={t('idea.editTitle', { title: idea.title })}
             testId="idea-row-title"
             sx={{ flex: '1 1 0', minWidth: '40%' }}

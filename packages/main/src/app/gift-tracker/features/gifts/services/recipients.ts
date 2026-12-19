@@ -92,12 +92,16 @@ export const removeRecipient = (data: GiftData, id: string): GiftData => ({
 });
 
 /** The first idea on a card starts selected. */
-const appendIdea = (recipient: Recipient, draft: IdeaDraft): Recipient => ({
+const appendIdea = (
+  recipient: Recipient,
+  draft: IdeaDraft,
+  id = createId(),
+): Recipient => ({
   ...recipient,
   isArchived: false,
   ideas: [
     ...recipient.ideas,
-    { ...draft, id: createId(), selected: recipient.ideas.length === 0 },
+    { ...draft, id, selected: recipient.ideas.length === 0 },
   ],
 });
 
@@ -105,9 +109,11 @@ export const addIdea = (
   data: GiftData,
   recipientId: string,
   draft: IdeaDraft,
+  /** Given when the caller needs to find the new idea, such as to edit it. */
+  ideaId?: string,
 ): GiftData =>
   updateRecipient(data, recipientId, (recipient) =>
-    appendIdea(recipient, draft),
+    appendIdea(recipient, draft, ideaId),
   );
 
 export const updateIdea = (
