@@ -1,5 +1,9 @@
 import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import Box from '@swiftpost/elysium/ui/base/Box';
+import Button from '@swiftpost/elysium/ui/base/Button';
+import Radio from '@swiftpost/elysium/ui/base/Radio';
+import Stack from '@swiftpost/elysium/ui/base/Stack';
 import type {
   MergeAnswers,
   MergeConflict,
@@ -7,7 +11,6 @@ import type {
 } from '@/features/google-drive-sync';
 import { getBoughtIdeas, sumCost } from '../features/gifts';
 import type { Idea, ReceivedGift, Recipient } from '../features/gifts';
-import styles from '../GiftTracker.module.css';
 import { formatDay } from './formatDay';
 import { formatMoney } from './formatMoney';
 import Modal from './Modal';
@@ -219,11 +222,9 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onClose }) => {
       onClose={onClose}
       actions={
         <>
-          <button type="button" className={styles.secondary} onClick={onClose}>
-            {t('drive.merge.later')}
-          </button>
-          <button
-            type="button"
+          <Button onClick={onClose}>{t('drive.merge.later')}</Button>
+          <Button
+            variant="contained"
             data-testid="conflict-apply"
             disabled={Object.keys(chosen).length < conflicts.length}
             onClick={() => {
@@ -231,17 +232,17 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onClose }) => {
             }}
           >
             {t('drive.merge.apply')}
-          </button>
+          </Button>
         </>
       }
     >
       {conflicts.length > 1 && (
-        <div className={styles.conflictSides}>
+        <Stack direction="row" gap={1} sx={{ mb: 2, flexWrap: 'wrap' }}>
           {sides.map(({ side, all }) => (
-            <button
+            <Button
               key={side}
-              type="button"
-              className={styles.secondary}
+              variant="outlined"
+              size="small"
               data-testid={`conflict-all-${side}`}
               onClick={() => {
                 setAnswers(
@@ -250,55 +251,100 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onClose }) => {
               }}
             >
               {all}
-            </button>
+            </Button>
           ))}
-        </div>
+        </Stack>
       )}
-      <div className={styles.conflictList}>
+      <Stack gap={2}>
         {conflicts.map((conflict, index) => {
           const { key } = conflict;
           const field = getField(conflict);
           return (
-            <fieldset
+            <Box
               key={key}
-              className={styles.conflict}
+              component="fieldset"
               data-testid="conflict"
               data-name={field}
+              sx={{ m: 0, p: 0, border: 0, minWidth: 0 }}
             >
-              <legend>
+              <Box
+                component="legend"
+                sx={{ p: 0, mb: 1, fontWeight: 600, overflowWrap: 'anywhere' }}
+              >
                 {getTitle(conflict)}
-                <span className={styles.fieldLabel}>
+                <Box
+                  component="span"
+                  sx={{
+                    ml: 1,
+                    fontWeight: 400,
+                    fontSize: '0.85rem',
+                    color: 'text.secondary',
+                  }}
+                >
                   {t(`drive.merge.fields.${field}`)}
-                </span>
-              </legend>
-              <div className={styles.conflictSides}>
-                {sides.map(({ side, label }) => (
-                  <label
-                    key={side}
-                    className={`${styles.conflictSide} ${
-                      chosen[key] === side ? styles.active : ''
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name={`${id}-${index}`}
-                      data-testid={`conflict-${side}`}
-                      checked={chosen[key] === side}
-                      onChange={() => {
-                        setAnswers((current) => ({ ...current, [key]: side }));
+                </Box>
+              </Box>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                  gap: 1,
+                }}
+              >
+                {sides.map(({ side, label }) => {
+                  const isChosen = chosen[key] === side;
+                  return (
+                    <Box
+                      key={side}
+                      component="label"
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: 0.5,
+                        p: 1,
+                        pl: 0.5,
+                        borderRadius: '8px',
+                        border: '1px solid',
+                        borderColor: isChosen ? 'primary.light' : 'divider',
+                        bgcolor: isChosen ? 'action.selected' : 'transparent',
+                        cursor: 'pointer',
+                        minWidth: 0,
                       }}
-                    />
-                    <span>
-                      <small>{label}</small>
-                      {formatValue(field, conflict[side], conflict.entries)}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+                    >
+                      <Radio
+                        size="small"
+                        name={`${id}-${index}`}
+                        checked={isChosen}
+                        onChange={() => {
+                          setAnswers((current) => ({
+                            ...current,
+                            [key]: side,
+                          }));
+                        }}
+                        slotProps={{
+                          input: {
+                            'data-testid': `conflict-${side}`,
+                          } as React.InputHTMLAttributes<HTMLInputElement>,
+                        }}
+                        sx={{ p: 0.5 }}
+                      />
+                      <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                        <Box
+                          component="small"
+                          sx={{ display: 'block', color: 'text.secondary' }}
+                        >
+                          {label}
+                        </Box>
+                        {formatValue(field, conflict[side], conflict.entries)}
+                      </Box>
+                    </Box>
+                  );
+                })}
+              </Box>
+            </Box>
           );
         })}
-      </div>
+      </Stack>
     </Modal>
   );
 };
