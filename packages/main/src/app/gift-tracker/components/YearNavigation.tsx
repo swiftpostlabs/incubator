@@ -4,13 +4,14 @@ import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
 import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import Chip from '@swiftpost/elysium/ui/base/Chip';
 import IconButton from '@swiftpost/elysium/ui/base/IconButton';
 import ListItemIcon from '@swiftpost/elysium/ui/base/ListItemIcon';
 import ListItemText from '@swiftpost/elysium/ui/base/ListItemText';
 import Menu from '@swiftpost/elysium/ui/base/Menu';
 import MenuItem from '@swiftpost/elysium/ui/base/MenuItem';
+import Stack from '@swiftpost/elysium/ui/base/Stack';
 import { importYear } from '../features/gifts';
-import styles from '../GiftTracker.module.css';
 import { useGiftTracker } from '../GiftTrackerContext';
 
 interface Props {
@@ -86,22 +87,38 @@ const YearNavigation: React.FC<Props> = ({ canImport = true }) => {
   };
 
   return (
-    <div className={styles.yearNavigation}>
-      <div className={styles.yearTabs} role="group" aria-label={t('label')}>
-        {years.map((year) => (
-          <button
-            key={year}
-            type="button"
-            className={`${styles.yearTab} ${year === selectedYear ? styles.active : ''}`}
-            aria-pressed={year === selectedYear}
-            onClick={() => {
-              setSelectedYear(year);
-            }}
-          >
-            {year}
-          </button>
-        ))}
-      </div>
+    <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 3 }}>
+      <Stack
+        direction="row"
+        alignItems="center"
+        gap={1.25}
+        role="group"
+        aria-label={t('label')}
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          overflowX: 'auto',
+          // Swipe or scroll to reach more years; no bar under a single row.
+          scrollbarWidth: 'none',
+          py: 0.5,
+        }}
+      >
+        {years.map((year) => {
+          const isSelected = year === selectedYear;
+          return (
+            <Chip
+              key={year}
+              label={year}
+              color={isSelected ? 'primary' : 'default'}
+              variant={isSelected ? 'filled' : 'outlined'}
+              aria-pressed={isSelected}
+              onClick={() => {
+                setSelectedYear(year);
+              }}
+            />
+          );
+        })}
+      </Stack>
       <IconButton
         data-testid="year-add"
         aria-label={t('addLabel')}
@@ -166,7 +183,7 @@ const YearNavigation: React.FC<Props> = ({ canImport = true }) => {
           </ListItemText>
         </MenuItem>
       </Menu>
-    </div>
+    </Stack>
   );
 };
 
