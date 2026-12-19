@@ -440,7 +440,8 @@ const RecipientCard: React.FC<Props> = ({
               {/* A gift without a price leaves the total unknown. */}
               {hasUnpriced && ` + ${noPrice}`}
             </span>
-            {targetBudget > 0 && !hasUnpriced && (
+            {/* With a price missing, only being over is already certain. */}
+            {targetBudget > 0 && (!hasUnpriced || spent > targetBudget) && (
               <BudgetStatus
                 spent={spent}
                 limit={targetBudget}

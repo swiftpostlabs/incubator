@@ -1,7 +1,11 @@
 import { GiftDataSchema } from '../types.ts';
 import type { GiftData } from '../types.ts';
 import { getBudgetEstimate } from '../utils/budget.ts';
-import { getAssignees, membersFromName } from '../utils/gifts.ts';
+import {
+  getAssignees,
+  membersFromName,
+  withChosenPrice,
+} from '../utils/gifts.ts';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -100,10 +104,14 @@ export const parseGiftData = (value: unknown): GiftData | null => {
     budgetOffsets,
     recipients: result.data.recipients.map((recipient) => ({
       ...recipient,
-      ideas: recipient.ideas.map((idea) => ({
-        ...idea,
-        assignees: idea.assignees && getAssignees(idea, recipient.members),
-      })),
+      ideas: recipient.ideas.map((idea) =>
+        // A chosen variant sets the price; data from elsewhere may not agree,
+        // and every total reads the option's own price.
+        withChosenPrice({
+          ...idea,
+          assignees: idea.assignees && getAssignees(idea, recipient.members),
+        }),
+      ),
     })),
   };
 };
