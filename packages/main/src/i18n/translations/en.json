@@ -591,7 +591,7 @@
       "title": "AI prompts for {name}",
       "help": "Copy a prompt into any AI chat. Prompts never include the person's name. Paste the answer below: an option with a known id is updated, the others are added. Nothing is removed.",
       "data": "Data only",
-      "dataText": "This card's options and their format, to give an AI as context.",
+      "dataText": "The picked options and their format, to give an AI as context.",
       "compare": "Compare",
       "compareText": "Asks for a comparison of the options and a recommendation.",
       "format": "Format info",
@@ -607,7 +607,7 @@
       "promptFormat": "Turn the gift information I give after this message into gift options for my gift tracker. Answer with JSON only, in one code block, in the format below. Leave out what you do not know rather than guessing, and use null for an unknown price.",
       "formatLabel": "Format:",
       "dataLabel": "Data:",
-      "includeAbout": "Include notes about the person",
+      "includeAbout": "Notes about the person",
       "newCount": "{count, plural, one {# new option} other {# new options}}",
       "updateCount": "{count, plural, one {# option to update} other {# options to update}}",
       "updates": "updates {fields}",
@@ -623,7 +623,9 @@
         "notes": "notes",
         "links": "links",
         "variants": "variants"
-      }
+      },
+      "shareLabel": "What the prompts share",
+      "options": "Options ({count})"
     },
     "research": {
       "draft": "Draft",

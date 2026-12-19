@@ -1,0 +1,194 @@
+import { useTranslations } from 'next-intl';
+import Box from '@swiftpost/elysium/ui/base/Box';
+import Checkbox from '@swiftpost/elysium/ui/base/Checkbox';
+import FormControlLabel from '@swiftpost/elysium/ui/base/FormControlLabel';
+import Stack from '@swiftpost/elysium/ui/base/Stack';
+import Text from '@swiftpost/elysium/ui/base/Text';
+import type { Recipient } from '../../features/gifts';
+
+/** What the prompts share from a card. */
+export interface AiContext {
+  isAboutIncluded: boolean;
+  ideaIds: string[];
+  variantIds: string[];
+}
+
+/** Every option and variant, and not the person's notes, which can be personal. */
+export const getDefaultAiContext = (recipient: Recipient): AiContext => ({
+  isAboutIncluded: false,
+  ideaIds: recipient.ideas.map(({ id }) => id),
+  variantIds: recipient.ideas.flatMap(({ variants }) =>
+    variants.map(({ id }) => id),
+  ),
+});
+
+interface Props {
+  recipient: Recipient;
+  value: AiContext;
+  onChange: (value: AiContext) => void;
+}
+
+const toggle = (list: string[], id: string, isOn: boolean) =>
+  isOn ? [...new Set([...list, id])] : list.filter((other) => other !== id);
+
+const testIdProps = (testId: string) => ({
+  input: {
+    'data-testid': testId,
+  } as React.InputHTMLAttributes<HTMLInputElement>,
+});
+
+/**
+ * A tree of checkboxes for what the prompts share: the person's notes, then
+ * each option with its variants under it. A variant goes only with its option.
+ */
+const AiContextPicker: React.FC<Props> = ({ recipient, value, onChange }) => {
+  const t = useTranslations('giftTracker.ai');
+  const { ideas, notes } = recipient;
+  const all = getDefaultAiContext(recipient);
+  const pickedCount =
+    value.ideaIds.length +
+    value.variantIds.filter((id) =>
+      ideas.some(
+        (idea) =>
+          value.ideaIds.includes(idea.id) &&
+          idea.variants.some((variant) => variant.id === id),
+      ),
+    ).length;
+  const totalCount = all.ideaIds.length + all.variantIds.length;
+
+  if (notes === '' && ideas.length === 0) {
+    return null;
+  }
+
+  return (
+    <Box
+      role="group"
+      aria-label={t('shareLabel')}
+      data-testid="ai-context"
+      sx={{
+        border: '1px solid',
+        borderColor: 'divider',
+        borderRadius: '8px',
+        px: 1.5,
+        py: 1,
+        maxHeight: 280,
+        overflowY: 'auto',
+      }}
+    >
+      <Text variant="body2" sx={{ color: 'text.secondary', mb: 0.5 }}>
+        {t('shareLabel')}
+      </Text>
+      <Stack>
+        {notes !== '' && (
+          <FormControlLabel
+            label={t('includeAbout')}
+            control={
+              <Checkbox
+                size="small"
+                checked={value.isAboutIncluded}
+                slotProps={testIdProps('ai-include-about')}
+                onChange={(event) => {
+                  onChange({ ...value, isAboutIncluded: event.target.checked });
+                }}
+              />
+            }
+          />
+        )}
+        {ideas.length > 0 && (
+          <FormControlLabel
+            label={t('options', { count: ideas.length })}
+            control={
+              <Checkbox
+                size="small"
+                checked={pickedCount === totalCount}
+                indeterminate={pickedCount > 0 && pickedCount < totalCount}
+                slotProps={testIdProps('ai-pick-all')}
+                onChange={(event) => {
+                  onChange(
+                    event.target.checked ?
+                      { ...all, isAboutIncluded: value.isAboutIncluded }
+                    : { ...value, ideaIds: [], variantIds: [] },
+                  );
+                }}
+              />
+            }
+          />
+        )}
+        {ideas.map((idea) => {
+          const isPicked = value.ideaIds.includes(idea.id);
+          return (
+            <Box key={idea.id} sx={{ pl: 3 }}>
+              <FormControlLabel
+                label={idea.title}
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={isPicked}
+                    slotProps={testIdProps(`ai-pick-${idea.id}`)}
+                    onChange={(event) => {
+                      onChange({
+                        ...value,
+                        ideaIds: toggle(
+                          value.ideaIds,
+                          idea.id,
+                          event.target.checked,
+                        ),
+                      });
+                    }}
+                  />
+                }
+              />
+              {idea.variants.map((variant) => (
+                <Box key={variant.id} sx={{ pl: 3 }}>
+                  <FormControlLabel
+                    label={variant.title}
+                    control={
+                      <Checkbox
+                        size="small"
+                        // Without its option a variant is not shared.
+                        checked={
+                          isPicked && value.variantIds.includes(variant.id)
+                        }
+                        slotProps={testIdProps(`ai-pick-${variant.id}`)}
+                        onChange={(event) => {
+                          const isOn = event.target.checked;
+                          if (isOn && !isPicked) {
+                            // Picking a variant of a left-out option brings the
+                            // option along with just that variant.
+                            const siblings = idea.variants.map(({ id }) => id);
+                            onChange({
+                              ...value,
+                              ideaIds: toggle(value.ideaIds, idea.id, true),
+                              variantIds: [
+                                ...value.variantIds.filter(
+                                  (id) => !siblings.includes(id),
+                                ),
+                                variant.id,
+                              ],
+                            });
+                            return;
+                          }
+                          onChange({
+                            ...value,
+                            variantIds: toggle(
+                              value.variantIds,
+                              variant.id,
+                              isOn,
+                            ),
+                          });
+                        }}
+                      />
+                    }
+                  />
+                </Box>
+              ))}
+            </Box>
+          );
+        })}
+      </Stack>
+    </Box>
+  );
+};
+
+export type AiContextPickerProps = Props;
+export default AiContextPicker;

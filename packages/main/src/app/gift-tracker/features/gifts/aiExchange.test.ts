@@ -46,6 +46,20 @@ describe('AI exchange', () => {
     );
   });
 
+  test('only the options and variants picked are shared', () => {
+    const two = {
+      ...card,
+      ideas: [...card.ideas, IdeaSchema.parse({ id: 'i2', title: 'Gloves' })],
+    };
+    const data = toAiData(two, { ideaIds: ['i1'], variantIds: [] });
+    assert.deepEqual(
+      data.options.map(({ id }) => id),
+      ['i1'],
+    );
+    assert.equal(data.options[0]?.variants.length, 0);
+    assert.equal(toAiData(two).options.length, 2, 'all when nothing is picked');
+  });
+
   test('a prompt has the words, the format, and the data when given', () => {
     const labels = { format: 'Format:', data: 'Data:' };
     const withData = buildAiPrompt('Compare these.', labels, card);
