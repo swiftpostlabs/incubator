@@ -1386,8 +1386,7 @@ button.addFab {
 .dateField .sliderLabel {
   margin-bottom: 2px;
 }
-.miniForm textarea,
-.detailsSection textarea {
+.miniForm textarea {
   width: 100%;
   min-height: 50px;
   resize: vertical;
@@ -1400,8 +1399,7 @@ button.addFab {
   border: 1px solid var(--border);
   border-radius: 8px;
 }
-.miniForm textarea:focus,
-.detailsSection textarea:focus {
+.miniForm textarea:focus {
   outline: none;
   border-color: var(--focus-ring);
   box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
@@ -1679,8 +1677,7 @@ button.rejectedMode.active {
   /* iOS zooms the page when a focused field is smaller than 16px. */
   .root input,
   .root select,
-  .root .miniForm textarea,
-  .root .detailsSection textarea {
+  .root .miniForm textarea {
     font-size: 16px;
   }
   .iconBtn {
@@ -1745,81 +1742,4 @@ button.rejectedMode.active {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-.detailsSection {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  text-align: left;
-}
-.detailsSection h3 {
-  margin: 0;
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-}
-.linksEditor {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.linksEditor > button {
-  align-self: flex-start;
-}
-.linkRow {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.linkRow input {
-  min-width: 0;
-}
-.linkList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-}
-.linkList a {
-  color: var(--primary);
-  overflow-wrap: anywhere;
-}
-.variantCard {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.2);
-}
-.variantCard.chosen {
-  border-color: var(--primary);
-}
-.variantHeader {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.variantHeader strong {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.variantHeader button {
-  white-space: nowrap;
-}
-.linkRow input.variantPrice {
-  flex: 0 0 100px;
-}
-button.variantChoose {
-  align-self: flex-start;
-  padding: 4px 12px;
-  font-size: 0.85rem;
-}
-button.addEntry {
-  align-self: flex-start;
 }

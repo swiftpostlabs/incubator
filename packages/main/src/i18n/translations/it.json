@@ -356,7 +356,11 @@
       "chooseVariant": "Scegli {title}",
       "editVariant": "Modifica variante: {title}",
       "editVariantPrice": "Modifica prezzo della variante: {title}",
-      "variantPlaceholder": "Marca o modello; vuoto la rimuove"
+      "variantPlaceholder": "Marca o modello; vuoto la rimuove",
+      "details": "Dettagli",
+      "quickAdd": "Aggiungi a {title}",
+      "addNote": "Aggiungi nota",
+      "linkPlaceholder": "Incolla un link, Invio lo aggiunge"
     },
     "form": {
       "name": "Nome regalo",
@@ -524,21 +528,18 @@
       "notes": "Note",
       "notesHint": "Funziona il Markdown: **grassetto**, *corsivo*, - elenchi, [testo](https://…), tabelle.",
       "links": "Link",
-      "addLink": "+ Link",
+      "addLink": "Link",
       "linkLabel": "Nome (facoltativo)",
       "linkUrl": "Indirizzo, es. negozio.example/articolo",
       "removeLink": "Rimuovi link",
       "variants": "Varianti",
       "variantsHelp": "Opzioni simili, come marche o modelli. Quella scelta decide il prezzo.",
-      "addVariant": "+ Variante",
+      "addVariant": "Variante",
       "variantTitle": "Marca o modello",
       "variantPrice": "Prezzo {currency}",
       "removeVariant": "Rimuovi variante",
-      "choose": "Scegli",
-      "chosenLabel": "Scelta",
       "unchosen": "Nessuna variante scelta.",
-      "priceFromVariant": "Prezzo deciso dalla variante scelta: {title}",
-      "discard": "Annullare le modifiche?"
+      "priceFromVariant": "Prezzo deciso dalla variante scelta: {title}"
     }
   }
 }

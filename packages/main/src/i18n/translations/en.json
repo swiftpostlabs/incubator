@@ -356,7 +356,11 @@
       "chooseVariant": "Choose {title}",
       "editVariant": "Edit variant: {title}",
       "editVariantPrice": "Edit price of variant: {title}",
-      "variantPlaceholder": "Brand or model; empty removes it"
+      "variantPlaceholder": "Brand or model; empty removes it",
+      "details": "Details",
+      "quickAdd": "Add to {title}",
+      "addNote": "Add note",
+      "linkPlaceholder": "Paste a link, Enter adds it"
     },
     "form": {
       "name": "Gift Name",
@@ -524,21 +528,18 @@
       "notes": "Notes",
       "notesHint": "Markdown works: **bold**, *italic*, - lists, [text](https://…), tables.",
       "links": "Links",
-      "addLink": "+ Link",
+      "addLink": "Link",
       "linkLabel": "Name (optional)",
       "linkUrl": "Address, e.g. shop.example/item",
       "removeLink": "Remove link",
       "variants": "Variants",
       "variantsHelp": "Similar options, such as brands or models. The chosen one sets the price.",
-      "addVariant": "+ Variant",
+      "addVariant": "Variant",
       "variantTitle": "Brand or model",
       "variantPrice": "Price {currency}",
       "removeVariant": "Remove variant",
-      "choose": "Choose",
-      "chosenLabel": "Chosen",
       "unchosen": "No variant chosen.",
-      "priceFromVariant": "Price set by the chosen variant: {title}",
-      "discard": "Discard your changes?"
+      "priceFromVariant": "Price set by the chosen variant: {title}"
     }
   }
 }
