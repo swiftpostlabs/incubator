@@ -243,6 +243,22 @@ const GiftTrackerShell: React.FC<Props> = ({
     }
   };
 
+  const dataActions = {
+    onExportCsv: () => {
+      downloadCsv(
+        getCsvRows(data, (reason) => t(`reasons.${reason}`)),
+        'gift_tracker_export.csv',
+      );
+    },
+    onBackup: () => {
+      downloadJson(data, 'gift_tracker_backup.json');
+    },
+    onRestore: (file: File) => {
+      void handleRestore(file);
+    },
+    onReset: handleReset,
+  };
+
   return (
     <ThemeProvider theme={giftTheme}>
       <div className={`${styles.root} ${fontClassName}`} style={colorVariables}>
@@ -261,19 +277,7 @@ const GiftTrackerShell: React.FC<Props> = ({
                 />
               : undefined
             }
-            onExportCsv={() => {
-              downloadCsv(
-                getCsvRows(data, (reason) => t(`reasons.${reason}`)),
-                'gift_tracker_export.csv',
-              );
-            }}
-            onBackup={() => {
-              downloadJson(data, 'gift_tracker_backup.json');
-            }}
-            onRestore={(file) => {
-              void handleRestore(file);
-            }}
-            onReset={handleReset}
+            dataActions={dataActions}
           />
           {hasSaveError && (
             <p
@@ -296,6 +300,7 @@ const GiftTrackerShell: React.FC<Props> = ({
                 setShowArchived,
                 actions,
                 runUndoable,
+                dataActions,
                 notify: showToast,
                 isDriveAvailable: drive.isAvailable,
                 openDrive: handleDrivePress,
