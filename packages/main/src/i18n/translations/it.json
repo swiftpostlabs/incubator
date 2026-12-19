@@ -335,7 +335,6 @@
     },
     "idea": {
       "select": "Seleziona {title}",
-      "summary": "{cost} | Voto: {score} | Prob: {likelihood}/10",
       "overBudget": "Questo articolo da solo supera il budget previsto",
       "forEveryone": "Per tutti",
       "due": "Per il: {date}",
@@ -344,7 +343,20 @@
       "edit": "Modifica",
       "delete": "Elimina",
       "confirmDelete": "Eliminare \"{title}\"?",
-      "deleted": "Opzione eliminata."
+      "deleted": "Opzione eliminata.",
+      "menu": "Altro per {title}",
+      "editTitle": "Modifica titolo: {title}",
+      "editPrice": "Modifica prezzo: {title}",
+      "editNotes": "Modifica note: {title}",
+      "notesPlaceholder": "Note, funziona il Markdown…",
+      "score": "Voto {score}",
+      "likely": "Probabile {likelihood}/10",
+      "addLink": "Aggiungi link",
+      "addVariant": "Aggiungi variante",
+      "chooseVariant": "Scegli {title}",
+      "editVariant": "Modifica variante: {title}",
+      "editVariantPrice": "Modifica prezzo della variante: {title}",
+      "variantPlaceholder": "Marca o modello; vuoto la rimuove"
     },
     "form": {
       "name": "Nome regalo",
@@ -522,7 +534,6 @@
       "choose": "Scegli",
       "chosenLabel": "Scelta",
       "unchosen": "Nessuna variante scelta.",
-      "variantCount": "{count, plural, one {# variante} other {# varianti}}",
       "priceFromVariant": "Prezzo deciso dalla variante scelta: {title}",
       "discard": "Annullare le modifiche?"
     }

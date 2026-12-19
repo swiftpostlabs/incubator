@@ -249,8 +249,11 @@ const RecipientCard: React.FC<Props> = ({
               onEdit={() => {
                 setEditingId(idea.id);
               }}
-              onDetails={(focus) => {
-                setDetails({ ideaId: idea.id, focus });
+              onChange={(changes) => {
+                actions.updateIdea(id, idea.id, changes);
+              }}
+              onAddLink={() => {
+                setDetails({ ideaId: idea.id, focus: 'link' });
               }}
               onDelete={() => {
                 onDeleteIdea(idea);

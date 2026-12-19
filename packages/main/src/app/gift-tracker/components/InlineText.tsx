@@ -1,0 +1,151 @@
+import Box from '@swiftpost/elysium/ui/base/Box';
+import InputBase from '@swiftpost/elysium/ui/base/InputBase';
+import type { SxProps } from '@swiftpost/elysium/ui/types';
+import { spreadSx } from '@swiftpost/elysium/utils/styles/sxProps';
+
+interface Props {
+  value: string;
+  /** Called only when the text changed. */
+  onSave: (value: string) => void;
+  /** Called after every edit ends, with the text it ended with. */
+  onClose?: (value: string) => void;
+  isEditing: boolean;
+  onEditingChange: (isEditing: boolean) => void;
+  /** Names the field for screen readers, both shown and while editing. */
+  label: string;
+  /** For the field while editing; the text shown gets `-text`. */
+  testId: string;
+  isMultiline?: boolean;
+  inputMode?: 'text' | 'decimal';
+  placeholder?: string;
+  /** What to show instead of the plain value, such as rendered Markdown. */
+  children?: React.ReactNode;
+  sx?: SxProps;
+}
+
+/**
+ * Text that turns into a field when tapped, like a task in a to-do list.
+ * Enter or leaving the field saves; Escape puts the text back. In a
+ * multi-line field Enter starts a new line, so Ctrl or Cmd + Enter saves.
+ */
+const InlineText: React.FC<Props> = ({
+  value,
+  onSave,
+  onClose,
+  isEditing,
+  onEditingChange,
+  label,
+  testId,
+  isMultiline = false,
+  inputMode = 'text',
+  placeholder,
+  children,
+  sx,
+}) => {
+  const finish = (text: string) => {
+    const trimmed = text.trim();
+    if (trimmed !== value) {
+      onSave(trimmed);
+    }
+    onEditingChange(false);
+    onClose?.(trimmed);
+  };
+
+  if (isEditing) {
+    return (
+      <InputBase
+        autoFocus
+        fullWidth
+        multiline={isMultiline}
+        defaultValue={value}
+        placeholder={placeholder}
+        onFocus={(event) => {
+          // The cursor goes to the end, ready to add to the text.
+          const { length } = event.target.value;
+          event.target.setSelectionRange(length, length);
+        }}
+        onBlur={(event) => {
+          finish(event.target.value);
+        }}
+        onKeyDown={(event) => {
+          const target = event.target as HTMLInputElement;
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            target.value = value;
+            onEditingChange(false);
+            onClose?.(value);
+            return;
+          }
+          if (
+            event.key === 'Enter' &&
+            (!isMultiline || event.ctrlKey || event.metaKey)
+          ) {
+            event.preventDefault();
+            target.blur();
+          }
+        }}
+        slotProps={{
+          input: {
+            'aria-label': label,
+            'data-testid': testId,
+            inputMode,
+          } as React.InputHTMLAttributes<HTMLInputElement>,
+        }}
+        sx={[
+          {
+            font: 'inherit',
+            color: 'inherit',
+            px: 0.5,
+            mx: -0.5,
+            borderRadius: '4px',
+            bgcolor: 'background.default',
+            outline: '1px solid',
+            outlineColor: 'primary.light',
+            '& .MuiInputBase-input': { p: 0 },
+          },
+          ...spreadSx(sx),
+        ]}
+      />
+    );
+  }
+
+  return (
+    <Box
+      component="span"
+      role="button"
+      tabIndex={0}
+      aria-label={label}
+      data-testid={`${testId}-text`}
+      onClick={(event) => {
+        // A link in the text opens, rather than starting an edit.
+        if ((event.target as HTMLElement).closest('a') === null) {
+          onEditingChange(true);
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.target === event.currentTarget && event.key === 'Enter') {
+          event.preventDefault();
+          onEditingChange(true);
+        }
+      }}
+      sx={[
+        {
+          cursor: 'text',
+          borderRadius: '4px',
+          overflowWrap: 'anywhere',
+          '&:hover': { bgcolor: 'action.hover' },
+          '&:focus-visible': {
+            outline: '2px solid',
+            outlineColor: 'primary.light',
+          },
+        },
+        ...spreadSx(sx),
+      ]}
+    >
+      {children ?? (value === '' ? placeholder : value)}
+    </Box>
+  );
+};
+
+export type InlineTextProps = Props;
+export default InlineText;
