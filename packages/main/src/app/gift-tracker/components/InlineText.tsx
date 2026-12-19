@@ -18,6 +18,8 @@ interface Props {
   isMultiline?: boolean;
   inputMode?: 'text' | 'decimal' | 'url';
   maxLength?: number;
+  /** Shows the text on one line, cut with "…"; the edit shows it whole. */
+  isClamped?: boolean;
   /** Starts the edit with the text selected, so typing replaces it. */
   isSelectedOnEdit?: boolean;
   placeholder?: string;
@@ -43,6 +45,7 @@ const InlineText: React.FC<Props> = ({
   inputMode = 'text',
   isSelectedOnEdit = false,
   maxLength,
+  isClamped = false,
   placeholder,
   children,
   sx,
@@ -130,6 +133,7 @@ const InlineText: React.FC<Props> = ({
       tabIndex={0}
       aria-label={label}
       data-testid={`${testId}-text`}
+      title={isClamped ? value : undefined}
       onClick={(event) => {
         // A link in the text opens, rather than starting an edit.
         if ((event.target as HTMLElement).closest('a') === null) {
@@ -152,6 +156,12 @@ const InlineText: React.FC<Props> = ({
             outline: '2px solid',
             outlineColor: 'primary.light',
           },
+        },
+        isClamped && {
+          display: 'block',
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
         },
         ...spreadSx(sx),
       ]}
