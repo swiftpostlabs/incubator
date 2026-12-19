@@ -578,6 +578,31 @@
       "removeVariant": "Rimuovi variante",
       "unchosen": "Nessuna variante scelta.",
       "priceFromVariant": "Prezzo deciso dalla variante scelta: {title}"
+    },
+    "ai": {
+      "open": "Prompt per l'IA",
+      "title": "Prompt per l'IA: {name}",
+      "help": "Copia un prompt in una chat con un'IA. Incolla qui sotto la risposta per aggiungere le opzioni trovate.",
+      "data": "Solo dati",
+      "dataText": "Le opzioni di questa scheda e il loro formato, da dare a un'IA come contesto.",
+      "compare": "Confronta",
+      "compareText": "Chiede un confronto tra le opzioni e un consiglio.",
+      "format": "Formatta informazioni",
+      "formatText": "Chiede all'IA di trasformare ciò che scrivi dopo in opzioni per questa scheda.",
+      "copy": "Copia",
+      "copied": "Copiato: incollalo in una chat con un'IA",
+      "copyFailed": "Impossibile copiare: il browser l'ha impedito",
+      "paste": "Incolla dall'IA",
+      "check": "Leggi risposta",
+      "none": "Nessuna opzione regalo trovata. Chiedi all'IA di rispondere in JSON nel formato dei prompt.",
+      "found": "{count, plural, one {# opzione da aggiungere} other {# opzioni da aggiungere}}",
+      "add": "{count, plural, one {Aggiungi # opzione} other {Aggiungi # opzioni}}",
+      "added": "{count, plural, one {# opzione aggiunta} other {# opzioni aggiunte}}",
+      "promptData": "Opzioni regalo per {name}, in JSON.",
+      "promptCompare": "Sto scegliendo un regalo per {name}{budget, select, none {} other {, con un budget di {budget}}}. Confronta le opzioni qui sotto. Per ciascuna, di' cosa depone a favore e contro per questa persona e quali informazioni mancano, come il prezzo, dove comprarla o le recensioni. Poi ordinale e consigliane una, spiegando perché. Usa note e link come contesto.",
+      "promptFormat": "Trasforma le informazioni sui regali che ti do dopo questo messaggio in opzioni regalo per {name}, per il mio gestore di regali. Rispondi solo in JSON, in un unico blocco di codice, nel formato qui sotto. Ometti ciò che non sai invece di indovinare e usa null per un prezzo sconosciuto.",
+      "formatLabel": "Formato:",
+      "dataLabel": "Dati:"
     }
   }
 }

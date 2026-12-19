@@ -33,6 +33,15 @@ export const useGifts = (setData: SetGiftData) =>
       addIdea: (recipientId: string, draft: IdeaDraft, ideaId?: string) => {
         setData((data) => recipients.addIdea(data, recipientId, draft, ideaId));
       },
+      /** Several at once, so one Undo takes them all back. */
+      addIdeas: (recipientId: string, drafts: IdeaDraft[]) => {
+        setData((data) =>
+          drafts.reduce(
+            (next, draft) => recipients.addIdea(next, recipientId, draft),
+            data,
+          ),
+        );
+      },
       updateIdea: (
         recipientId: string,
         ideaId: string,

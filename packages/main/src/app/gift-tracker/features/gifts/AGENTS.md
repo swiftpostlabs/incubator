@@ -27,6 +27,8 @@ The gift tracker's data, rules, and statistics. It adds to `app/gift-tracker/AGE
   that is one choice under `whole`.
 - Ideas keep their ids when a group is formed or dismissed; parts of a shared one are named after it
   (`getSourceId`). Merging relies on that.
+- `services/aiExchange.ts` is the shape options take to and from an AI chat, without ids. When an
+  idea gains a field an AI could fill, add it to `AI_FORMAT`, `toAiData`, and `parseAiOptions`.
 - `statistics/` computes and the components draw. Keep calculations out of the components.
 - Modules that the tests load import each other with the `.ts` extension, because Node runs them
   directly.

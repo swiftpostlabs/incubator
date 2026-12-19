@@ -1,6 +1,7 @@
 import CallSplitRoundedIcon from '@mui/icons-material/CallSplitRounded';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
+import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
@@ -32,6 +33,7 @@ import InlineText from '../InlineText';
 import { parsePrice } from '../parsePrice';
 import styles from '../../GiftTracker.module.css';
 import IdeaDetailsDialog from './IdeaDetailsDialog';
+import AiPromptsDialog from './AiPromptsDialog';
 import IdeaRow from './IdeaRow';
 
 // Likelihood first: the likeliest options are the ones to look at.
@@ -117,6 +119,7 @@ const RecipientCard: React.FC<Props> = ({
   const [isEditingBudget, setIsEditingBudget] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isAiOpen, setIsAiOpen] = useState(false);
   const closeMenu = () => {
     setIsMenuOpen(false);
   };
@@ -221,6 +224,18 @@ const RecipientCard: React.FC<Props> = ({
           disableScrollLock
           onClose={closeMenu}
         >
+          <MenuItem
+            data-testid="person-ai"
+            onClick={() => {
+              closeMenu();
+              setIsAiOpen(true);
+            }}
+          >
+            <ListItemIcon>
+              <AutoAwesomeOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>{t('ai.open')}</ListItemText>
+          </MenuItem>
           <MenuItem
             data-testid="person-duplicate"
             onClick={() => {
@@ -384,6 +399,18 @@ const RecipientCard: React.FC<Props> = ({
           />
         ))}
       </div>
+
+      {isAiOpen && (
+        <AiPromptsDialog
+          recipient={recipient}
+          onAdd={(drafts) => {
+            actions.addIdeas(id, drafts);
+          }}
+          onClose={() => {
+            setIsAiOpen(false);
+          }}
+        />
+      )}
 
       {detailsIdea !== undefined && (
         <IdeaDetailsDialog
