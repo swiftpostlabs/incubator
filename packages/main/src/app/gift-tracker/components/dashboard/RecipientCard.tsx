@@ -5,7 +5,7 @@ import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
 import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
-import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
+import DataUsageRoundedIcon from '@mui/icons-material/DataUsageRounded';
 import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import Box from '@swiftpost/elysium/ui/base/Box';
@@ -160,7 +160,7 @@ const RecipientCard: React.FC<Props> = ({
               data-testid="card-budget-row"
               sx={{ alignSelf: 'flex-start', color: 'text.secondary' }}
             >
-              <SavingsOutlinedIcon fontSize="small" aria-hidden="true" />
+              <DataUsageRoundedIcon fontSize="small" aria-hidden="true" />
               <InlineText
                 value={targetBudget > 0 ? String(targetBudget) : ''}
                 label={t('card.targetBudget')}

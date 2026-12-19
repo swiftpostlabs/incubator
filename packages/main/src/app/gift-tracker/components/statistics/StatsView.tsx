@@ -1,6 +1,6 @@
 'use client';
 
-import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
+import DataUsageRoundedIcon from '@mui/icons-material/DataUsageRounded';
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
 import { useTranslations } from 'next-intl';
 import Box from '@swiftpost/elysium/ui/base/Box';
@@ -25,7 +25,7 @@ const StatsView: React.FC = () => {
       <div className={styles.budgetPanel}>
         <div className={styles.budgetHeader}>
           <h3>
-            <SavingsOutlinedIcon fontSize="inherit" />{' '}
+            <DataUsageRoundedIcon fontSize="inherit" />{' '}
             {t('stats.budget', yearText)}
           </h3>
           <label>
