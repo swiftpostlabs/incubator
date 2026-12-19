@@ -43,7 +43,10 @@ const InlineText: React.FC<Props> = ({
   sx,
 }) => {
   const finish = (text: string) => {
-    const trimmed = text.trim();
+    // A single-line text still wraps while edited, so a pasted line break
+    // is all that can put one in it.
+    const trimmed = (
+      isMultiline ? text : text.replace(/\s*\n\s*/g, ' ')).trim();
     if (trimmed !== value) {
       onSave(trimmed);
     }
@@ -56,7 +59,8 @@ const InlineText: React.FC<Props> = ({
       <InputBase
         autoFocus
         fullWidth
-        multiline={isMultiline}
+        // Always a wrapping field, so a long title keeps its lines while edited.
+        multiline
         defaultValue={value}
         placeholder={placeholder}
         onFocus={(event) => {
