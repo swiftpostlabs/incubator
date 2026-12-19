@@ -143,9 +143,15 @@ const RecipientCard: React.FC<Props> = ({
         </div>
         <div className={styles.cardMetaRow}>
           <div className={styles.budgetControl}>
-            <BudgetStatus spent={spent} limit={targetBudget} />
-            <span className={styles.budgetDivider}>/</span>
+            {/* Nothing picked yet: nothing spent or saved to speak of. */}
+            {bought.length > 0 && (
+              <>
+                <BudgetStatus spent={spent} limit={targetBudget} />
+                <span className={styles.budgetDivider}>/</span>
+              </>
+            )}
             <input
+              data-testid="card-budget"
               className={styles.budgetInput}
               type="number"
               inputMode="decimal"
