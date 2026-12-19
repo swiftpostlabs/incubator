@@ -24,6 +24,7 @@ import { useTheme } from '@swiftpost/elysium/ui/useTheme';
 import {
   CATEGORIES,
   CURRENCY,
+  VARIANT_TITLE_MAX,
   categoryKeys,
   createId,
   getAssignees,
@@ -57,6 +58,7 @@ interface AutoFieldProps {
   testId: string;
   isMultiline?: boolean;
   inputMode?: 'decimal' | 'numeric' | 'url';
+  maxLength?: number;
   placeholder?: string;
   helperText?: string;
   isDisabled?: boolean;
@@ -78,6 +80,7 @@ const AutoField: React.FC<AutoFieldProps> = ({
   testId,
   isMultiline = false,
   inputMode,
+  maxLength,
   placeholder,
   helperText,
   isDisabled = false,
@@ -98,7 +101,7 @@ const AutoField: React.FC<AutoFieldProps> = ({
     fullWidth
     sx={sx}
     slotProps={{
-      htmlInput: { 'data-testid': testId, inputMode },
+      htmlInput: { 'data-testid': testId, inputMode, maxLength },
       inputLabel: { shrink: true },
     }}
     onBlur={(event) => {
@@ -577,6 +580,7 @@ const IdeaDetailsDialog: React.FC<Props> = ({
                       }}
                       label={t('details.variantTitle')}
                       testId="variant-title"
+                      maxLength={VARIANT_TITLE_MAX}
                     />
                     <AutoField
                       value={priceText(variant.price)}
@@ -658,6 +662,7 @@ const IdeaDetailsDialog: React.FC<Props> = ({
                 }}
                 label={t('details.variantTitle')}
                 testId="variant-new"
+                maxLength={VARIANT_TITLE_MAX}
                 isAutoFocused={isAddingVariant}
               />
             : <Button

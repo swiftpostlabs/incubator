@@ -25,6 +25,7 @@ import { alpha } from '@swiftpost/elysium/utils/styles/color';
 import {
   CATEGORIES,
   CURRENCY,
+  VARIANT_TITLE_MAX,
   createId,
   getAssignees,
   getCost,
@@ -97,19 +98,21 @@ interface MenuEntry {
   isDanger?: boolean;
 }
 
+type VariantField = 'title' | 'price' | 'link';
+
 /** Which text is being edited: the gift's own, or one of a variant's. */
 type Editing =
   | 'title'
   | 'price'
   | 'notes'
   | 'link'
-  | { variantId: string; field: 'title' | 'price' }
+  | { variantId: string; field: VariantField }
   | null;
 
 const isEditingVariant = (
   editing: Editing,
   variantId: string,
-  field: 'title' | 'price',
+  field: VariantField,
 ) =>
   typeof editing === 'object' &&
   editing !== null &&
@@ -152,6 +155,8 @@ const IdeaRow: React.FC<Props> = ({
   // A tap that ends an edit is not a tap to open the details: the edit has
   // already ended by the time the click arrives, so this is read on press.
   const wasEditing = useRef(false);
+  // A variant just added from the + gets a link field once it has a name.
+  const newVariantId = useRef<string | null>(null);
   const assignees = getAssignees(idea, members);
   const isForEveryone = assignees.length === members.length;
   const cost = getCost(idea);
@@ -233,6 +238,7 @@ const IdeaRow: React.FC<Props> = ({
             { id: variantId, title: '', price: 0, links: [], notes: '' },
           ],
         });
+        newVariantId.current = variantId;
         setEditing({ variantId, field: 'title' });
       },
       isInRow: true,
@@ -608,11 +614,16 @@ const IdeaRow: React.FC<Props> = ({
                       }
                     }}
                     onClose={(title) => {
+                      const isNew = newVariantId.current === variant.id;
+                      newVariantId.current = null;
                       // Emptying a variant's name removes it.
                       if (title === '') {
                         removeVariant(variant.id);
+                      } else if (isNew) {
+                        setEditing({ variantId: variant.id, field: 'link' });
                       }
                     }}
+                    maxLength={VARIANT_TITLE_MAX}
                     isEditing={isEditingVariant(editing, variant.id, 'title')}
                     onEditingChange={(isEditing) => {
                       if (isEditing) {
@@ -653,6 +664,33 @@ const IdeaRow: React.FC<Props> = ({
                     {variant.price === 0 ? noPrice : formatMoney(variant.price)}
                   </InlineText>
                   <VariantLinks links={variant.links} />
+                  {isEditingVariant(editing, variant.id, 'link') && (
+                    <InlineText
+                      value=""
+                      onSave={() => undefined}
+                      onClose={(url) => {
+                        if (url !== '') {
+                          updateVariant(variant.id, {
+                            links: [
+                              ...variant.links,
+                              { id: createId(), label: '', url },
+                            ],
+                          });
+                        }
+                      }}
+                      isEditing
+                      onEditingChange={(isEditing) => {
+                        if (!isEditing) {
+                          setEditing(null);
+                        }
+                      }}
+                      label={t('idea.addLink')}
+                      testId="variant-row-link-new"
+                      inputMode="url"
+                      placeholder={t('idea.linkPlaceholder')}
+                      sx={{ gridColumn: '2 / -1', fontSize: '0.8rem' }}
+                    />
+                  )}
                 </Box>
               );
             })}
