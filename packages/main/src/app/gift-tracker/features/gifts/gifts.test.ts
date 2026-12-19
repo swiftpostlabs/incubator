@@ -811,3 +811,28 @@ describe('person notes', () => {
     );
   });
 });
+
+describe('chosen variant price', () => {
+  test('loading takes the price from the chosen variant', () => {
+    const data = parseGiftData({
+      recipients: [
+        {
+          id: 'r1',
+          name: 'Ada',
+          year: 2026,
+          ideas: [
+            {
+              id: 'i1',
+              title: 'Lamp',
+              price: 0,
+              selected: true,
+              chosenVariant: 'v1',
+              variants: [{ id: 'v1', title: 'Big', price: 35 }],
+            },
+          ],
+        },
+      ],
+    });
+    assert.equal(data?.recipients[0]?.ideas[0]?.price, 35);
+  });
+});
