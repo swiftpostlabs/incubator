@@ -1,7 +1,8 @@
 'use client';
 
+import PersonAddAltRoundedIcon from '@mui/icons-material/PersonAddAltRounded';
 import { useState } from 'react';
-import Box from '@swiftpost/elysium/ui/base/Box';
+import Button from '@swiftpost/elysium/ui/base/Button';
 import Checkbox from '@swiftpost/elysium/ui/base/Checkbox';
 import FormControlLabel from '@swiftpost/elysium/ui/base/FormControlLabel';
 import { useTranslations } from 'next-intl';
@@ -45,6 +46,30 @@ const DashboardView: React.FC = () => {
       : t('people.empty', { year: String(year) });
   };
 
+  // People are added now and then, so the button is a quiet full-width row
+  // before the first card and after the last, not a floating one.
+  const renderAdd = (testId: string) => (
+    <Button
+      data-testid={testId}
+      variant="outlined"
+      color="inherit"
+      startIcon={<PersonAddAltRoundedIcon />}
+      onClick={() => {
+        setIsAdding(true);
+      }}
+      sx={{
+        gridColumn: '1 / -1',
+        py: 1.25,
+        borderStyle: 'dashed',
+        borderColor: 'divider',
+        color: 'text.secondary',
+        '&:hover': { borderStyle: 'dashed', color: 'text.primary' },
+      }}
+    >
+      {t('people.addOpen')}
+    </Button>
+  );
+
   return (
     <>
       <YearNavigation />
@@ -83,6 +108,7 @@ const DashboardView: React.FC = () => {
       </section>
 
       <div className={styles.gridLayout}>
+        {renderAdd('add-open')}
         {shown.length === 0 && (
           <div className={styles.emptyState}>{getEmptyMessage()}</div>
         )}
@@ -129,6 +155,7 @@ const DashboardView: React.FC = () => {
             />
           );
         })}
+        {shown.length > 0 && renderAdd('add-open-end')}
       </div>
 
       {isAdding && (
@@ -173,18 +200,6 @@ const DashboardView: React.FC = () => {
           }}
         />
       )}
-      <button
-        type="button"
-        data-testid="add-open"
-        className={`${styles.active} ${styles.addFab}`}
-        onClick={() => {
-          setIsAdding(true);
-        }}
-      >
-        {t('people.addOpen')}
-      </button>
-      {/* Room below the last card, so the add button never covers it. */}
-      <Box aria-hidden="true" sx={{ height: 88 }} />
     </>
   );
 };
