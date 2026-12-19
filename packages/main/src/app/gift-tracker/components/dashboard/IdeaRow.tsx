@@ -1,7 +1,8 @@
 import AddLinkOutlinedIcon from '@mui/icons-material/AddLinkOutlined';
+import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
 import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
@@ -34,19 +35,28 @@ import { formatDay } from '../formatDay';
 import { formatMoney } from '../formatMoney';
 import InlineText from '../InlineText';
 import Markdown from '../Markdown';
+import { parsePrice } from '../parsePrice';
 import StatusBadge from '../StatusBadge';
 
-/** A price as typed, with a comma or a point; null when it is not one. */
-const parsePrice = (text: string): number | null => {
-  const price = Number(text.replace(',', '.'));
-  return text !== '' && Number.isFinite(price) && price >= 0 ? price : null;
-};
+/** Taps on these do their own thing rather than opening the details. */
+const CONTROLS = 'a, button, input, textarea, select, label, [role="button"]';
+
+interface MenuEntry {
+  key: string;
+  label: string;
+  icon: React.ReactNode;
+  onClick: () => void;
+  /** Starts an edit in the row, so it waits for the menu to close. */
+  isInRow?: boolean;
+  isDanger?: boolean;
+}
 
 /** Which text is being edited: the gift's own, or one of a variant's. */
 type Editing =
   | 'title'
   | 'price'
   | 'notes'
+  | 'link'
   | { variantId: string; field: 'title' | 'price' }
   | null;
 
@@ -66,9 +76,8 @@ interface Props {
   targetBudget: number;
   onToggle: () => void;
   onChange: (changes: Partial<Idea>) => void;
-  /** Opens the full form: category, quantity, scores, date, and who it is for. */
-  onEdit: () => void;
-  onAddLink: () => void;
+  /** Opens every detail of the gift, each one editable. */
+  onOpenDetails: () => void;
   onDelete: () => void;
   onCopy: () => void;
 }
@@ -83,17 +92,20 @@ const IdeaRow: React.FC<Props> = ({
   targetBudget,
   onToggle,
   onChange,
-  onEdit,
-  onAddLink,
+  onOpenDetails,
   onDelete,
   onCopy,
 }) => {
   const t = useTranslations('giftTracker');
   const [editing, setEditing] = useState<Editing>(null);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  const [addAnchor, setAddAnchor] = useState<HTMLElement | null>(null);
   // An edit in the row waits for the menu to close: closing gives the focus
   // back to the menu button, which would end an edit started any sooner.
   const pendingAction = useRef<(() => void) | null>(null);
+  // A tap that ends an edit is not a tap to open the details: the edit has
+  // already ended by the time the click arrives, so this is read on press.
+  const wasEditing = useRef(false);
   const assignees = getAssignees(idea, members);
   const isForEveryone = assignees.length === members.length;
   const cost = getCost(idea);
@@ -116,39 +128,52 @@ const IdeaRow: React.FC<Props> = ({
     });
   };
 
-  const closeMenu = () => {
+  const closeMenus = () => {
     setMenuAnchor(null);
+    setAddAnchor(null);
   };
 
-  const menuItems: {
-    key: string;
-    label: string;
-    icon: React.ReactNode;
-    onClick: () => void;
-    /** Starts an edit in the row, so it waits for the menu to close. */
-    isInRow?: boolean;
-    isDanger?: boolean;
-  }[] = [
+  const menuItems: MenuEntry[] = [
     {
-      key: 'edit',
-      label: t('idea.edit'),
-      icon: <EditOutlinedIcon fontSize="small" />,
-      onClick: onEdit,
+      key: 'details',
+      label: t('idea.details'),
+      icon: <DescriptionOutlinedIcon fontSize="small" />,
+      onClick: onOpenDetails,
     },
     {
-      key: 'notes',
-      label: t('details.notes'),
+      key: 'copy',
+      label: t('idea.copy'),
+      icon: <ContentCopyOutlinedIcon fontSize="small" />,
+      onClick: onCopy,
+    },
+    {
+      key: 'delete',
+      label: t('idea.delete'),
+      icon: <DeleteOutlineRoundedIcon fontSize="small" />,
+      onClick: onDelete,
+      isDanger: true,
+    },
+  ];
+
+  // Each opens one field in the row, without leaving the list.
+  const addItems: MenuEntry[] = [
+    {
+      key: 'add-link',
+      label: t('idea.addLink'),
+      icon: <AddLinkOutlinedIcon fontSize="small" />,
+      onClick: () => {
+        setEditing('link');
+      },
+      isInRow: true,
+    },
+    {
+      key: 'add-note',
+      label: t('idea.addNote'),
       icon: <NotesOutlinedIcon fontSize="small" />,
       onClick: () => {
         setEditing('notes');
       },
       isInRow: true,
-    },
-    {
-      key: 'add-link',
-      label: t('idea.addLink'),
-      icon: <AddLinkOutlinedIcon fontSize="small" />,
-      onClick: onAddLink,
     },
     {
       key: 'add-variant',
@@ -166,20 +191,52 @@ const IdeaRow: React.FC<Props> = ({
       },
       isInRow: true,
     },
-    {
-      key: 'copy',
-      label: t('idea.copy'),
-      icon: <ContentCopyOutlinedIcon fontSize="small" />,
-      onClick: onCopy,
-    },
-    {
-      key: 'delete',
-      label: t('idea.delete'),
-      icon: <DeleteOutlineRoundedIcon fontSize="small" />,
-      onClick: onDelete,
-      isDanger: true,
-    },
   ];
+
+  const renderMenu = (
+    anchor: HTMLElement | null,
+    items: MenuEntry[],
+    testId: string,
+  ) => (
+    <Menu
+      data-testid={testId}
+      anchorEl={anchor}
+      open={anchor !== null}
+      onClose={closeMenus}
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      slotProps={{
+        transition: {
+          onExited: () => {
+            const action = pendingAction.current;
+            pendingAction.current = null;
+            action?.();
+          },
+        },
+      }}
+    >
+      {items.map(({ key, label, icon, onClick, isInRow, isDanger }) => (
+        <MenuItem
+          key={key}
+          data-testid={`idea-${key}`}
+          onClick={() => {
+            closeMenus();
+            if (isInRow) {
+              pendingAction.current = onClick;
+            } else {
+              onClick();
+            }
+          }}
+          sx={isDanger ? { color: 'error.main' } : undefined}
+        >
+          <ListItemIcon sx={isDanger ? { color: 'inherit' } : undefined}>
+            {icon}
+          </ListItemIcon>
+          <ListItemText>{label}</ListItemText>
+        </MenuItem>
+      ))}
+    </Menu>
+  );
 
   // With a chosen variant, the price is the variant's: edit it there.
   const priceText = formatMoney(hasChosen ? idea.price : cost, 0);
@@ -236,8 +293,23 @@ const IdeaRow: React.FC<Props> = ({
       data-testid="idea-row"
       data-name={idea.title}
       data-status={idea.selected ? 'selected' : 'open'}
+      onPointerDownCapture={() => {
+        wasEditing.current = editing !== null;
+      }}
+      onClick={(event) => {
+        const target = event.target as HTMLElement;
+        // Clicks in the menus arrive here too, through React's tree.
+        if (
+          event.currentTarget.contains(target) &&
+          target.closest(CONTROLS) === null &&
+          !wasEditing.current
+        ) {
+          onOpenDetails();
+        }
+      }}
       sx={(theme) => ({
         position: 'relative',
+        cursor: 'pointer',
         display: 'grid',
         gridTemplateColumns: 'auto minmax(0, 1fr) auto',
         alignItems: 'start',
@@ -328,9 +400,19 @@ const IdeaRow: React.FC<Props> = ({
               target="_blank"
               rel="noreferrer"
               aria-label={t('idea.openLink', { title: idea.title })}
-              sx={{ display: 'inline-flex', fontSize: '1rem' }}
+              sx={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 0.25,
+                fontSize: '1rem',
+              }}
             >
               <LinkRoundedIcon fontSize="inherit" />
+              {idea.links.length > 1 && (
+                <Box component="span" sx={{ fontSize: '0.75rem' }}>
+                  {idea.links.length}
+                </Box>
+              )}
             </Box>
           )}
           {members.length > 1 &&
@@ -359,6 +441,31 @@ const IdeaRow: React.FC<Props> = ({
             </Box>
           )}
         </Box>
+
+        {editing === 'link' && (
+          <InlineText
+            value=""
+            onSave={() => undefined}
+            onClose={(text) => {
+              if (text !== '') {
+                onChange({
+                  links: [
+                    ...idea.links,
+                    { id: createId(), label: '', url: text },
+                  ],
+                });
+              }
+            }}
+            isEditing
+            onEditingChange={(isEditing) => {
+              setEditing(isEditing ? 'link' : null);
+            }}
+            label={t('idea.addLink')}
+            testId="idea-row-link"
+            placeholder={t('idea.linkPlaceholder')}
+            sx={{ display: 'block', mt: 0.5, fontSize: '0.85rem' }}
+          />
+        )}
 
         {(idea.notes !== '' || editing === 'notes') && (
           <InlineText
@@ -486,56 +593,46 @@ const IdeaRow: React.FC<Props> = ({
         )}
       </Box>
 
-      <IconButton
-        size="small"
-        data-testid="idea-menu"
-        aria-label={t('idea.menu', { title: idea.title })}
-        aria-haspopup="menu"
-        aria-expanded={menuAnchor !== null}
-        onClick={(event) => {
-          setMenuAnchor(event.currentTarget);
-        }}
-        sx={{ color: 'text.secondary', mt: -0.25 }}
-      >
-        <MoreVertRoundedIcon fontSize="small" />
-      </IconButton>
-      <Menu
-        anchorEl={menuAnchor}
-        open={menuAnchor !== null}
-        onClose={closeMenu}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        slotProps={{
-          transition: {
-            onExited: () => {
-              const action = pendingAction.current;
-              pendingAction.current = null;
-              action?.();
-            },
-          },
+      <Box
+        sx={{
+          alignSelf: 'stretch',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          mt: -0.25,
+          mb: -0.5,
         }}
       >
-        {menuItems.map(({ key, label, icon, onClick, isInRow, isDanger }) => (
-          <MenuItem
-            key={key}
-            data-testid={`idea-${key}`}
-            onClick={() => {
-              closeMenu();
-              if (isInRow) {
-                pendingAction.current = onClick;
-              } else {
-                onClick();
-              }
-            }}
-            sx={isDanger ? { color: 'error.main' } : undefined}
-          >
-            <ListItemIcon sx={isDanger ? { color: 'inherit' } : undefined}>
-              {icon}
-            </ListItemIcon>
-            <ListItemText>{label}</ListItemText>
-          </MenuItem>
-        ))}
-      </Menu>
+        <IconButton
+          size="small"
+          data-testid="idea-menu"
+          aria-label={t('idea.menu', { title: idea.title })}
+          aria-haspopup="menu"
+          aria-expanded={menuAnchor !== null}
+          onClick={(event) => {
+            setMenuAnchor(event.currentTarget);
+          }}
+          sx={{ color: 'text.secondary' }}
+        >
+          <MoreVertRoundedIcon fontSize="small" />
+        </IconButton>
+        <IconButton
+          size="small"
+          data-testid="idea-quick-add"
+          aria-label={t('idea.quickAdd', { title: idea.title })}
+          aria-haspopup="menu"
+          aria-expanded={addAnchor !== null}
+          onClick={(event) => {
+            setAddAnchor(event.currentTarget);
+          }}
+          sx={{ color: 'text.secondary' }}
+        >
+          <AddRoundedIcon fontSize="small" />
+        </IconButton>
+      </Box>
+      {renderMenu(menuAnchor, menuItems, 'idea-menu-list')}
+      {renderMenu(addAnchor, addItems, 'idea-add-list')}
 
       <Box
         aria-hidden="true"

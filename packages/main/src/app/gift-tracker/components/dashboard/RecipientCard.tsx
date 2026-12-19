@@ -16,7 +16,6 @@ import type { GiftActions, Idea, Recipient } from '../../features/gifts';
 import { formatMoney } from '../formatMoney';
 import styles from '../../GiftTracker.module.css';
 import IdeaDetailsDialog from './IdeaDetailsDialog';
-import type { DetailsFocus } from './IdeaDetailsDialog';
 import IdeaForm from './IdeaForm';
 import IdeaRow from './IdeaRow';
 
@@ -86,16 +85,12 @@ const RecipientCard: React.FC<Props> = ({
 }) => {
   const t = useTranslations('giftTracker');
   const [isAdding, setIsAdding] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [details, setDetails] = useState<{
-    ideaId: string;
-    focus: DetailsFocus;
-  } | null>(null);
+  const [detailsId, setDetailsId] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('default');
 
   const { id, name, members, ideas, isArchived, targetBudget } = recipient;
   // The live idea, so a choice made in the dialog shows at once; gone if deleted.
-  const detailsIdea = ideas.find((idea) => idea.id === details?.ideaId);
+  const detailsIdea = ideas.find((idea) => idea.id === detailsId);
   const bought = getBoughtIdeas(recipient);
   const spent = sumCost(bought);
   const sortOrder = sortOrders[sortKey];
@@ -224,54 +219,38 @@ const RecipientCard: React.FC<Props> = ({
         <h3 className={styles.optionsHeading}>
           {t('card.options', { count: ideas.length })}
         </h3>
-        {sortedIdeas.map((idea) =>
-          editingId === idea.id ?
-            <IdeaForm
-              key={idea.id}
-              idea={idea}
-              members={members}
-              onSave={(_draft, changes) => {
-                actions.updateIdea(id, idea.id, changes);
-                setEditingId(null);
-              }}
-              onCancel={() => {
-                setEditingId(null);
-              }}
-            />
-          : <IdeaRow
-              key={idea.id}
-              idea={idea}
-              members={members}
-              targetBudget={targetBudget}
-              onToggle={() => {
-                actions.toggleIdea(id, idea.id);
-              }}
-              onEdit={() => {
-                setEditingId(idea.id);
-              }}
-              onChange={(changes) => {
-                actions.updateIdea(id, idea.id, changes);
-              }}
-              onAddLink={() => {
-                setDetails({ ideaId: idea.id, focus: 'link' });
-              }}
-              onDelete={() => {
-                onDeleteIdea(idea);
-              }}
-              onCopy={() => {
-                onCopyIdea(idea);
-              }}
-            />,
-        )}
+        {sortedIdeas.map((idea) => (
+          <IdeaRow
+            key={idea.id}
+            idea={idea}
+            members={members}
+            targetBudget={targetBudget}
+            onToggle={() => {
+              actions.toggleIdea(id, idea.id);
+            }}
+            onChange={(changes) => {
+              actions.updateIdea(id, idea.id, changes);
+            }}
+            onOpenDetails={() => {
+              setDetailsId(idea.id);
+            }}
+            onDelete={() => {
+              onDeleteIdea(idea);
+            }}
+            onCopy={() => {
+              onCopyIdea(idea);
+            }}
+          />
+        ))}
       </div>
 
-      {details !== null && detailsIdea !== undefined && (
+      {detailsIdea !== undefined && (
         <IdeaDetailsDialog
           recipientId={id}
           idea={detailsIdea}
-          focus={details.focus}
+          members={members}
           onClose={() => {
-            setDetails(null);
+            setDetailsId(null);
           }}
         />
       )}
