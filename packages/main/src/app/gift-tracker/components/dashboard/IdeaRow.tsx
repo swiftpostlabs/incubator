@@ -29,8 +29,9 @@ import {
   getAssignees,
   getCost,
   getMainLink,
+  toSafeUrl,
 } from '../../features/gifts';
-import type { Idea, Variant } from '../../features/gifts';
+import type { Idea, IdeaLink, Variant } from '../../features/gifts';
 import { giftColors } from '../../theme';
 import { formatDay } from '../formatDay';
 import { formatMoney } from '../formatMoney';
@@ -41,6 +42,49 @@ import StatusBadge from '../StatusBadge';
 
 /** Taps on these do their own thing rather than opening the details. */
 const CONTROLS = 'a, button, input, textarea, select, label, [role="button"]';
+
+/** A variant's links, each named by its label or its site, to check at a glance. */
+const VariantLinks: React.FC<{ links: IdeaLink[] }> = ({ links }) => {
+  const safe = links.flatMap((link) => {
+    const href = toSafeUrl(link.url);
+    return href === null ? [] : [{ ...link, href }];
+  });
+  if (safe.length === 0) {
+    return null;
+  }
+  return (
+    <Box
+      sx={{
+        gridColumn: '2 / -1',
+        display: 'flex',
+        flexWrap: 'wrap',
+        columnGap: 1.5,
+        fontSize: '0.8rem',
+      }}
+    >
+      {safe.map((link) => (
+        <Box
+          component="a"
+          key={link.id}
+          data-testid="variant-row-link"
+          href={link.href}
+          target="_blank"
+          rel="noreferrer"
+          sx={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 0.25,
+            minWidth: 0,
+            overflowWrap: 'anywhere',
+          }}
+        >
+          <LinkRoundedIcon fontSize="inherit" />
+          {link.label || new URL(link.href).hostname.replace(/^www\./, '')}
+        </Box>
+      ))}
+    </Box>
+  );
+};
 
 interface MenuEntry {
   key: string;
@@ -601,6 +645,7 @@ const IdeaRow: React.FC<Props> = ({
                   >
                     {variant.price === 0 ? noPrice : formatMoney(variant.price)}
                   </InlineText>
+                  <VariantLinks links={variant.links} />
                 </Box>
               );
             })}
