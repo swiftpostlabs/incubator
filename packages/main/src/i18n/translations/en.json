@@ -293,7 +293,7 @@
       "deleted": "Deleted {year}."
     },
     "people": {
-      "addOpen": "+ Add",
+      "addOpen": "Add person",
       "modePerson": "Person",
       "modeGroup": "Group",
       "personHelp": "Type \"Ada & Bruno\" for one card they share.",

@@ -293,7 +293,7 @@
       "deleted": "Eliminato {year}."
     },
     "people": {
-      "addOpen": "+ Aggiungi",
+      "addOpen": "Aggiungi persona",
       "modePerson": "Persona",
       "modeGroup": "Gruppo",
       "personHelp": "Scrivi \"Ada & Bruno\" per una scheda condivisa.",

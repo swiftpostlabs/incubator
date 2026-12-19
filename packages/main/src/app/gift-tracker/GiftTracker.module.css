@@ -1195,16 +1195,6 @@ button.dashed {
   min-width: 0;
 }
 /* Always in reach, however long the list. */
-button.addFab {
-  position: fixed;
-  right: 20px;
-  bottom: 24px;
-  z-index: 900;
-  padding: 14px 22px;
-  border-radius: 50px;
-  font-size: 16px;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
-}
 .modeSwitch {
   display: flex;
   gap: 8px;
