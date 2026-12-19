@@ -15,6 +15,8 @@ import type { SyncFormat } from '@/features/google-drive-sync';
 import { usePersistedState } from '@/features/persisted-state';
 import { useUndoToast } from '@/features/undo-toast';
 import AppHeader from './components/AppHeader';
+import { useAskDialog } from './components/AskDialog';
+import type { AskOptions } from './components/AskDialog';
 import DriveControl from './components/DriveControl';
 import DriveNotice from './components/DriveNotice';
 import {
@@ -97,6 +99,12 @@ const GiftTrackerShell: React.FC<Props> = ({
   const [currentYear] = useState(() => new Date().getFullYear());
   const [freshData] = useState(() => createFreshData(currentYear));
   const { toast, showToast, hideToast } = useUndoToast();
+  const { ask, dialog: askDialog } = useAskDialog();
+  const confirm = useCallback(
+    async (message: string, options?: Omit<AskOptions, 'message' | 'input'>) =>
+      (await ask({ message, ...options })) !== null,
+    [ask],
+  );
   const {
     value: data,
     setValue,
@@ -207,14 +215,15 @@ const GiftTrackerShell: React.FC<Props> = ({
   const handleRestore = async (file: File) => {
     const restored = await readJsonFile(file, parseGiftData);
     if (restored === null) {
-      window.alert(t('data.invalidFile'));
+      await ask({ message: t('data.invalidFile'), isNotice: true });
       return;
     }
     if (
-      window.confirm(
+      await confirm(
         drive.isLinked ?
           t('data.confirmRestoreDrive')
         : t('data.confirmRestore'),
+        { confirmLabel: t('data.restore'), isDanger: true },
       )
     ) {
       runUndoable(t('data.restored'), () => {
@@ -232,8 +241,13 @@ const GiftTrackerShell: React.FC<Props> = ({
       : t('data.confirmReset');
   };
 
-  const handleReset = () => {
-    if (window.confirm(getResetQuestion())) {
+  const handleReset = async () => {
+    if (
+      await confirm(getResetQuestion(), {
+        confirmLabel: t('data.reset'),
+        isDanger: true,
+      })
+    ) {
       drive.acceptDeletion();
       discardUnreadable();
       runUndoable(t('data.wiped'), () => {
@@ -256,7 +270,9 @@ const GiftTrackerShell: React.FC<Props> = ({
     onRestore: (file: File) => {
       void handleRestore(file);
     },
-    onReset: handleReset,
+    onReset: () => {
+      void handleReset();
+    },
   };
 
   return (
@@ -302,6 +318,8 @@ const GiftTrackerShell: React.FC<Props> = ({
                 runUndoable,
                 dataActions,
                 notify: showToast,
+                ask,
+                confirm,
                 isDriveAvailable: drive.isAvailable,
                 openDrive: handleDrivePress,
                 hasStarted: isStarted || wasStored || drive.isLinked,
@@ -321,6 +339,7 @@ const GiftTrackerShell: React.FC<Props> = ({
           : <p className={styles.previewEmpty}>{t('loading')}</p>}
         </div>
         <div role="status">
+          {askDialog}
           {toast && (
             <div key={toast.id} className={styles.toastContainer}>
               <span>{toast.message}</span>

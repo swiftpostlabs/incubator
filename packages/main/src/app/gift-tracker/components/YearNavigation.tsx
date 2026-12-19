@@ -29,6 +29,8 @@ const YearNavigation: React.FC<Props> = ({ canImport = true }) => {
     setSelectedYear,
     actions,
     runUndoable,
+    ask,
+    confirm,
   } = useGiftTracker();
   // Oldest first, so the entry before is the year before.
   const previousYear = years[years.indexOf(selectedYear) - 1];
@@ -36,22 +38,31 @@ const YearNavigation: React.FC<Props> = ({ canImport = true }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const canImportPrevious = canImport && previousYear !== undefined;
 
-  const handleAdd = () => {
+  const handleAdd = async () => {
     const example = String(Math.max(...years) + 1);
-    const answer = window.prompt(t('prompt', { example }))?.trim();
-    if (!answer) {
-      return;
-    }
-    if (!/^\d{4}$/.test(answer)) {
-      window.alert(t('invalid'));
+    const answer = await ask({
+      message: t('prompt', { example }),
+      confirmLabel: t('add'),
+      input: {
+        label: t('yearLabel'),
+        defaultValue: example,
+        inputMode: 'numeric',
+        validate: (text) => (/^\d{4}$/.test(text) ? null : t('invalid')),
+      },
+    });
+    if (answer === null) {
       return;
     }
     actions.addYear(Number(answer));
     setSelectedYear(Number(answer));
   };
 
-  const handleImport = (from: number) => {
-    if (window.confirm(t('confirmImport', { year: String(from) }))) {
+  const handleImport = async (from: number) => {
+    if (
+      await confirm(t('confirmImport', { year: String(from) }), {
+        confirmLabel: t('import', { year: String(from) }),
+      })
+    ) {
       const { count } = importYear(data, from, selectedYear);
       runUndoable(t('imported', { count }), () => {
         actions.importYear(from, selectedYear);
@@ -59,9 +70,14 @@ const YearNavigation: React.FC<Props> = ({ canImport = true }) => {
     }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     const year = String(selectedYear);
-    if (window.confirm(t('confirmDelete', { year }))) {
+    if (
+      await confirm(t('confirmDelete', { year }), {
+        confirmLabel: t('delete', { year }),
+        isDanger: true,
+      })
+    ) {
       runUndoable(t('deleted', { year }), () => {
         actions.removeYear(selectedYear);
         setSelectedYear(currentYear);
@@ -90,7 +106,9 @@ const YearNavigation: React.FC<Props> = ({ canImport = true }) => {
         data-testid="year-add"
         aria-label={t('addLabel')}
         title={t('addLabel')}
-        onClick={handleAdd}
+        onClick={() => {
+          void handleAdd();
+        }}
       >
         <AddRoundedIcon />
       </IconButton>
@@ -121,7 +139,7 @@ const YearNavigation: React.FC<Props> = ({ canImport = true }) => {
             title={t('importHint', { year: String(previousYear) })}
             onClick={() => {
               setIsMenuOpen(false);
-              handleImport(previousYear);
+              void handleImport(previousYear);
             }}
           >
             <ListItemIcon>
@@ -137,7 +155,7 @@ const YearNavigation: React.FC<Props> = ({ canImport = true }) => {
           sx={{ color: 'error.main' }}
           onClick={() => {
             setIsMenuOpen(false);
-            handleDelete();
+            void handleDelete();
           }}
         >
           <ListItemIcon sx={{ color: 'inherit' }}>

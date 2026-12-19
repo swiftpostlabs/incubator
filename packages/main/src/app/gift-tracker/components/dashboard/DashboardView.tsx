@@ -29,6 +29,8 @@ const DashboardView: React.FC = () => {
     actions,
     runUndoable,
     notify,
+    ask,
+    confirm,
   } = useGiftTracker();
   const [details, setDetails] = useState<{
     recipientId: string;
@@ -89,7 +91,13 @@ const DashboardView: React.FC = () => {
         notify(t('idea.linkCopied'));
       },
       () => {
-        window.prompt(t('idea.copyLinkManually'), url.toString());
+        // Copying was refused: the link is shown, selected, to copy by hand.
+        void ask({
+          message: t('idea.copyLinkManually'),
+          input: { label: t('idea.link'), defaultValue: url.toString() },
+          isNotice: true,
+          confirmLabel: t('close'),
+        });
       },
     );
   };
@@ -211,12 +219,19 @@ const DashboardView: React.FC = () => {
                 setCopying({ from: recipient, idea });
               }}
               onDeleteIdea={(idea) => {
-                const { title } = idea;
-                if (window.confirm(t('idea.confirmDelete', { title }))) {
-                  runUndoable(t('idea.deleted'), () => {
-                    actions.removeIdea(id, idea.id);
+                void (async () => {
+                  const { title } = idea;
+                  const message = t('idea.confirmDelete', { title });
+                  const yes = await confirm(message, {
+                    confirmLabel: t('idea.delete'),
+                    isDanger: true,
                   });
-                }
+                  if (yes) {
+                    runUndoable(t('idea.deleted'), () => {
+                      actions.removeIdea(id, idea.id);
+                    });
+                  }
+                })();
               }}
               onGroup={() => {
                 setGrouping(recipient);
@@ -233,11 +248,17 @@ const DashboardView: React.FC = () => {
                 return true;
               }}
               onDismissGroup={() => {
-                if (window.confirm(t('card.confirmDismiss', { name }))) {
-                  runUndoable(t('card.dismissed'), () => {
-                    actions.dismissGroup(id);
+                void (async () => {
+                  const message = t('card.confirmDismiss', { name });
+                  const yes = await confirm(message, {
+                    confirmLabel: t('card.dismissGroup'),
                   });
-                }
+                  if (yes) {
+                    runUndoable(t('card.dismissed'), () => {
+                      actions.dismissGroup(id);
+                    });
+                  }
+                })();
               }}
               detailsId={details?.recipientId === id ? details.ideaId : null}
               onDetailsIdChange={(ideaId) => {
@@ -249,21 +270,44 @@ const DashboardView: React.FC = () => {
                 shareIdea(idea, recipient.year);
               }}
               onDuplicate={() => {
-                const copyName = window
-                  .prompt(t('card.duplicatePrompt', { name }))
-                  ?.trim();
-                if (copyName) {
-                  runUndoable(t('card.duplicated', { name: copyName }), () => {
-                    actions.duplicateRecipient(id, copyName);
+                void (async () => {
+                  const copyName = await ask({
+                    message: t('card.duplicatePrompt', { name }),
+                    confirmLabel: t('card.duplicate'),
+                    input: {
+                      label: t('people.addLabel'),
+                      validate: (text) => {
+                        if (text === '') {
+                          return t('people.nameNeeded');
+                        }
+                        return hasRecipient(data, text, year) ?
+                            t('people.duplicate')
+                          : null;
+                      },
+                    },
                   });
-                }
+                  if (copyName !== null) {
+                    runUndoable(
+                      t('card.duplicated', { name: copyName }),
+                      () => {
+                        actions.duplicateRecipient(id, copyName);
+                      },
+                    );
+                  }
+                })();
               }}
               onRemove={() => {
-                if (window.confirm(t('card.confirmDelete', { name }))) {
-                  runUndoable(t('card.deleted', { name }), () => {
-                    actions.removeRecipient(id);
+                void (async () => {
+                  const yes = await confirm(t('card.confirmDelete', { name }), {
+                    confirmLabel: t('card.delete'),
+                    isDanger: true,
                   });
-                }
+                  if (yes) {
+                    runUndoable(t('card.deleted', { name }), () => {
+                      actions.removeRecipient(id);
+                    });
+                  }
+                })();
               }}
               onToggleArchived={() => {
                 runUndoable(

@@ -153,6 +153,7 @@
     "loading": "Caricamento...",
     "save": "Salva",
     "cancel": "Annulla",
+    "ok": "OK",
     "close": "Chiudi",
     "copy": "Copia",
     "undo": "Annulla",
@@ -302,7 +303,7 @@
     "year": {
       "label": "Anni",
       "addLabel": "Aggiungi un anno",
-      "prompt": "Inserisci un anno (es. {example}):",
+      "prompt": "Quale anno? Per esempio {example}.",
       "invalid": "Inserisci un anno di quattro cifre.",
       "import": "Importa {year}",
       "menu": "Altro per il {year}",
@@ -312,7 +313,9 @@
       "delete": "Elimina {year}",
       "deleteHint": "Elimina tutti i dati del {year}",
       "confirmDelete": "Eliminare il {year}, con tutte le persone e i regali?",
-      "deleted": "Eliminato {year}."
+      "deleted": "Eliminato {year}.",
+      "add": "Aggiungi",
+      "yearLabel": "Anno"
     },
     "people": {
       "addOpen": "Aggiungi persona",
@@ -323,7 +326,8 @@
       "duplicate": "Nome già presente in questa lista.",
       "allArchived": "Tutte le persone sono archiviate (completate).",
       "empty": "Ancora nessuna lista per il {year}.",
-      "namePlaceholder": "Nome"
+      "namePlaceholder": "Nome",
+      "nameNeeded": "Scrivi un nome."
     },
     "card": {
       "group": "Gruppo",
@@ -398,7 +402,8 @@
       "details": "Dettagli",
       "quickAdd": "Aggiungi a {title}",
       "addNote": "Aggiungi nota",
-      "linkPlaceholder": "Incolla un link, Invio lo aggiunge"
+      "linkPlaceholder": "Incolla un link, Invio lo aggiunge",
+      "link": "Link"
     },
     "form": {
       "name": "Nome regalo",

@@ -153,6 +153,7 @@
     "loading": "Loading...",
     "save": "Save",
     "cancel": "Cancel",
+    "ok": "OK",
     "close": "Close",
     "copy": "Copy",
     "undo": "Undo",
@@ -302,7 +303,7 @@
     "year": {
       "label": "Years",
       "addLabel": "Add a year",
-      "prompt": "Enter year (e.g., {example}):",
+      "prompt": "Which year? For example {example}.",
       "invalid": "Enter a four-digit year.",
       "import": "Import {year}",
       "menu": "More for {year}",
@@ -312,7 +313,9 @@
       "delete": "Delete {year}",
       "deleteHint": "Delete all data for {year}",
       "confirmDelete": "Delete {year}, with everyone and every gift in it?",
-      "deleted": "Deleted {year}."
+      "deleted": "Deleted {year}.",
+      "add": "Add",
+      "yearLabel": "Year"
     },
     "people": {
       "addOpen": "Add person",
@@ -323,7 +326,8 @@
       "duplicate": "Name already in this list.",
       "allArchived": "All recipients archived (Done).",
       "empty": "No list for {year} yet.",
-      "namePlaceholder": "Name"
+      "namePlaceholder": "Name",
+      "nameNeeded": "Type a name."
     },
     "card": {
       "group": "Group",
@@ -398,7 +402,8 @@
       "details": "Details",
       "quickAdd": "Add to {title}",
       "addNote": "Add note",
-      "linkPlaceholder": "Paste a link, Enter adds it"
+      "linkPlaceholder": "Paste a link, Enter adds it",
+      "link": "Link"
     },
     "form": {
       "name": "Gift Name",

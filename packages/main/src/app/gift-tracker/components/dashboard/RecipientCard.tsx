@@ -34,6 +34,7 @@ import InlineText from '../InlineText';
 import { parsePrice } from '../parsePrice';
 import styles from '../../GiftTracker.module.css';
 import IdeaDetailsDialog from './IdeaDetailsDialog';
+import { useGiftTracker } from '../../GiftTrackerContext';
 import AiPromptsDialog from './AiPromptsDialog';
 import IdeaRow from './IdeaRow';
 
@@ -120,6 +121,7 @@ const RecipientCard: React.FC<Props> = ({
   onToggleArchived,
 }) => {
   const t = useTranslations('giftTracker');
+  const { confirm } = useGiftTracker();
   // The option just added, whose name is being typed in its row.
   const [newIdeaId, setNewIdeaId] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('likelihood');
@@ -215,9 +217,17 @@ const RecipientCard: React.FC<Props> = ({
           title={archiveLabel}
           onClick={() => {
             // Done hides the card, so ask; bringing it back needs no question.
-            if (isArchived || window.confirm(t('card.confirmDone', { name }))) {
+            if (isArchived) {
               onToggleArchived();
+              return;
             }
+            void confirm(t('card.confirmDone', { name }), {
+              confirmLabel: t('card.markDone'),
+            }).then((yes) => {
+              if (yes) {
+                onToggleArchived();
+              }
+            });
           }}
         >
           {isArchived ?
