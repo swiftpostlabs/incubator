@@ -201,6 +201,8 @@ const IdeaRow: React.FC<Props> = ({
   ) => (
     <Menu
       data-testid={testId}
+      // Hiding the page's scrollbar while open would widen the page.
+      disableScrollLock
       anchorEl={anchor}
       open={anchor !== null}
       onClose={closeMenus}
@@ -242,16 +244,18 @@ const IdeaRow: React.FC<Props> = ({
   // With a chosen variant, the price is the variant's: edit it there.
   const noPrice = t('idea.noPrice', { currency: CURRENCY });
   const priceText =
-    idea.price === 0 ? noPrice : formatMoney(hasChosen ? idea.price : cost, 0);
+    idea.price === 0 ? noPrice : formatMoney(hasChosen ? idea.price : cost);
   const metaItems: React.ReactNode[] = [
     <span key="price">
       {idea.qty > 1 && idea.price > 0 && `${idea.qty} × `}
       {hasChosen ?
         priceText
       : <InlineText
-          value={String(idea.price)}
+          value={idea.price === 0 ? '' : String(idea.price)}
+          isSelectedOnEdit
           onSave={(text) => {
-            const price = parsePrice(text);
+            // An emptied price is no price.
+            const price = text === '' ? 0 : parsePrice(text);
             if (price !== null) {
               onChange({ price });
             }
@@ -268,17 +272,20 @@ const IdeaRow: React.FC<Props> = ({
             width: editing === 'price' ? 64 : 'auto',
           }}
         >
-          {idea.qty > 1 && idea.price > 0 ?
-            formatMoney(idea.price, 0)
-          : priceText}
+          {idea.qty > 1 && idea.price > 0 ? formatMoney(idea.price) : priceText}
         </InlineText>
       }
     </span>,
-    <span key="score">{t('idea.score', { score: idea.appreciation })}</span>,
     <span key="likely">
       {t('idea.likely', { likelihood: idea.likelihood })}
     </span>,
   ];
+  // 0 means not rated: nothing to show.
+  if (idea.appreciation > 0) {
+    metaItems.push(
+      <span key="score">{t('idea.score', { score: idea.appreciation })}</span>,
+    );
+  }
   if (idea.deliveryDate !== '') {
     metaItems.push(
       <Box
@@ -543,6 +550,7 @@ const IdeaRow: React.FC<Props> = ({
                   />
                   <InlineText
                     value={variant.title}
+                    isSelectedOnEdit
                     onSave={(title) => {
                       if (title !== '') {
                         updateVariant(variant.id, { title });
@@ -567,9 +575,11 @@ const IdeaRow: React.FC<Props> = ({
                     placeholder={t('idea.variantPlaceholder')}
                   />
                   <InlineText
-                    value={String(variant.price)}
+                    value={variant.price === 0 ? '' : String(variant.price)}
+                    isSelectedOnEdit
                     onSave={(text) => {
-                      const price = parsePrice(text);
+                      // An emptied price is no price.
+                      const price = text === '' ? 0 : parsePrice(text);
                       if (price !== null) {
                         updateVariant(variant.id, { price });
                       }
@@ -589,9 +599,7 @@ const IdeaRow: React.FC<Props> = ({
                     inputMode="decimal"
                     sx={{ minWidth: 48, textAlign: 'right' }}
                   >
-                    {variant.price === 0 ?
-                      noPrice
-                    : formatMoney(variant.price, 0)}
+                    {variant.price === 0 ? noPrice : formatMoney(variant.price)}
                   </InlineText>
                 </Box>
               );
