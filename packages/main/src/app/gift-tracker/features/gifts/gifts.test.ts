@@ -22,6 +22,7 @@ import * as analytics from './statistics/analytics.ts';
 import { getHistory } from './statistics/history.ts';
 import { getHallOfFame, getYearlyStats } from './statistics/yearly.ts';
 import { IdeaSchema } from './types.ts';
+import { guessCategory } from './utils/category.ts';
 import type { GiftData, Idea, ReceivedGiftDraft, Recipient } from './types.ts';
 import {
   getChanges,
@@ -620,5 +621,24 @@ describe('received gifts', () => {
     );
     assert.deepEqual(data.household, []);
     assert.deepEqual(data.received[0].receivers, ['Ada']);
+  });
+});
+
+describe('category guess', () => {
+  test('a word in the name picks the category', () => {
+    assert.equal(guessCategory('Wool scarf'), 'CLOTHING');
+    assert.equal(guessCategory('Wireless Headphones'), 'TECH');
+    assert.equal(guessCategory('Biglietti per il concerto'), 'EXPERIENCE');
+  });
+  test('accents and case do not matter, short words match whole', () => {
+    assert.equal(guessCategory('CAFFÈ MUG'), 'HOME');
+    assert.equal(guessCategory('Cupcake mix'), 'NONE');
+  });
+  test('the first word that matches decides', () => {
+    assert.equal(guessCategory('Book light lamp'), 'BOOKS');
+  });
+  test('no match, no category', () => {
+    assert.equal(guessCategory('Something nice'), 'NONE');
+    assert.equal(guessCategory(''), 'NONE');
   });
 });
