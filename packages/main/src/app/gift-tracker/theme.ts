@@ -36,6 +36,14 @@ export const createGiftTheme = (fontFamily: string) =>
       divider: '#334155',
     },
     shape: { borderRadius: 8 },
+    components: {
+      ...staticThemeOptions.components,
+      // Filled fields: a tinted area with a line under it reads lighter than
+      // a full outline on every field, and still shows plainly where to type.
+      MuiTextField: { defaultProps: { variant: 'filled' } },
+      // Sentence case, as every other button on the page.
+      MuiButton: { styleOverrides: { root: { textTransform: 'none' } } },
+    },
     // The font itself, not its CSS variable: dialogs and menus render outside
     // the page's element, where the variable is not set.
     typography: { fontFamily },
