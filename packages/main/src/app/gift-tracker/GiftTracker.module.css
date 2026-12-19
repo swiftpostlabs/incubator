@@ -87,11 +87,6 @@
   color: white;
   border-color: var(--primary);
 }
-.addYearBtn {
-  border-style: dashed;
-  color: var(--accent);
-  border-color: var(--accent);
-}
 
 /* BUTTONS */
 :where(.root) button {

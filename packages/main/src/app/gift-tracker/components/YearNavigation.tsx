@@ -1,3 +1,4 @@
+import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
@@ -84,15 +85,15 @@ const YearNavigation: React.FC<Props> = ({ canImport = true }) => {
             {year}
           </button>
         ))}
-        <button
-          type="button"
-          data-testid="year-add"
-          className={`${styles.yearTab} ${styles.addYearBtn}`}
-          onClick={handleAdd}
-        >
-          {t('add')}
-        </button>
       </div>
+      <IconButton
+        data-testid="year-add"
+        aria-label={t('addLabel')}
+        title={t('addLabel')}
+        onClick={handleAdd}
+      >
+        <AddRoundedIcon />
+      </IconButton>
       <IconButton
         ref={menuButton}
         data-testid="year-menu"

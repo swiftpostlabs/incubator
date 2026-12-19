@@ -300,7 +300,7 @@
     },
     "year": {
       "label": "Years",
-      "add": "+ Year",
+      "addLabel": "Add a year",
       "prompt": "Enter year (e.g., {example}):",
       "invalid": "Enter a four-digit year.",
       "import": "Import {year}",
