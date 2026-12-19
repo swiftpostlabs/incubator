@@ -2,6 +2,7 @@ import CloudOutlinedIcon from '@mui/icons-material/CloudOutlined';
 import { useTranslations } from 'next-intl';
 import type { DriveSync } from '@/features/google-drive-sync';
 import Box from '@swiftpost/elysium/ui/base/Box';
+import Button from '@swiftpost/elysium/ui/base/Button';
 import { alpha } from '@swiftpost/elysium/utils/styles/color';
 
 interface Props {
@@ -44,10 +45,15 @@ const DriveNotice: React.FC<Props> = ({ drive, hasData, onPress }) => {
       <Box component="span" sx={{ flex: '1 1 220px' }}>
         {getMessage()}
       </Box>
-      <button type="button" data-testid="drive-notice-action" onClick={onPress}>
-        <CloudOutlinedIcon fontSize="inherit" />{' '}
+      <Button
+        variant="contained"
+        size="small"
+        data-testid="drive-notice-action"
+        startIcon={<CloudOutlinedIcon />}
+        onClick={onPress}
+      >
         {needsReconnect ? t('reconnect') : t('noticeAction')}
-      </button>
+      </Button>
     </Box>
   );
 };
