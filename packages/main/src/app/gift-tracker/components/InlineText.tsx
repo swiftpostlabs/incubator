@@ -17,6 +17,8 @@ interface Props {
   testId: string;
   isMultiline?: boolean;
   inputMode?: 'text' | 'decimal';
+  /** Starts the edit with the text selected, so typing replaces it. */
+  isSelectedOnEdit?: boolean;
   placeholder?: string;
   /** What to show instead of the plain value, such as rendered Markdown. */
   children?: React.ReactNode;
@@ -38,6 +40,7 @@ const InlineText: React.FC<Props> = ({
   testId,
   isMultiline = false,
   inputMode = 'text',
+  isSelectedOnEdit = false,
   placeholder,
   children,
   sx,
@@ -64,8 +67,12 @@ const InlineText: React.FC<Props> = ({
         defaultValue={value}
         placeholder={placeholder}
         onFocus={(event) => {
-          // The cursor goes to the end, ready to add to the text.
           const { length } = event.target.value;
+          if (isSelectedOnEdit) {
+            event.target.select();
+            return;
+          }
+          // The cursor goes to the end, ready to add to the text.
           event.target.setSelectionRange(length, length);
         }}
         onBlur={(event) => {
