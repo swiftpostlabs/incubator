@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { DataActions } from './components/SettingsPanel';
 import type { GiftActions, GiftData } from './features/gifts';
 
 export interface GiftTrackerState {
@@ -14,6 +15,8 @@ export interface GiftTrackerState {
   actions: GiftActions;
   /** Runs an action, then shows a message that can undo it. */
   runUndoable: (message: string, action: () => void) => void;
+  /** Copies of the data, and deleting it, for the settings. */
+  dataActions: DataActions;
   /** Shows a short message. */
   notify: (message: string) => void;
   /** Whether Google Drive can be offered on this site. */

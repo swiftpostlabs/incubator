@@ -109,15 +109,6 @@ button.active {
 button.secondary {
   background: transparent;
 }
-button.dangerZone {
-  border-color: var(--danger);
-  color: var(--danger);
-  background: rgba(239, 68, 68, 0.1);
-}
-button.dangerZone:hover {
-  background: var(--danger);
-  color: white;
-}
 /* FORMS & INPUTS */
 :where(.root) input,
 :where(.root) select {
@@ -998,61 +989,6 @@ input[type='range'].scoreRange::-webkit-slider-thumb {
 :where(.root) button:disabled {
   opacity: 0.5;
   cursor: default;
-}
-.modal.sidebar {
-  width: min(320px, 85vw);
-  max-width: none;
-  height: 100dvh;
-  max-height: none;
-  margin: 0 0 0 auto;
-}
-.modal.sidebar .modalContent {
-  position: relative;
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  border-width: 0 0 0 1px;
-  border-radius: 0;
-  overflow-y: auto;
-}
-.sidebar .modalTitle {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding-right: 44px;
-  text-align: left;
-}
-.sidebarClose {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  background: transparent;
-  font-size: 1.4rem;
-}
-.sidebarSection {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 20px 0;
-  border-top: 1px solid var(--border);
-}
-.sidebarSection h2 {
-  text-align: left;
-  margin: 0;
-  font-size: 1rem;
-}
-.sidebarSection p {
-  text-align: left;
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-.sidebarSection button {
-  min-height: 44px;
 }
 .householdPanel {
   margin-bottom: 20px;
