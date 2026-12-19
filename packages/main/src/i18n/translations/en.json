@@ -295,9 +295,12 @@
           "other": "Contents",
           "cards": "Grouped on one device, changed on the other. The cards you do not keep are dropped, with their changes.",
           "label": "Link name",
-          "chosenVariant": "Chosen variant"
+          "chosenVariant": "Chosen variant",
+          "isResearched": "Researched"
         },
-        "cardSummary": "{name}: {count, plural, one {# option} other {# options}}, {amount}"
+        "cardSummary": "{name}: {count, plural, one {# option} other {# options}}, {amount}",
+        "researched": "Researched",
+        "draft": "Draft"
       }
     },
     "year": {
@@ -605,6 +608,13 @@
       "promptFormat": "Turn the gift information I give after this message into gift options for {name}, for my gift tracker. Answer with JSON only, in one code block, in the format below. Leave out what you do not know rather than guessing, and use null for an unknown price.",
       "formatLabel": "Format:",
       "dataLabel": "Data:"
+    },
+    "research": {
+      "draft": "Draft",
+      "researched": "Researched",
+      "markResearched": "Mark as researched: the information is collected",
+      "markDraft": "Mark as a draft again",
+      "label": "Researched: {subject}"
     }
   }
 }

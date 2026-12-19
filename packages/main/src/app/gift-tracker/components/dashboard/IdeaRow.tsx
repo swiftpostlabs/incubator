@@ -39,6 +39,7 @@ import { giftColors } from '../../theme';
 import { formatDay } from '../formatDay';
 import { formatMoney } from '../formatMoney';
 import InlineText from '../InlineText';
+import ResearchChip from '../ResearchChip';
 import Markdown from '../Markdown';
 import { parsePrice } from '../parsePrice';
 import StatusBadge from '../StatusBadge';
@@ -430,6 +431,17 @@ const IdeaRow: React.FC<Props> = ({
       </Box>,
     );
   }
+  metaItems.push(
+    <ResearchChip
+      key="researched"
+      isResearched={idea.isResearched}
+      onToggle={() => {
+        onChange({ isResearched: !idea.isResearched });
+      }}
+      subject={idea.title}
+      testId="idea-researched"
+    />,
+  );
 
   return (
     <Box

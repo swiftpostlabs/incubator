@@ -746,3 +746,47 @@ describe('renameRecipient', () => {
     assert.deepEqual(renamed.recipients[1]?.members, ['Ada', 'Bruno']);
   });
 });
+
+describe('researched marks', () => {
+  test('data saved before them loads with nothing marked', () => {
+    const parsed = parseGiftData({
+      recipients: [
+        {
+          id: 'r',
+          name: 'Ada',
+          members: ['Ada'],
+          year: 2026,
+          ideas: [{ id: 'i', title: 'Scarf' }],
+        },
+      ],
+      budgetOffsets: {},
+      manualYears: [],
+      household: [],
+      received: [],
+    });
+    assert.ok(parsed);
+    assert.equal(parsed.recipients[0]?.isResearched, false);
+    assert.equal(parsed.recipients[0]?.ideas[0]?.isResearched, false);
+  });
+
+  test('a new year starts unresearched; a duplicate keeps its options marked', () => {
+    const ada = createRecipient('Ada', 2025, {
+      id: 'a',
+      isResearched: true,
+      ideas: [
+        IdeaSchema.parse({ id: 'i', title: 'Scarf', isResearched: true }),
+      ],
+    });
+    const data = {
+      recipients: [ada],
+      budgetOffsets: {},
+      manualYears: [],
+      household: [],
+      received: [],
+    };
+    const imported = importYear(data, 2025, 2026).data.recipients[1];
+    assert.equal(imported?.isResearched, false);
+    const copy = duplicateRecipient(data, 'a', 'Bruno').recipients[1];
+    assert.equal(copy?.ideas[0]?.isResearched, true);
+  });
+});

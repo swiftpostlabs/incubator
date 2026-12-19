@@ -56,6 +56,8 @@ export const IdeaSchema = z.object({
   /** Members this idea is for; null means everyone on the card. */
   assignees: z.array(z.string()).nullable().catch(null),
   selected: z.boolean().catch(false),
+  /** Information collected, not just an idea jotted down. */
+  isResearched: z.boolean().catch(false),
 });
 
 export const RecipientSchema = z.object({
@@ -68,6 +70,8 @@ export const RecipientSchema = z.object({
   isArchived: z.boolean().catch(false),
   /** 0 means no limit. */
   targetBudget: looseNumber(0),
+  /** The options for this person have been looked into. */
+  isResearched: z.boolean().catch(false),
 });
 
 /** A gift someone gave us. It has no price: it is never spending. */

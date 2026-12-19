@@ -39,6 +39,7 @@ const fieldKeys = [
   'deliveryDate',
   'assignees',
   'isArchived',
+  'isResearched',
   'targetBudget',
   'date',
   'receivers',
@@ -170,6 +171,8 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onClose }) => {
         return t(`categories.${value as Idea['category']}`);
       case 'isArchived':
         return t(value ? 'drive.merge.done' : 'drive.merge.notDone');
+      case 'isResearched':
+        return t(value ? 'drive.merge.researched' : 'drive.merge.draft');
       case 'selected': {
         const { selected, rejectionReason } = value as Idea;
         const pick = t(

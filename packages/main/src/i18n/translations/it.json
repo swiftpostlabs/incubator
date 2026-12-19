@@ -295,9 +295,12 @@
           "other": "Contenuto",
           "cards": "Raggruppati su un dispositivo, modificati sull'altro. Le schede che non tieni vengono scartate, con le loro modifiche.",
           "label": "Nome del link",
-          "chosenVariant": "Variante scelta"
+          "chosenVariant": "Variante scelta",
+          "isResearched": "Approfondito"
         },
-        "cardSummary": "{name}: {count, plural, one {# opzione} other {# opzioni}}, {amount}"
+        "cardSummary": "{name}: {count, plural, one {# opzione} other {# opzioni}}, {amount}",
+        "researched": "Approfondito",
+        "draft": "Bozza"
       }
     },
     "year": {
@@ -605,6 +608,13 @@
       "promptFormat": "Trasforma le informazioni sui regali che ti do dopo questo messaggio in opzioni regalo per {name}, per il mio gestore di regali. Rispondi solo in JSON, in un unico blocco di codice, nel formato qui sotto. Ometti ciò che non sai invece di indovinare e usa null per un prezzo sconosciuto.",
       "formatLabel": "Formato:",
       "dataLabel": "Dati:"
+    },
+    "research": {
+      "draft": "Bozza",
+      "researched": "Approfondito",
+      "markResearched": "Segna come approfondito: le informazioni sono raccolte",
+      "markDraft": "Segna di nuovo come bozza",
+      "label": "Approfondito: {subject}"
     }
   }
 }

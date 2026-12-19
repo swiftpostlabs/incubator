@@ -20,6 +20,7 @@ export const createRecipient = (
   ideas: [],
   isArchived: false,
   targetBudget: 0,
+  isResearched: false,
   ...overrides,
 });
 
