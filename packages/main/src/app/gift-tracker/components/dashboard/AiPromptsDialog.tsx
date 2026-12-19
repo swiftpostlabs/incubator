@@ -4,12 +4,10 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import Box from '@swiftpost/elysium/ui/base/Box';
 import Button from '@swiftpost/elysium/ui/base/Button';
-import Checkbox from '@swiftpost/elysium/ui/base/Checkbox';
 import Dialog from '@swiftpost/elysium/ui/base/Dialog';
 import DialogContent from '@swiftpost/elysium/ui/base/DialogContent';
 import DialogTitle from '@swiftpost/elysium/ui/base/DialogTitle';
 import Divider from '@swiftpost/elysium/ui/base/Divider';
-import FormControlLabel from '@swiftpost/elysium/ui/base/FormControlLabel';
 import IconButton from '@swiftpost/elysium/ui/base/IconButton';
 import Stack from '@swiftpost/elysium/ui/base/Stack';
 import Text from '@swiftpost/elysium/ui/base/Text';
@@ -18,6 +16,7 @@ import { CURRENCY, buildAiPrompt, planAiChanges } from '../../features/gifts';
 import type { AiPlan, Recipient } from '../../features/gifts';
 import { formatMoney } from '../formatMoney';
 import { useGiftTracker } from '../../GiftTrackerContext';
+import AiContextPicker, { getDefaultAiContext } from './AiContextPicker';
 
 const promptKinds = ['data', 'compare', 'format'] as const;
 type PromptKind = (typeof promptKinds)[number];
@@ -40,8 +39,8 @@ const AiPromptsDialog: React.FC<Props> = ({ recipient, onApply, onClose }) => {
   const [answer, setAnswer] = useState('');
   // null until the answer is read; then what it would change, maybe nothing.
   const [plan, setPlan] = useState<AiPlan | null>(null);
-  const [isAboutIncluded, setIsAboutIncluded] = useState(false);
-  const { name, notes, targetBudget } = recipient;
+  const [context, setContext] = useState(() => getDefaultAiContext(recipient));
+  const { name, targetBudget } = recipient;
 
   const getPrompt = (kind: PromptKind) => {
     const labels = { format: t('formatLabel'), data: t('dataLabel') };
@@ -56,7 +55,7 @@ const AiPromptsDialog: React.FC<Props> = ({ recipient, onApply, onClose }) => {
       intro,
       labels,
       kind === 'format' ? undefined : recipient,
-      { isAboutIncluded },
+      context,
     );
   };
 
@@ -98,25 +97,11 @@ const AiPromptsDialog: React.FC<Props> = ({ recipient, onApply, onClose }) => {
             {t('help')}
           </Text>
           {/* It changes what the buttons below copy, so it comes first. */}
-          {notes !== '' && (
-            <FormControlLabel
-              control={
-                <Checkbox
-                  size="small"
-                  checked={isAboutIncluded}
-                  slotProps={{
-                    input: {
-                      'data-testid': 'ai-include-about',
-                    } as React.InputHTMLAttributes<HTMLInputElement>,
-                  }}
-                  onChange={(event) => {
-                    setIsAboutIncluded(event.target.checked);
-                  }}
-                />
-              }
-              label={t('includeAbout')}
-            />
-          )}
+          <AiContextPicker
+            recipient={recipient}
+            value={context}
+            onChange={setContext}
+          />
           {promptKinds.map((kind) => (
             <Stack
               key={kind}

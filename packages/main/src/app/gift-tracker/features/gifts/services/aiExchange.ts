@@ -47,38 +47,46 @@ const toPrice = (price: number) => (price > 0 ? price : null);
 const toUrls = (links: { url: string }[]) =>
   links.map(({ url }) => url).filter((url) => url !== '');
 
-interface AiDataOptions {
+export interface AiDataOptions {
   /** The person's notes can be personal, so they go only when asked. */
   isAboutIncluded?: boolean;
+  /** The options to share; all when left out. */
+  ideaIds?: string[];
+  /** The variants to share, of the options shared; all when left out. */
+  variantIds?: string[];
 }
 
 /** A card's data in the exchange shape: never the person's name. */
 export const toAiData = (
   recipient: Recipient,
-  { isAboutIncluded = false }: AiDataOptions = {},
+  { isAboutIncluded = false, ideaIds, variantIds }: AiDataOptions = {},
 ) => ({
   budget: toPrice(recipient.targetBudget),
   ...(isAboutIncluded && recipient.notes !== '' ?
     { about: recipient.notes }
   : {}),
-  options: recipient.ideas.map((idea) => ({
-    id: idea.id,
-    title: idea.title,
-    price: toPrice(idea.price),
-    qty: idea.qty,
-    likelihood: idea.likelihood,
-    category: idea.category,
-    notes: idea.notes,
-    links: toUrls(idea.links),
-    variants: idea.variants.map((variant) => ({
-      id: variant.id,
-      title: variant.title,
-      price: toPrice(variant.price),
-      links: toUrls(variant.links),
-      notes: variant.notes,
+  options: recipient.ideas
+    .filter((idea) => ideaIds?.includes(idea.id) ?? true)
+    .map((idea) => ({
+      id: idea.id,
+      title: idea.title,
+      price: toPrice(idea.price),
+      qty: idea.qty,
+      likelihood: idea.likelihood,
+      category: idea.category,
+      notes: idea.notes,
+      links: toUrls(idea.links),
+      variants: idea.variants
+        .filter((variant) => variantIds?.includes(variant.id) ?? true)
+        .map((variant) => ({
+          id: variant.id,
+          title: variant.title,
+          price: toPrice(variant.price),
+          links: toUrls(variant.links),
+          notes: variant.notes,
+        })),
+      chosen: idea.selected,
     })),
-    chosen: idea.selected,
-  })),
 });
 
 /**
