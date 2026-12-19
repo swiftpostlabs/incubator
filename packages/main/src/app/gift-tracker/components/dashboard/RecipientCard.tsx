@@ -16,6 +16,7 @@ import IconButton from '@swiftpost/elysium/ui/base/IconButton';
 import ListItemIcon from '@swiftpost/elysium/ui/base/ListItemIcon';
 import ListItemText from '@swiftpost/elysium/ui/base/ListItemText';
 import Menu from '@swiftpost/elysium/ui/base/Menu';
+import Select from '@swiftpost/elysium/ui/base/Select';
 import MenuItem from '@swiftpost/elysium/ui/base/MenuItem';
 import Stack from '@swiftpost/elysium/ui/base/Stack';
 import Tooltip from '@swiftpost/elysium/ui/base/Tooltip';
@@ -461,13 +462,27 @@ const RecipientCard: React.FC<Props> = ({
             {t('card.options', { count: ideas.length })}
           </h3>
           {ideas.length > 1 && (
-            <select
-              className={styles.sortSelect}
-              aria-label={t('card.sort')}
-              title={t('card.sort')}
+            // Native, so phones get their own picker; a quiet text control,
+            // since sorting is rare next to the options themselves.
+            <Select
+              native
+              variant="standard"
+              disableUnderline
               value={sortKey}
+              title={t('card.sort')}
+              inputProps={{
+                'aria-label': t('card.sort'),
+                'data-testid': 'card-sort',
+              }}
               onChange={(event) => {
-                setSortKey(event.target.value as SortKey);
+                setSortKey(event.target.value);
+              }}
+              sx={{
+                fontSize: '0.8rem',
+                color: 'text.secondary',
+                '&:hover': { color: 'text.primary' },
+                // The select sets its own size; match the options heading.
+                '& select': { fontSize: 'inherit', py: 0 },
               }}
             >
               {shownSortKeys.map((key) => (
@@ -475,7 +490,7 @@ const RecipientCard: React.FC<Props> = ({
                   {t(`sort.${key}`, { currency: CURRENCY })}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Stack>
         {sortedIdeas.map((idea) => (

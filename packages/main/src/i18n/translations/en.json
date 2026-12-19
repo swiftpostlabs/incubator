@@ -323,7 +323,7 @@
     "people": {
       "addOpen": "Add person",
       "personHelp": "Type \"Ada & Bruno\" for one card they share.",
-      "search": "Search people...",
+      "search": "Search people…",
       "noMatch": "No one matches \"{query}\".",
       "addLabel": "Name",
       "duplicate": "Name already in this list.",

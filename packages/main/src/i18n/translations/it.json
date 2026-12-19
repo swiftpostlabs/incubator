@@ -323,7 +323,7 @@
     "people": {
       "addOpen": "Aggiungi persona",
       "personHelp": "Scrivi \"Ada & Bruno\" per una scheda condivisa.",
-      "search": "Cerca persone...",
+      "search": "Cerca persone…",
       "noMatch": "Nessuno corrisponde a \"{query}\".",
       "addLabel": "Nome",
       "duplicate": "Nome già presente in questa lista.",
