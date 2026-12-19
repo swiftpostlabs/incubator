@@ -149,7 +149,7 @@
   },
   "giftTracker": {
     "title": "Gift Tracker",
-    "heading": "GiftTracker",
+    "heading": "Gift Tracker",
     "loading": "Caricamento...",
     "save": "Salva",
     "cancel": "Annulla",
@@ -161,6 +161,7 @@
     "sharedGift": "Regalo condiviso ({name})",
     "nav": {
       "label": "Viste",
+      "more": "Altro",
       "dashboard": "Dashboard",
       "received": "Ricevuti",
       "stats": "Statistiche",
@@ -184,7 +185,7 @@
       "confirmRestore": "Sostituire tutti i dati attuali con questo backup?",
       "confirmRestoreDrive": "Sostituire i dati su questo dispositivo e nel tuo Google Drive con questo backup? Le modifiche che un altro dispositivo non ha ancora sincronizzato verranno aggiunte.",
       "restored": "Backup ripristinato.",
-      "invalidFile": "Questo file non è un backup di GiftTracker. Non è stato modificato nulla.",
+      "invalidFile": "Questo file non è un backup di Gift Tracker. Non è stato modificato nulla.",
       "confirmReset": "Eliminare TUTTI i dati di Gift Tracker su questo dispositivo?",
       "confirmResetDrive": "Eliminare TUTTI i dati dei regali su questo dispositivo e nel tuo Google Drive?",
       "confirmResetLinked": "Eliminare TUTTI i dati dei regali su questo dispositivo? Google Drive non è collegato, quindi la sua copia resta e verrà ricaricata quando ti ricolleghi.",
@@ -223,7 +224,7 @@
         "newerVersion": "Il tuo Google Drive contiene dati di una versione più recente di questa pagina. Ricarica la pagina per aggiornarla.",
         "request": "Google Drive non è raggiungibile. Le modifiche sono al sicuro su questo dispositivo."
       },
-      "noticeEmpty": "Usi già GiftTracker su un altro dispositivo? Carica i tuoi dati da Google Drive. È la prima volta? Collegati per salvare automaticamente.",
+      "noticeEmpty": "Usi già Gift Tracker su un altro dispositivo? Carica i tuoi dati da Google Drive. È la prima volta? Collegati per salvare automaticamente.",
       "noticeLinked": "Non collegato a Google Drive. Ricollegati per caricare i dati più recenti e salvare automaticamente le modifiche.",
       "noticeAction": "Apri Google Drive",
       "merge": {

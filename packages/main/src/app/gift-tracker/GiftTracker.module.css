@@ -56,33 +56,6 @@
   padding: 0 20px 100px 20px;
 }
 
-/* HEADER */
-.appHeader {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  background: rgba(15, 23, 42, 0.95);
-  backdrop-filter: blur(8px);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--border);
-  padding: 20px 0;
-}
-.headerColumn {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-}
-.headerRow {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
 /* YEAR NAVIGATION */
 .yearNavigation {
   display: flex;
@@ -434,8 +407,6 @@ button.dangerZone:hover {
   opacity: 1;
 }
 
-
-
 .ideaDetails {
   flex: 1;
   display: flex;
@@ -473,7 +444,6 @@ button.dangerZone:hover {
   margin-right: 6px;
   font-size: 1rem;
 }
-
 
 .rowActions {
   display: flex;
@@ -805,7 +775,6 @@ input[type='range'].scoreRange::-webkit-slider-thumb {
   letter-spacing: 0.05em;
 }
 
-
 /* KPI DASHBOARD */
 .kpiRow {
   display: grid;
@@ -1029,19 +998,6 @@ input[type='range'].scoreRange::-webkit-slider-thumb {
 }
 
 @media (max-width: 600px) {
-  .appHeader {
-    flex-direction: column;
-    gap: 15px;
-    text-align: center;
-    position: relative;
-  }
-  .headerColumn {
-    align-items: center;
-    width: 100%;
-  }
-  .headerRow {
-    justify-content: center;
-  }
   .analyticsGrid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1116,34 +1072,6 @@ input[type='range'].scoreRange::-webkit-slider-thumb {
 :where(.root) button:disabled {
   opacity: 0.5;
   cursor: default;
-}
-/* The menu links look like the buttons beside them. */
-.headerRow a.navLink {
-  padding: 8px 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card-bg);
-  color: var(--text);
-  font-family: Arial, sans-serif;
-  font-size: 13.3333px;
-  font-weight: 500;
-  line-height: normal;
-  text-decoration: none;
-  transition: all 0.2s;
-}
-.headerRow a.navLink.active {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: white;
-}
-.headerRow a.navLink.analyticsTab {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: transparent;
-}
-.headerRow a.navLink.analyticsTab.active {
-  background: var(--accent);
-  color: white;
 }
 .modal.sidebar {
   width: min(320px, 85vw);
@@ -1248,9 +1176,6 @@ ul.ideasList {
 }
 .receivedRow {
   cursor: default;
-}
-button.driveWarning {
-  border-color: var(--warning);
 }
 button.dashed {
   border-style: dashed;
