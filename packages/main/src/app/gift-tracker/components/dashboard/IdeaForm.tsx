@@ -14,7 +14,7 @@ import Menu from '@swiftpost/elysium/ui/base/Menu';
 import MenuItem from '@swiftpost/elysium/ui/base/MenuItem';
 import Slider from '@swiftpost/elysium/ui/base/Slider';
 import Stack from '@swiftpost/elysium/ui/base/Stack';
-import TextField from '@swiftpost/elysium/ui/base/TextField ';
+import TextField from '@swiftpost/elysium/ui/base/TextField';
 import {
   CATEGORIES,
   CURRENCY,

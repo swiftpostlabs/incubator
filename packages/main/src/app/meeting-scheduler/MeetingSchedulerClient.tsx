@@ -6,7 +6,7 @@ import BasePageTemplate from '@/templates/BasePageTemplate';
 import Button from '@swiftpost/elysium/ui/base/Button';
 import Stack from '@swiftpost/elysium/ui/base/Stack';
 import Text from '@swiftpost/elysium/ui/base/Text';
-import TextField from '@swiftpost/elysium/ui/base/TextField ';
+import TextField from '@swiftpost/elysium/ui/base/TextField';
 import { InputError, solveRequest } from '@swiftpost/genetic-solver';
 import type { RequestResult } from '@swiftpost/genetic-solver';
 

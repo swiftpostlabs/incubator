@@ -5,7 +5,7 @@ import Box from '@swiftpost/elysium/ui/base/Box';
 import Stack from '@swiftpost/elysium/ui/base/Stack';
 import Text from '@swiftpost/elysium/ui/base/Text';
 import Button from '@swiftpost/elysium/ui/base/Button';
-import TextField from '@swiftpost/elysium/ui/base/TextField ';
+import TextField from '@swiftpost/elysium/ui/base/TextField';
 import Select from '@swiftpost/elysium/ui/base/Select';
 import MenuItem from '@swiftpost/elysium/ui/base/MenuItem';
 import FormControl from '@swiftpost/elysium/ui/base/FormControl';
