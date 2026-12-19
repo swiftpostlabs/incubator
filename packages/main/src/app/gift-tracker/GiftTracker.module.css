@@ -1366,10 +1366,6 @@ button.addFab {
   border-color: #f59e0b;
   background: rgba(0, 0, 0, 0.4);
 }
-.inlineRow .qtyInput {
-  width: 60px;
-  flex-shrink: 0;
-}
 .assigneeField {
   display: flex;
   flex-direction: column;

@@ -1,324 +1,488 @@
-import { useId, useState } from 'react';
+import AddLinkOutlinedIcon from '@mui/icons-material/AddLinkOutlined';
+import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
+import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import Box from '@swiftpost/elysium/ui/base/Box';
+import Button from '@swiftpost/elysium/ui/base/Button';
+import IconButton from '@swiftpost/elysium/ui/base/IconButton';
+import ListItemIcon from '@swiftpost/elysium/ui/base/ListItemIcon';
+import ListItemText from '@swiftpost/elysium/ui/base/ListItemText';
+import Menu from '@swiftpost/elysium/ui/base/Menu';
+import MenuItem from '@swiftpost/elysium/ui/base/MenuItem';
+import Slider from '@swiftpost/elysium/ui/base/Slider';
+import Stack from '@swiftpost/elysium/ui/base/Stack';
+import TextField from '@swiftpost/elysium/ui/base/TextField ';
 import {
   CATEGORIES,
   CURRENCY,
   categoryKeys,
   createId,
-  getAssignees,
-  getChanges,
-  rejectionReasonKeys,
+  guessCategory,
 } from '../../features/gifts';
-import type {
-  CategoryKey,
-  Idea,
-  IdeaDraft,
-  RejectionReasonKey,
-} from '../../features/gifts';
-import styles from '../../GiftTracker.module.css';
+import type { CategoryKey, IdeaDraft } from '../../features/gifts';
+import { parsePrice } from '../parsePrice';
 
-/** Numbers stay text while typing, so "12." and "" are not rewritten. */
-type FormValues = Omit<IdeaDraft, 'price' | 'qty' | 'assignees'> & {
+interface LinkEntry {
+  id: string;
+  text: string;
+}
+
+interface Entry {
+  id: string;
+  text: string;
   price: string;
-  qty: string;
-  assignees: string[];
-};
+  /** A variant's own links; it starts with one empty field. */
+  links: LinkEntry[];
+}
 
-const emptyIdea: IdeaDraft = {
-  title: '',
-  price: 0,
-  qty: 1,
-  links: [],
-  notes: '',
-  variants: [],
-  chosenVariant: '',
-  appreciation: 0,
-  likelihood: 5,
-  category: 'NONE',
-  rejectionReason: '',
-  boughtDate: '',
-  deliveryDate: '',
-  assignees: null,
-};
+const newLink = (): LinkEntry => ({ id: createId(), text: '' });
+
+const newEntry = (): Entry => ({
+  id: createId(),
+  text: '',
+  price: '',
+  links: [newLink()],
+});
+
+const toLinks = (entries: LinkEntry[]) =>
+  entries
+    .filter(({ text }) => text.trim() !== '')
+    .map(({ id, text }) => ({ id, label: '', url: text.trim() }));
+
+/** An empty price is no price; anything else must read as one. */
+const isPriceOk = (text: string) =>
+  text.trim() === '' || parsePrice(text) !== null;
 
 interface Props {
-  members: string[];
-  /** The idea to edit; leave out to add one. */
-  idea?: Idea;
-  /** `changes` holds only the fields that were edited. */
-  onSave: (draft: IdeaDraft, changes: Partial<IdeaDraft>) => void;
+  onSave: (draft: IdeaDraft) => void;
   onCancel: () => void;
 }
 
-const IdeaForm: React.FC<Props> = ({ members, idea, onSave, onCancel }) => {
+/**
+ * Adds a gift option with the few things known at first. Everything else
+ * is in its details view, once it exists.
+ */
+const IdeaForm: React.FC<Props> = ({ onSave, onCancel }) => {
   const t = useTranslations('giftTracker');
-  const id = useId();
-  // As it was when the form opened; `idea` may change meanwhile.
-  const [original] = useState<IdeaDraft>(idea ?? emptyIdea);
-  const [values, setValues] = useState<FormValues>(() => {
-    const source = original;
-    return {
-      title: source.title,
-      links: source.links,
-      notes: source.notes,
-      variants: source.variants,
-      chosenVariant: source.chosenVariant,
-      appreciation: source.appreciation,
-      likelihood: source.likelihood,
-      category: source.category,
-      rejectionReason: source.rejectionReason,
-      boughtDate: source.boughtDate,
-      deliveryDate: source.deliveryDate,
-      price: source.price === 0 ? '' : String(source.price),
-      qty: String(source.qty),
-      assignees: getAssignees(source, members),
-    };
-  });
-
-  // The form edits the first link; the details dialog edits all of them.
-  const [link, setLink] = useState(original.links[0]?.url ?? '');
-  const chosen = original.variants.find(
-    ({ id: variantId }) => variantId === original.chosenVariant,
+  const [title, setTitle] = useState('');
+  const [price, setPrice] = useState('');
+  const [qty, setQty] = useState('1');
+  const [likelihood, setLikelihood] = useState(5);
+  // Guessed from the name until it is picked by hand.
+  const [pickedCategory, setPickedCategory] = useState<CategoryKey | null>(
+    null,
   );
-
-  const update = (changes: Partial<FormValues>) => {
-    setValues((current) => ({ ...current, ...changes }));
-  };
-
-  const toggleAssignee = (name: string) => {
-    const { assignees } = values;
-    update({
-      assignees:
-        assignees.includes(name) ?
-          assignees.filter((other) => other !== name)
-        : [...assignees, name],
-    });
-  };
+  const [notes, setNotes] = useState('');
+  const [links, setLinks] = useState<Entry[]>([]);
+  const [variants, setVariants] = useState<Entry[]>([]);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null);
+  // Closing the menu gives the focus back to its button, so the new field
+  // appears only once it has closed, to keep the cursor.
+  const pendingKind = useRef<'link' | 'variant' | null>(null);
+  const category = pickedCategory ?? guessCategory(title);
+  const isValid =
+    title.trim() !== '' &&
+    isPriceOk(price) &&
+    variants.every((variant) => isPriceOk(variant.price));
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    const title = values.title.trim();
-    if (title === '') {
+    if (!isValid) {
       return;
     }
-    const { assignees, links } = values;
-    const url = link.trim();
-    const [first, ...others] = links;
-    const draft: IdeaDraft = {
-      ...values,
-      title,
-      links:
-        url === '' ? others
-        : first === undefined ? [{ id: createId(), label: '', url }]
-        : [{ ...first, url }, ...others],
-      price: Math.max(0, parseFloat(values.price) || 0),
-      qty: Math.max(1, parseInt(values.qty, 10) || 1),
-      // Nobody ticked means the same as everybody ticked.
-      assignees:
-        assignees.length === 0 || assignees.length === members.length ?
-          null
-        : members.filter((member) => assignees.includes(member)),
-    };
-    onSave(draft, getChanges(original, draft));
+    onSave({
+      title: title.trim(),
+      price: parsePrice(price) ?? 0,
+      qty: Math.max(1, parseInt(qty, 10) || 1),
+      links: toLinks(links),
+      notes: notes.trim(),
+      variants: variants
+        .filter(({ text }) => text.trim() !== '')
+        .map(({ id, text, price: variantPrice, links: variantLinks }) => ({
+          id,
+          title: text.trim(),
+          price: parsePrice(variantPrice) ?? 0,
+          links: toLinks(variantLinks),
+          notes: '',
+        })),
+      chosenVariant: '',
+      appreciation: 0,
+      likelihood,
+      category,
+      rejectionReason: '',
+      boughtDate: '',
+      deliveryDate: '',
+      assignees: null,
+    });
   };
 
+  const add = (kind: 'link' | 'variant') => {
+    const entry = newEntry();
+    setFocusId(entry.id);
+    if (kind === 'link') {
+      setLinks((current) => [...current, entry]);
+    } else {
+      setVariants((current) => [...current, entry]);
+    }
+  };
+
+  const change = (
+    setList: React.Dispatch<React.SetStateAction<Entry[]>>,
+    id: string,
+    changes: Partial<Entry>,
+  ) => {
+    setList((current) =>
+      current.map((entry) =>
+        entry.id === id ? { ...entry, ...changes } : entry,
+      ),
+    );
+  };
+
+  const remove = (
+    setList: React.Dispatch<React.SetStateAction<Entry[]>>,
+    id: string,
+  ) => {
+    setList((current) => current.filter((entry) => entry.id !== id));
+  };
+
+  const changeVariantLinks = (
+    variantId: string,
+    update: (current: LinkEntry[]) => LinkEntry[],
+  ) => {
+    setVariants((current) =>
+      current.map((variant) =>
+        variant.id === variantId ?
+          { ...variant, links: update(variant.links) }
+        : variant,
+      ),
+    );
+  };
+
+  const removeButton = (onClick: () => void, label: string) => (
+    <IconButton size="small" aria-label={label} title={label} onClick={onClick}>
+      <DeleteOutlineRoundedIcon fontSize="small" />
+    </IconButton>
+  );
+
   return (
-    <form
-      className={`${styles.miniForm} ${idea ? styles.editing : ''}`}
+    <Stack
+      component="form"
+      data-testid="idea-form"
+      spacing={1.5}
       onSubmit={handleSubmit}
+      sx={{
+        p: 1.5,
+        borderRadius: '8px',
+        border: '1px solid',
+        borderColor: 'primary.main',
+        bgcolor: 'background.default',
+      }}
     >
-      <div className={styles.inlineRow}>
-        <input
-          data-testid="idea-name"
-          aria-label={t('form.name')}
-          placeholder={t('form.name')}
-          value={values.title}
-          required
-          autoFocus
-          onChange={(event) => {
-            update({ title: event.target.value });
-          }}
-        />
-        <input
-          className={styles.qtyInput}
-          type="number"
-          inputMode="numeric"
-          min="1"
-          aria-label={t('form.qty')}
-          placeholder={t('form.qty')}
-          value={values.qty}
-          onChange={(event) => {
-            update({ qty: event.target.value });
-          }}
-        />
-      </div>
-      {members.length > 1 && (
-        <div
-          className={styles.assigneeField}
-          role="group"
-          aria-labelledby={`${id}-assignees`}
-        >
-          <span id={`${id}-assignees`} className={styles.fieldLabel}>
-            {t('form.forWhom')}
-          </span>
-          <div className={styles.multiSelectContainer}>
-            {members.map((member) => (
-              <label
-                key={member}
-                className={`${styles.multiSelectLabel} ${
-                  values.assignees.includes(member) ? styles.active : ''
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={values.assignees.includes(member)}
-                  onChange={() => {
-                    toggleAssignee(member);
-                  }}
-                />
-                {member}
-              </label>
-            ))}
-          </div>
-        </div>
-      )}
-      <div className={styles.row}>
-        <input
-          type="number"
-          inputMode="decimal"
-          min="0"
-          step="any"
-          data-testid="idea-price"
-          aria-label={t('form.unitPrice', { currency: CURRENCY })}
-          placeholder={t('form.unitPrice', { currency: CURRENCY })}
-          value={values.price}
-          disabled={chosen !== undefined}
-          title={
-            chosen === undefined ? undefined : (
-              t('details.priceFromVariant', { title: chosen.title })
-            )
-          }
-          onChange={(event) => {
-            update({ price: event.target.value });
-          }}
-        />
-        <input
-          data-testid="idea-link"
-          inputMode="url"
-          aria-label={t('form.url')}
-          placeholder={t('form.url')}
-          value={link}
-          onChange={(event) => {
-            setLink(event.target.value);
-          }}
-        />
-      </div>
-      <div className={styles.row}>
-        <label className={styles.sliderContainer}>
-          <span className={styles.sliderLabel}>
-            <span>{t('form.likelihood')}</span>
-            <span>{values.likelihood}/10</span>
-          </span>
-          <input
-            type="range"
-            min="1"
-            max="10"
-            value={values.likelihood}
-            onChange={(event) => {
-              update({ likelihood: Number(event.target.value) });
-            }}
-          />
-        </label>
-        <label className={styles.sliderContainer}>
-          <span className={styles.sliderLabel}>
-            <span>{t('form.score')}</span>
-            <span>
-              {values.appreciation > 0 ?
-                `${values.appreciation}/10`
-              : t('notAvailable')}
-            </span>
-          </span>
-          <input
-            className={styles.scoreRange}
-            type="range"
-            min="0"
-            max="10"
-            value={values.appreciation}
-            onChange={(event) => {
-              update({ appreciation: Number(event.target.value) });
-            }}
-          />
-        </label>
-      </div>
-      <div className={styles.row}>
-        <label className={styles.dateField}>
-          <span className={styles.sliderLabel}>{t('form.boughtOn')}</span>
-          <input
-            type="date"
-            value={values.boughtDate}
-            onChange={(event) => {
-              update({ boughtDate: event.target.value });
-            }}
-          />
-        </label>
-        <label className={styles.dateField}>
-          <span className={styles.sliderLabel}>{t('form.eventDate')}</span>
-          <input
-            type="date"
-            value={values.deliveryDate}
-            onChange={(event) => {
-              update({ deliveryDate: event.target.value });
-            }}
-          />
-        </label>
-      </div>
-      <div className={styles.row}>
-        <select
-          aria-label={t('form.category')}
-          value={values.category}
-          onChange={(event) => {
-            update({ category: event.target.value as CategoryKey });
-          }}
-        >
-          {categoryKeys.map((key) => (
-            <option key={key} value={key}>
-              {CATEGORIES[key].icon} {t(`categories.${key}`)}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label={t('form.status')}
-          value={values.rejectionReason}
-          onChange={(event) => {
-            update({
-              rejectionReason: event.target.value as RejectionReasonKey,
-            });
-          }}
-        >
-          {rejectionReasonKeys.map((key) => (
-            <option key={key} value={key}>
-              {t(`reasons.${key || 'active'}`)}
-            </option>
-          ))}
-        </select>
-      </div>
-      <textarea
-        aria-label={t('form.notes')}
-        placeholder={t('form.notes')}
-        value={values.notes}
+      <TextField
+        size="small"
+        fullWidth
+        required
+        autoFocus
+        label={t('form.name')}
+        value={title}
         onChange={(event) => {
-          update({ notes: event.target.value });
+          setTitle(event.target.value);
         }}
+        slotProps={{ htmlInput: { 'data-testid': 'idea-name' } }}
       />
-      <div className={styles.formActions}>
-        <button type="submit" data-testid="idea-save">
-          {t('save')}
-        </button>
-        <button type="button" className={styles.secondary} onClick={onCancel}>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)',
+          gap: 1,
+        }}
+      >
+        <TextField
+          size="small"
+          label={t('form.unitPrice', { currency: CURRENCY })}
+          placeholder={t('notAvailable')}
+          value={price}
+          error={!isPriceOk(price)}
+          onChange={(event) => {
+            setPrice(event.target.value);
+          }}
+          slotProps={{
+            htmlInput: { 'data-testid': 'idea-price', inputMode: 'decimal' },
+            inputLabel: { shrink: true },
+          }}
+        />
+        <TextField
+          size="small"
+          type="number"
+          label={t('form.qty')}
+          value={qty}
+          onChange={(event) => {
+            setQty(event.target.value);
+          }}
+          slotProps={{
+            htmlInput: {
+              'data-testid': 'idea-qty',
+              min: 1,
+              inputMode: 'numeric',
+            },
+          }}
+        />
+      </Box>
+      <Box sx={{ px: 0.5 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            fontSize: '0.85rem',
+            color: 'text.secondary',
+          }}
+        >
+          <span>{t('form.likelihood')}</span>
+          <span>{likelihood}/10</span>
+        </Box>
+        <Slider
+          data-testid="idea-likelihood"
+          size="small"
+          min={1}
+          max={10}
+          step={1}
+          value={likelihood}
+          aria-label={t('form.likelihood')}
+          onChange={(_event, value) => {
+            setLikelihood(value);
+          }}
+        />
+      </Box>
+      <TextField
+        select
+        size="small"
+        label={t('form.category')}
+        value={category}
+        onChange={(event) => {
+          setPickedCategory(event.target.value as CategoryKey);
+        }}
+        slotProps={{
+          select: { native: true },
+          htmlInput: { 'data-testid': 'idea-category' },
+          inputLabel: { shrink: true },
+        }}
+      >
+        {categoryKeys.map((key) => (
+          <option key={key} value={key}>
+            {CATEGORIES[key].icon} {t(`categories.${key}`)}
+          </option>
+        ))}
+      </TextField>
+      <TextField
+        size="small"
+        fullWidth
+        multiline
+        minRows={2}
+        label={t('form.notes')}
+        value={notes}
+        onChange={(event) => {
+          setNotes(event.target.value);
+        }}
+        slotProps={{ htmlInput: { 'data-testid': 'idea-notes' } }}
+      />
+
+      {links.map((link) => (
+        <Box
+          key={link.id}
+          sx={{ display: 'flex', gap: 0.5, alignItems: 'center' }}
+        >
+          <TextField
+            size="small"
+            fullWidth
+            autoFocus={link.id === focusId}
+            label={t('form.url')}
+            value={link.text}
+            onChange={(event) => {
+              change(setLinks, link.id, { text: event.target.value });
+            }}
+            slotProps={{
+              htmlInput: { 'data-testid': 'idea-link', inputMode: 'url' },
+            }}
+          />
+          {removeButton(() => {
+            remove(setLinks, link.id);
+          }, t('details.removeLink'))}
+        </Box>
+      ))}
+
+      {variants.map((variant) => (
+        <Stack
+          key={variant.id}
+          data-testid="idea-variant"
+          spacing={1}
+          sx={{ pl: 1, borderLeft: '2px solid', borderColor: 'divider' }}
+        >
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr) auto',
+              gap: 0.5,
+              alignItems: 'center',
+            }}
+          >
+            <TextField
+              size="small"
+              autoFocus={variant.id === focusId}
+              label={t('details.variantTitle')}
+              value={variant.text}
+              onChange={(event) => {
+                change(setVariants, variant.id, { text: event.target.value });
+              }}
+              slotProps={{
+                htmlInput: { 'data-testid': 'idea-variant-title' },
+                inputLabel: { shrink: true },
+              }}
+            />
+            <TextField
+              size="small"
+              label={t('details.variantPrice', { currency: CURRENCY })}
+              placeholder={t('notAvailable')}
+              value={variant.price}
+              error={!isPriceOk(variant.price)}
+              onChange={(event) => {
+                change(setVariants, variant.id, { price: event.target.value });
+              }}
+              slotProps={{
+                htmlInput: {
+                  'data-testid': 'idea-variant-price',
+                  inputMode: 'decimal',
+                },
+                inputLabel: { shrink: true },
+              }}
+            />
+            {removeButton(() => {
+              remove(setVariants, variant.id);
+            }, t('details.removeVariant'))}
+          </Box>
+          {variant.links.map((link) => (
+            <Box
+              key={link.id}
+              sx={{ display: 'flex', gap: 0.5, alignItems: 'center' }}
+            >
+              <TextField
+                size="small"
+                fullWidth
+                autoFocus={link.id === focusId}
+                label={t('form.url')}
+                value={link.text}
+                onChange={(event) => {
+                  const { value } = event.target;
+                  changeVariantLinks(variant.id, (current) =>
+                    current.map((other) =>
+                      other.id === link.id ? { ...other, text: value } : other,
+                    ),
+                  );
+                }}
+                slotProps={{
+                  htmlInput: {
+                    'data-testid': 'idea-variant-link',
+                    inputMode: 'url',
+                  },
+                }}
+              />
+              {removeButton(() => {
+                changeVariantLinks(variant.id, (current) =>
+                  current.filter((other) => other.id !== link.id),
+                );
+              }, t('details.removeLink'))}
+            </Box>
+          ))}
+          <Button
+            size="small"
+            data-testid="idea-variant-add-link"
+            startIcon={<AddLinkOutlinedIcon />}
+            onClick={() => {
+              const link = newLink();
+              setFocusId(link.id);
+              changeVariantLinks(variant.id, (current) => [...current, link]);
+            }}
+            sx={{ alignSelf: 'flex-start' }}
+          >
+            {t('details.addLink')}
+          </Button>
+        </Stack>
+      ))}
+
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <IconButton
+          data-testid="idea-form-more"
+          aria-label={t('form.more')}
+          title={t('form.more')}
+          aria-haspopup="menu"
+          onClick={(event) => {
+            setMoreAnchor(event.currentTarget);
+          }}
+          sx={{ border: '1px dashed', borderColor: 'divider' }}
+        >
+          <AddRoundedIcon fontSize="small" />
+        </IconButton>
+        <Menu
+          disableScrollLock
+          anchorEl={moreAnchor}
+          open={moreAnchor !== null}
+          onClose={() => {
+            setMoreAnchor(null);
+          }}
+          slotProps={{
+            transition: {
+              onExited: () => {
+                const kind = pendingKind.current;
+                pendingKind.current = null;
+                if (kind !== null) {
+                  add(kind);
+                }
+              },
+            },
+          }}
+        >
+          <MenuItem
+            data-testid="idea-form-add-link"
+            onClick={() => {
+              pendingKind.current = 'link';
+              setMoreAnchor(null);
+            }}
+          >
+            <ListItemIcon>
+              <AddLinkOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>{t('idea.addLink')}</ListItemText>
+          </MenuItem>
+          <MenuItem
+            data-testid="idea-form-add-variant"
+            onClick={() => {
+              pendingKind.current = 'variant';
+              setMoreAnchor(null);
+            }}
+          >
+            <ListItemIcon>
+              <LayersOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>{t('idea.addVariant')}</ListItemText>
+          </MenuItem>
+        </Menu>
+        <Box sx={{ flex: 1 }} />
+        <Button size="small" onClick={onCancel}>
           {t('cancel')}
-        </button>
-      </div>
-    </form>
+        </Button>
+        <Button
+          type="submit"
+          size="small"
+          variant="contained"
+          data-testid="idea-save"
+          disabled={!isValid}
+        >
+          {t('save')}
+        </Button>
+      </Box>
+    </Stack>
   );
 };
 
