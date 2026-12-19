@@ -14,10 +14,10 @@ const AnalyticsView: React.FC = () => {
   const t = useTranslations('giftTracker.analytics');
   const { totalSpent, giftCount, averageCost, medianCost } = getKpis(data);
   const kpis = [
-    { label: t('lifetimeSpend'), value: formatMoney(totalSpent, 0) },
+    { label: t('lifetimeSpend'), value: formatMoney(totalSpent) },
     { label: t('giftsBought'), value: String(giftCount) },
-    { label: t('averageCost'), value: formatMoney(averageCost, 0) },
-    { label: t('medianCost'), value: formatMoney(medianCost, 0) },
+    { label: t('averageCost'), value: formatMoney(averageCost) },
+    { label: t('medianCost'), value: formatMoney(medianCost) },
   ];
 
   return (

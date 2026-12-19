@@ -50,7 +50,7 @@ const RiskCard: React.FC<Props> = ({ data }) => {
             />
           );
         })}
-        <span className={styles.riskLow}>{formatMoney(0, 0)}</span>
+        <span className={styles.riskLow}>{formatMoney(0)}</span>
         <span className={styles.riskHigh}>
           {t('high', { currency: CURRENCY })}
         </span>
@@ -76,9 +76,7 @@ const SavingsCard: React.FC<Props> = ({ data }) => {
             <span className={styles.savingsName}>
               {name} <small>({year})</small>
             </span>
-            <strong className={styles.accentText}>
-              +{formatMoney(saved, 0)}
-            </strong>
+            <strong className={styles.accentText}>+{formatMoney(saved)}</strong>
           </div>
         ))}
       </div>
@@ -115,9 +113,7 @@ const MissedCard: React.FC<Props> = ({ data }) => {
                   <td>
                     {name} ({year})
                   </td>
-                  <td className={styles.dangerText}>
-                    {formatMoney(price, Number.isInteger(price) ? 0 : 2)}
-                  </td>
+                  <td className={styles.dangerText}>{formatMoney(price)}</td>
                   <td>
                     <StarRoundedIcon fontSize="inherit" /> {score}
                   </td>

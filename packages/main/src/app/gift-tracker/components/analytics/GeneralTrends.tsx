@@ -31,7 +31,8 @@ const priceBandLabels = {
 };
 
 const formatWhole = (value: number) => String(Math.round(value));
-const formatWholeMoney = (value: number) => formatMoney(value, 0);
+// Axis ticks stay whole: cents on every tick would crowd the chart.
+const formatWholeMoney = (value: number) => `${CURRENCY}${Math.round(value)}`;
 
 const ProfilesCard: React.FC<Pick<Props, 'data'>> = ({ data }) => {
   const t = useTranslations('giftTracker');
@@ -126,7 +127,7 @@ const GeneralTrends: React.FC<Props> = ({ data, years }) => {
               columns={trends.map(({ year, averagePrice }) => ({
                 label: String(year),
                 bars: [{ value: averagePrice, color: BAR_COLOR }],
-                valueLabel: formatWholeMoney(averagePrice),
+                valueLabel: formatMoney(averagePrice),
               }))}
             />
           : <EmptyCard />}
