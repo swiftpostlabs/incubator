@@ -790,3 +790,24 @@ describe('researched marks', () => {
     assert.equal(copy?.ideas[0]?.isResearched, true);
   });
 });
+
+describe('person notes', () => {
+  test('a new year keeps what is known about the person; a duplicate does not', () => {
+    const ada = createRecipient('Ada', 2025, { id: 'a', notes: 'Size M' });
+    const data = {
+      recipients: [ada],
+      budgetOffsets: {},
+      manualYears: [],
+      household: [],
+      received: [],
+    };
+    assert.equal(
+      importYear(data, 2025, 2026).data.recipients[1]?.notes,
+      'Size M',
+    );
+    assert.equal(
+      duplicateRecipient(data, 'a', 'Bruno').recipients[1]?.notes,
+      '',
+    );
+  });
+});

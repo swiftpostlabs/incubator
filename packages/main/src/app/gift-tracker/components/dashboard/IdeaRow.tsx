@@ -100,7 +100,7 @@ interface MenuEntry {
   isDanger?: boolean;
 }
 
-type VariantField = 'title' | 'price' | 'link';
+type VariantField = 'title' | 'price' | 'link' | 'notes';
 
 /** Whether the focus goes to another field of the same variant. */
 const isInVariant = (element: Element | null, variantId: string) =>
@@ -805,6 +805,37 @@ const IdeaRow: React.FC<Props> = ({
                       placeholder={t('idea.linkPlaceholder')}
                       sx={{ gridColumn: '2 / -1', fontSize: '0.8rem' }}
                     />
+                  )}
+                  {/* Added in the details; shown and edited here once there. */}
+                  {(variant.notes !== '' ||
+                    isEditingVariant(editing, variant.id, 'notes')) && (
+                    <InlineText
+                      value={variant.notes}
+                      onSave={(notes) => {
+                        updateVariant(variant.id, { notes });
+                      }}
+                      isEditing={isEditingVariant(editing, variant.id, 'notes')}
+                      onEditingChange={(isEditing) => {
+                        setEditing(
+                          isEditing ?
+                            { variantId: variant.id, field: 'notes' }
+                          : null,
+                        );
+                      }}
+                      label={t('idea.editVariantNotes', {
+                        title: variant.title,
+                      })}
+                      testId="variant-row-notes"
+                      isMultiline
+                      sx={{
+                        gridColumn: '2 / -1',
+                        display: 'block',
+                        fontSize: '0.8rem',
+                        color: 'text.secondary',
+                      }}
+                    >
+                      <Markdown text={variant.notes} isPreview />
+                    </InlineText>
                   )}
                 </Box>
               );

@@ -12,6 +12,7 @@ import { createId } from '../utils/gifts.ts';
 export const AI_FORMAT = `{
   "person": string,           // who the gifts are for
   "budget": number | null,    // target budget in ${CURRENCY}; null when not set
+  "about": string,            // notes about the person, Markdown
   "options": [{
     "title": string,          // the gift, in a few words
     "price": number | null,   // unit price in ${CURRENCY}; null when unknown
@@ -40,6 +41,7 @@ const toUrls = (links: { url: string }[]) =>
 export const toAiData = (recipient: Recipient) => ({
   person: recipient.name,
   budget: toPrice(recipient.targetBudget),
+  about: recipient.notes,
   options: recipient.ideas.map((idea) => ({
     title: idea.title,
     price: toPrice(idea.price),

@@ -72,6 +72,8 @@ export const RecipientSchema = z.object({
   targetBudget: looseNumber(0),
   /** The options for this person have been looked into. */
   isResearched: z.boolean().catch(false),
+  /** Markdown, about the person: sizes, likes, what they already have. */
+  notes: looseText,
 });
 
 /** A gift someone gave us. It has no price: it is never spending. */

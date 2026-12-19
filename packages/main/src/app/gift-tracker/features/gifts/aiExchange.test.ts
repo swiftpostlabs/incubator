@@ -12,6 +12,7 @@ import { IdeaSchema } from './types.ts';
 
 const card = createRecipient('Ada', 2026, {
   targetBudget: 40,
+  notes: 'Likes green',
   ideas: [
     IdeaSchema.parse({
       id: 'i1',
@@ -32,6 +33,7 @@ describe('AI exchange', () => {
     const data = toAiData(card);
     assert.equal(data.person, 'Ada');
     assert.equal(data.budget, 40);
+    assert.equal(data.about, 'Likes green');
     assert.deepEqual(data.options[0]?.links, ['shop.example/scarf']);
     assert.equal(data.options[0]?.variants[0]?.price, null);
     assert.equal(data.options[0]?.chosen, true);

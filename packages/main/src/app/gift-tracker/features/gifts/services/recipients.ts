@@ -21,6 +21,7 @@ export const createRecipient = (
   isArchived: false,
   targetBudget: 0,
   isResearched: false,
+  notes: '',
   ...overrides,
 });
 
