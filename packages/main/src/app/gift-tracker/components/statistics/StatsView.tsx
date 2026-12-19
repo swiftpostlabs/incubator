@@ -3,6 +3,8 @@
 import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
 import { useTranslations } from 'next-intl';
+import Box from '@swiftpost/elysium/ui/base/Box';
+import Button from '@swiftpost/elysium/ui/base/Button';
 import { CURRENCY, getYearlyStats } from '../../features/gifts';
 import { formatMoney } from '../formatMoney';
 import styles from '../../GiftTracker.module.css';
@@ -10,6 +12,9 @@ import { useGiftTracker } from '../../GiftTrackerContext';
 import YearNavigation from '../YearNavigation';
 import GiftName from './GiftName';
 import ScoreBar from './ScoreBar';
+
+const formatAmount = (amount: number) =>
+  formatMoney(amount, Number.isInteger(amount) ? 0 : 2);
 
 const StatsView: React.FC = () => {
   const t = useTranslations('giftTracker');
@@ -29,6 +34,7 @@ const StatsView: React.FC = () => {
           <label>
             {t('stats.limit', { currency: CURRENCY })}
             <input
+              data-testid="budget-limit"
               type="number"
               inputMode="decimal"
               min="0"
@@ -36,14 +42,51 @@ const StatsView: React.FC = () => {
               value={stats.budget || ''}
               placeholder="0"
               onChange={(event) => {
-                actions.setYearBudget(
-                  year,
-                  Math.max(0, parseFloat(event.target.value) || 0),
-                );
+                // What is typed is the limit; what is kept is its change
+                // from the estimate, so the limit follows the cards.
+                const limit = Math.max(0, parseFloat(event.target.value) || 0);
+                actions.setBudgetOffset(year, limit - stats.estimate);
               }}
             />
           </label>
         </div>
+        <Box
+          data-testid="budget-estimate"
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            columnGap: 1.5,
+            mb: 1,
+            color: 'text.secondary',
+            fontSize: '0.85rem',
+          }}
+        >
+          <span>
+            {t('stats.estimate', { amount: formatAmount(stats.estimate) })}
+          </span>
+          {stats.offset !== 0 && (
+            <>
+              <span>
+                {t('stats.offset', {
+                  amount: `${stats.offset > 0 ? '+' : '−'}${formatAmount(
+                    Math.abs(stats.offset),
+                  )}`,
+                })}
+              </span>
+              <Button
+                size="small"
+                data-testid="budget-reset"
+                onClick={() => {
+                  actions.setBudgetOffset(year, 0);
+                }}
+                sx={{ textTransform: 'none', minWidth: 0, px: 1 }}
+              >
+                {t('stats.useEstimate')}
+              </Button>
+            </>
+          )}
+        </Box>
         <div className={styles.budgetLabels}>
           <span>
             {t('stats.spent')} <strong>{formatMoney(stats.spent)}</strong>

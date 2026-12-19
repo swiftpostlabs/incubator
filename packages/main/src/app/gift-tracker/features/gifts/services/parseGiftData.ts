@@ -1,5 +1,6 @@
 import { GiftDataSchema } from '../types.ts';
 import type { GiftData } from '../types.ts';
+import { getBudgetEstimate } from '../utils/budget.ts';
 import { getAssignees, membersFromName } from '../utils/gifts.ts';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -48,6 +49,29 @@ const upgradeRecipient = (recipient: unknown): unknown => {
 };
 
 /**
+ * Data saved before format 4 kept each year's limit itself. It becomes the
+ * difference from the cards' estimate, so the limit shown stays the same.
+ */
+const offsetsFromLimits = (
+  limits: unknown,
+  recipients: GiftData['recipients'],
+): GiftData['budgetOffsets'] => {
+  if (!isRecord(limits)) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(limits).flatMap(([year, limit]) => {
+      const amount = Number(limit);
+      if (!Number.isFinite(amount)) {
+        return [];
+      }
+      const offset = amount - getBudgetEstimate(recipients, Number(year));
+      return offset === 0 ? [] : [[year, offset]];
+    }),
+  );
+};
+
+/**
  * Reads current data or a GiftTracker v43 backup. Returns null when a list, name,
  * or id is missing or damaged, so callers never replace good data with it. Details
  * such as a price or a category fall back to a default.
@@ -58,7 +82,7 @@ export const parseGiftData = (value: unknown): GiftData | null => {
   }
   const result = GiftDataSchema.safeParse({
     recipients: value.recipients.map(upgradeRecipient),
-    budgets: value.budgets ?? {},
+    budgetOffsets: value.budgetOffsets ?? {},
     manualYears: value.manualYears ?? [],
     // Data saved before received gifts existed has neither.
     household: value.household ?? [],
@@ -67,8 +91,13 @@ export const parseGiftData = (value: unknown): GiftData | null => {
   if (!result.success) {
     return null;
   }
+  const budgetOffsets =
+    'budgetOffsets' in value ?
+      result.data.budgetOffsets
+    : offsetsFromLimits(value.budgets, result.data.recipients);
   return {
     ...result.data,
+    budgetOffsets,
     recipients: result.data.recipients.map((recipient) => ({
       ...recipient,
       ideas: recipient.ideas.map((idea) => ({

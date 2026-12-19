@@ -12,7 +12,12 @@ import {
   createRecipient,
   updateIdea,
 } from './services/recipients.ts';
-import { getYears, importYear, removeYear } from './services/years.ts';
+import {
+  getYears,
+  importYear,
+  removeYear,
+  setBudgetOffset,
+} from './services/years.ts';
 import * as analytics from './statistics/analytics.ts';
 import { getHistory } from './statistics/history.ts';
 import { getHallOfFame, getYearlyStats } from './statistics/yearly.ts';
@@ -24,6 +29,7 @@ import {
   membersFromName,
   toSafeUrl,
 } from './utils/gifts.ts';
+import { getYearBudget } from './utils/budget.ts';
 
 const idea = (overrides: Partial<Idea> & { id: string }): Idea =>
   IdeaSchema.parse({ title: overrides.id, ...overrides });
@@ -33,7 +39,7 @@ const person = (name: string, ideas: Idea[] = [], year = 2026): Recipient =>
 
 const dataOf = (...recipients: Recipient[]): GiftData => ({
   recipients,
-  budgets: {},
+  budgetOffsets: {},
   manualYears: [],
   household: [],
   received: [],
@@ -162,7 +168,8 @@ describe('parseGiftData', () => {
     assert.deepEqual(card.ideas[1].assignees, ['Ada']);
     assert.equal(card.ideas[2].assignees, null);
     assert.equal(card.ideas[2].likelihood, 5);
-    assert.deepEqual(data?.budgets, { 2025: 300 });
+    // The card has no budget, so the old limit is all change.
+    assert.deepEqual(data?.budgetOffsets, { 2025: 300 });
   });
 
   test('returns its own output unchanged', () => {
@@ -313,6 +320,66 @@ describe('editing in two places', () => {
   });
 });
 
+describe('year budget', () => {
+  const withBudget = (name: string, targetBudget: number, year = 2026) => ({
+    ...person(name, [], year),
+    targetBudget,
+  });
+  const data = dataOf(
+    withBudget('Ada', 100),
+    withBudget('Bruno & Carla', 150),
+    withBudget('Dora', 0),
+    withBudget('Ada', 70, 2025),
+  );
+
+  test("is estimated from that year's card budgets", () => {
+    assert.deepEqual(getYearBudget(data, 2026), {
+      estimate: 250,
+      offset: 0,
+      limit: 250,
+    });
+  });
+
+  test('keeps a change apart, and the limit follows the cards', () => {
+    const changed = setBudgetOffset(data, 2026, 50);
+    assert.equal(getYearBudget(changed, 2026).limit, 300);
+    const moreCards = {
+      ...changed,
+      recipients: [...changed.recipients, withBudget('Eve', 40)],
+    };
+    assert.deepEqual(getYearBudget(moreCards, 2026), {
+      estimate: 290,
+      offset: 50,
+      limit: 340,
+    });
+    assert.equal(
+      getYearBudget(setBudgetOffset(data, 2026, -400), 2026).limit,
+      0,
+    );
+  });
+
+  test('a change of 0 goes back to the estimate', () => {
+    const reset = setBudgetOffset(setBudgetOffset(data, 2026, 50), 2026, 0);
+    assert.deepEqual(reset.budgetOffsets, {});
+    assert.equal(getYearStatsLimit(reset), 250);
+  });
+
+  test('a limit saved by an older page keeps showing the same', () => {
+    const old = parseGiftData({
+      recipients: data.recipients,
+      budgets: { 2026: 400, 2025: 70, 2024: 'x' },
+      manualYears: [],
+    });
+    assert.deepEqual(old?.budgetOffsets, { 2026: 150 });
+    assert.equal(old && getYearBudget(old, 2026).limit, 400);
+    assert.equal(old && getYearBudget(old, 2025).limit, 70);
+    const current = parseGiftData({ ...data, budgets: { 2026: 400 } });
+    assert.deepEqual(current?.budgetOffsets, {});
+  });
+});
+
+const getYearStatsLimit = (data: GiftData) => getYearlyStats(data, 2026).budget;
+
 describe('cards and years', () => {
   test('only the first idea on a card starts selected', () => {
     const draft = idea({ id: 'x' });
@@ -344,9 +411,12 @@ describe('cards and years', () => {
   });
 
   test('removing a year removes its budget too', () => {
-    const data = { ...dataOf(person('Ada')), budgets: { 2026: 5, 2025: 6 } };
+    const data = {
+      ...dataOf(person('Ada')),
+      budgetOffsets: { 2026: 5, 2025: 6 },
+    };
     const after = removeYear(data, 2026);
-    assert.deepEqual(after.budgets, { 2025: 6 });
+    assert.deepEqual(after.budgetOffsets, { 2025: 6 });
     assert.deepEqual(getYears(after, 2027), [2025, 2027]);
   });
 });
@@ -372,7 +442,10 @@ describe('statistics', () => {
       }),
     ],
   });
-  const data = { ...dataOf(couple, person('Carla')), budgets: { 2026: 60 } };
+  const data = {
+    ...dataOf(couple, person('Carla')),
+    budgetOffsets: { 2026: 60 },
+  };
 
   test('splits shared gifts and lists people with none', () => {
     const stats = getYearlyStats(data, 2026);

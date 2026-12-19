@@ -89,7 +89,11 @@ export const ReceivedGiftSchema = z.object({
 
 export const GiftDataSchema = z.object({
   recipients: z.array(RecipientSchema),
-  budgets: z.record(z.string(), looseNumber(0)),
+  /**
+   * Per year, what the user added to or took from the estimate of the cards'
+   * budgets (see `getYearBudget`). A year without one uses the estimate.
+   */
+  budgetOffsets: z.record(z.string(), looseNumber(0)),
   manualYears: z.array(z.number().int()),
   /** "Us": the people who can receive gifts. */
   household: z.array(z.string()),

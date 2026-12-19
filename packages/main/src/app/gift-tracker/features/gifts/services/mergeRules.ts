@@ -1,4 +1,3 @@
-import { DEFAULT_YEAR_BUDGET } from '../constants.ts';
 import type { GiftData, Recipient } from '../types.ts';
 import { isSameName, withChosenPrice } from '../utils/gifts.ts';
 import { getSourceId } from './groups.ts';
@@ -79,7 +78,7 @@ const adoptCard = (local: Recipient, remote: Recipient): Recipient => ({
 const align = ({ base, local, remote }: Copies) => {
   const before: GiftData = base ?? {
     recipients: [],
-    budgets: {},
+    budgetOffsets: {},
     manualYears: [],
     household: [],
     received: [],
@@ -132,20 +131,6 @@ const align = ({ base, local, remote }: Copies) => {
     return { ...card, ideas: [...card.ideas, ...moved] };
   });
 
-  // A fresh device starts with the default, which nobody chose.
-  const defaultBudgets = Object.fromEntries(
-    Object.keys(local.budgets)
-      .filter(
-        (year) =>
-          !(year in before.budgets) &&
-          year in remote.budgets &&
-          [local.budgets[year], remote.budgets[year]].includes(
-            DEFAULT_YEAR_BUDGET,
-          ),
-      )
-      .map((year) => [year, DEFAULT_YEAR_BUDGET]),
-  );
-
   const respellNew = (name: string) =>
     before.household.includes(name) ?
       name
@@ -154,7 +139,6 @@ const align = ({ base, local, remote }: Copies) => {
     base: {
       ...before,
       recipients: baseCards,
-      budgets: { ...before.budgets, ...defaultBudgets },
     },
     local: {
       ...local,

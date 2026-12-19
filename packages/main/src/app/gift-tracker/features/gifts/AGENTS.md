@@ -12,6 +12,9 @@ The gift tracker's data, rules, and statistics. It adds to `app/gift-tracker/AGE
   models). The chosen variant's price is the idea's `price`: change variants through `updateIdea` or
   `chooseVariant`, which keep it in step (`withChosenPrice`), so statistics read `price` alone. Received
   gifts are in `received`, have no price, and never count as spending. The CSV covers given gifts.
+- A year's budget is an estimate, the sum of that year's card budgets (`targetBudget`), plus the
+  user's change to it in `budgetOffsets`. Store only the change, and read the limit with
+  `getYearBudget`, so it follows the cards; no change means the plain estimate.
 - `household` is "us": the names a received gift can go to. Removing a name keeps its gifts.
 - Names identify people. Use `isSameName` and `cleanNames` when adding or matching one, so "ada" and
   "Ada" do not become two people. After that, lists and filters compare the stored name exactly.

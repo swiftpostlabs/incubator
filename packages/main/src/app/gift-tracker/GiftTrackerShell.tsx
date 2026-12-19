@@ -17,7 +17,6 @@ import AppHeader from './components/AppHeader';
 import DriveControl from './components/DriveControl';
 import DriveNotice from './components/DriveNotice';
 import {
-  DEFAULT_YEAR_BUDGET,
   getCsvRows,
   getYears,
   giftMergeRules,
@@ -42,8 +41,9 @@ const STORAGE_KEY = 'gift-tracker';
 
 const driveFormat: SyncFormat<GiftData> = {
   fileName: 'gift-tracker.json',
-  // 2 added received gifts and 3 links and variants, which an older page would drop.
-  version: 3,
+  // 2 added received gifts, 3 links and variants, and 4 kept budgets as changes
+  // to an estimate; an older page would drop or misread them.
+  version: 4,
   parse: parseGiftData,
   isEmpty: ({ recipients, manualYears, household, received }) =>
     [recipients, manualYears, household, received].every(
@@ -54,7 +54,7 @@ const driveFormat: SyncFormat<GiftData> = {
 
 const createFreshData = (year: number): GiftData => ({
   recipients: [],
-  budgets: { [year]: DEFAULT_YEAR_BUDGET },
+  budgetOffsets: {},
   manualYears: [],
   household: [],
   received: [],

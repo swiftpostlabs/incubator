@@ -7,11 +7,16 @@ export const getYears = (data: GiftData, currentYear: number): number[] =>
     ...new Set([
       currentYear,
       ...data.manualYears,
-      ...Object.keys(data.budgets).map(Number),
+      ...Object.keys(data.budgetOffsets).map(Number),
       ...data.recipients.map((recipient) => recipient.year),
       ...data.received.map((gift) => gift.year),
     ]),
   ].sort((a, b) => a - b);
+
+const withoutYear = <T>(byYear: Record<string, T>, year: number) =>
+  Object.fromEntries(
+    Object.entries(byYear).filter(([key]) => key !== String(year)),
+  );
 
 export const addYear = (data: GiftData, year: number): GiftData => ({
   ...data,
@@ -22,19 +27,21 @@ export const removeYear = (data: GiftData, year: number): GiftData => ({
   ...data,
   received: data.received.filter((gift) => gift.year !== year),
   recipients: data.recipients.filter((recipient) => recipient.year !== year),
-  budgets: Object.fromEntries(
-    Object.entries(data.budgets).filter(([key]) => key !== String(year)),
-  ),
+  budgetOffsets: withoutYear(data.budgetOffsets, year),
   manualYears: data.manualYears.filter((manualYear) => manualYear !== year),
 });
 
-export const setYearBudget = (
+/** Keeps the limit's difference from the estimate; 0 goes back to the estimate. */
+export const setBudgetOffset = (
   data: GiftData,
   year: number,
-  budget: number,
+  offset: number,
 ): GiftData => ({
   ...data,
-  budgets: { ...data.budgets, [year]: budget },
+  budgetOffsets:
+    offset === 0 ?
+      withoutYear(data.budgetOffsets, year)
+    : { ...data.budgetOffsets, [year]: offset },
 });
 
 /** Copies the people of one year into another, without their ideas. */

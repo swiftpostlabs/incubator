@@ -55,7 +55,7 @@ const getField = ({
   local,
   remote,
 }: MergeConflict): FieldKey => {
-  if (path[0] === 'budgets') {
+  if (path[0] === 'budgetOffsets') {
     return 'budget';
   }
   if (path[0] === 'regrouped') {
@@ -106,7 +106,7 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onClose }) => {
         year: String(cards[0].year),
       });
     }
-    if (path[0] === 'budgets') {
+    if (path[0] === 'budgetOffsets') {
       return t('drive.merge.yearBudget', { year: path[1] });
     }
     const names = entries.map(({ name, title, year, label, url }) =>
@@ -148,8 +148,12 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onClose }) => {
       case 'entry':
         return t('drive.merge.keep');
       case 'price':
-      case 'budget':
         return formatMoney(value as number);
+      // A year budget is kept as a change to the cards' estimate.
+      case 'budget': {
+        const amount = value as number;
+        return `${amount < 0 ? '−' : '+'}${formatMoney(Math.abs(amount))}`;
+      }
       case 'targetBudget':
         return value === 0 ?
             t('drive.merge.noLimit')
