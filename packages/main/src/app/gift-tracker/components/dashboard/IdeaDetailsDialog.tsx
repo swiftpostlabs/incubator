@@ -95,7 +95,9 @@ const AutoField: React.FC<AutoFieldProps> = ({
     helperText={helperText}
     disabled={isDisabled}
     autoFocus={isAutoFocused}
-    multiline={isMultiline}
+    // Always wrapping, so a long text shows whole; Enter still saves a
+    // single-line one.
+    multiline
     minRows={isMultiline ? 3 : undefined}
     size="small"
     fullWidth
@@ -105,7 +107,11 @@ const AutoField: React.FC<AutoFieldProps> = ({
       inputLabel: { shrink: true },
     }}
     onBlur={(event) => {
-      const text = event.target.value;
+      // A pasted line break is all that can put one in a single line.
+      const text =
+        isMultiline ?
+          event.target.value
+        : event.target.value.replace(/\s*\n\s*/g, ' ');
       onEnd?.(text);
       if (text === value) {
         return;
@@ -544,8 +550,8 @@ const IdeaDetailsDialog: React.FC<Props> = ({
                   <Box
                     sx={{
                       display: 'grid',
-                      gridTemplateColumns:
-                        'auto minmax(0, 2fr) minmax(0, 1fr) auto',
+                      // The name gets the whole line; the price goes below it.
+                      gridTemplateColumns: 'auto minmax(0, 1fr) auto',
                       gap: 1,
                       alignItems: 'center',
                     }}
@@ -594,12 +600,14 @@ const IdeaDetailsDialog: React.FC<Props> = ({
                       testId="variant-price"
                       placeholder={t('notAvailable')}
                       inputMode="decimal"
+                      sx={{ gridColumn: 2, gridRow: 2, maxWidth: 160 }}
                     />
                     <IconButton
                       size="small"
                       data-testid="variant-remove"
                       aria-label={t('details.removeVariant')}
                       title={t('details.removeVariant')}
+                      sx={{ gridColumn: 3, gridRow: 1 }}
                       onClick={() => {
                         removeVariant(variant.id);
                       }}
