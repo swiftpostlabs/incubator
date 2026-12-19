@@ -48,7 +48,7 @@ const SpendCard: React.FC<Props> = ({ data }) => {
               <span>
                 {CATEGORIES[category].icon} {t(`categories.${category}`)}
               </span>
-              <span>{formatMoney(spend, 0)}</span>
+              <span>{formatMoney(spend)}</span>
             </div>
             <Meter
               height={6}

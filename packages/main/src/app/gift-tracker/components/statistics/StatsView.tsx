@@ -13,9 +13,6 @@ import YearNavigation from '../YearNavigation';
 import GiftName from './GiftName';
 import ScoreBar from './ScoreBar';
 
-const formatAmount = (amount: number) =>
-  formatMoney(amount, Number.isInteger(amount) ? 0 : 2);
-
 const StatsView: React.FC = () => {
   const t = useTranslations('giftTracker');
   const { data, selectedYear: year, actions } = useGiftTracker();
@@ -63,13 +60,13 @@ const StatsView: React.FC = () => {
           }}
         >
           <span>
-            {t('stats.estimate', { amount: formatAmount(stats.estimate) })}
+            {t('stats.estimate', { amount: formatMoney(stats.estimate) })}
           </span>
           {stats.offset !== 0 && (
             <>
               <span>
                 {t('stats.offset', {
-                  amount: `${stats.offset > 0 ? '+' : '−'}${formatAmount(
+                  amount: `${stats.offset > 0 ? '+' : '−'}${formatMoney(
                     Math.abs(stats.offset),
                   )}`,
                 })}
