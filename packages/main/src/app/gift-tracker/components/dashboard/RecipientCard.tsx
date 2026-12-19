@@ -3,6 +3,7 @@ import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
+import GroupAddOutlinedIcon from '@mui/icons-material/GroupAddOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
 import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
@@ -90,6 +91,10 @@ interface Props {
   onCopyIdea: (idea: Idea) => void;
   onDeleteIdea: (idea: Idea) => void;
   onDismissGroup: () => void;
+  /** Picks others to share one card with this one. */
+  onGroup: () => void;
+  /** False when the name cannot be used, such as one already on the list. */
+  onRename: (name: string) => boolean;
   onDuplicate: () => void;
   /** The idea whose details are open, if one on this card. */
   detailsId: string | null;
@@ -105,6 +110,8 @@ const RecipientCard: React.FC<Props> = ({
   onCopyIdea,
   onDeleteIdea,
   onDismissGroup,
+  onGroup,
+  onRename,
   onDuplicate,
   detailsId,
   onDetailsIdChange,
@@ -120,6 +127,7 @@ const RecipientCard: React.FC<Props> = ({
   const menuButton = useRef<HTMLButtonElement>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAiOpen, setIsAiOpen] = useState(false);
+  const [isEditingName, setIsEditingName] = useState(false);
   const closeMenu = () => {
     setIsMenuOpen(false);
   };
@@ -152,7 +160,19 @@ const RecipientCard: React.FC<Props> = ({
             component="h2"
             sx={{ m: 0, fontSize: '1.25rem', overflowWrap: 'anywhere' }}
           >
-            {name}
+            <InlineText
+              value={name}
+              onSave={(text) => {
+                // An empty name is no name: the card keeps the old one.
+                if (text !== '') {
+                  onRename(text);
+                }
+              }}
+              isEditing={isEditingName}
+              onEditingChange={setIsEditingName}
+              label={t('card.editName', { name })}
+              testId="card-name"
+            />
           </Box>
           {/* An icon in place of the words; they show on hover or a long press. */}
           <Tooltip title={t('card.targetBudget')}>
@@ -247,6 +267,18 @@ const RecipientCard: React.FC<Props> = ({
               <ContentCopyRoundedIcon fontSize="small" />
             </ListItemIcon>
             <ListItemText>{t('card.duplicate')}</ListItemText>
+          </MenuItem>
+          <MenuItem
+            data-testid="person-group"
+            onClick={() => {
+              closeMenu();
+              onGroup();
+            }}
+          >
+            <ListItemIcon>
+              <GroupAddOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>{t('card.groupWith')}</ListItemText>
           </MenuItem>
           {isGroup(recipient) && (
             <MenuItem

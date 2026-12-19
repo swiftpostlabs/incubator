@@ -11,6 +11,7 @@ import {
   copyIdea,
   createRecipient,
   duplicateRecipient,
+  renameRecipient,
   updateIdea,
 } from './services/recipients.ts';
 import {
@@ -717,5 +718,31 @@ describe('duplicate a person', () => {
     const before = structuredClone(data);
     duplicateRecipient(data, ada.id, 'Carla');
     assert.deepEqual(data, before);
+  });
+});
+
+describe('renameRecipient', () => {
+  test("a person's members follow the name; a group keeps its members", () => {
+    const ada = createRecipient('Ada', 2026, { id: 'a' });
+    const group = createRecipient('Parents', 2026, {
+      id: 'g',
+      members: ['Ada', 'Bruno'],
+    });
+    const data = {
+      recipients: [ada, group],
+      budgetOffsets: {},
+      manualYears: [],
+      household: [],
+      received: [],
+    };
+    const renamed = renameRecipient(
+      renameRecipient(data, 'a', ' Ada & Carla '),
+      'g',
+      'Mum & Dad',
+    );
+    assert.equal(renamed.recipients[0]?.name, 'Ada & Carla');
+    assert.deepEqual(renamed.recipients[0]?.members, ['Ada', 'Carla']);
+    assert.equal(renamed.recipients[1]?.name, 'Mum & Dad');
+    assert.deepEqual(renamed.recipients[1]?.members, ['Ada', 'Bruno']);
   });
 });

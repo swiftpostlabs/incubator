@@ -316,17 +316,14 @@
     },
     "people": {
       "addOpen": "Add person",
-      "modePerson": "Person",
-      "modeGroup": "Group",
       "personHelp": "Type \"Ada & Bruno\" for one card they share.",
       "search": "Search people...",
-      "addTitle": "Add to {year}",
       "noMatch": "No one matches \"{query}\".",
       "addLabel": "Name",
-      "add": "Add",
       "duplicate": "Name already in this list.",
       "allArchived": "All recipients archived (Done).",
-      "empty": "No list for {year} yet."
+      "empty": "No list for {year} yet.",
+      "namePlaceholder": "Name"
     },
     "card": {
       "group": "Group",
@@ -356,7 +353,10 @@
       "sort": "Sort ideas",
       "noGift": "No gift selected",
       "options": "OPTIONS ({count})",
-      "addOption": "Add option"
+      "addOption": "Add option",
+      "editName": "Edit name: {name}",
+      "groupWith": "Group with…",
+      "groupTitle": "Group {name} with…"
     },
     "sort": {
       "default": "Order added",
@@ -436,9 +436,7 @@
       "copyTitle": "Copy \"{title}\" to...",
       "noTargets": "No other people in this list.",
       "copied": "{count, plural, one {Copied gift to # person.} other {Copied gift to # people.}}",
-      "groupHelp": "Select people to merge. Duplicate items will be merged: quantities summed, prices averaged.",
       "noCandidates": "Add individual people first.",
-      "groupName": "Group Name (e.g. 'Mom & Dad')",
       "merge": "Merge into Group",
       "merged": "{count, plural, other {Merged # people.}}"
     },

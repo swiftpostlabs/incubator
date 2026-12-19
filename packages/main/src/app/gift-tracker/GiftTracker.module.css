@@ -1056,29 +1056,11 @@ button.dashed {
   flex: 1;
   min-width: 0;
 }
-/* Always in reach, however long the list. */
-.modeSwitch {
-  display: flex;
-  gap: 8px;
-}
-.modeSwitch button {
-  flex: 1;
-}
-.addForm {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
 /* On narrow screens Undo would cover the add button, so it sits above it. */
 @media (max-width: 600px) {
   .toastContainer {
     bottom: 90px;
   }
-}
-.formError {
-  margin: 0;
-  color: var(--danger);
-  font-size: 14px;
 }
 .previewTitle {
   overflow: hidden;

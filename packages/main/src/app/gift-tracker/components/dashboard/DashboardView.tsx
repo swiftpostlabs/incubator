@@ -8,14 +8,14 @@ import Text from '@swiftpost/elysium/ui/base/Text';
 import Checkbox from '@swiftpost/elysium/ui/base/Checkbox';
 import FormControlLabel from '@swiftpost/elysium/ui/base/FormControlLabel';
 import { useTranslations } from 'next-intl';
-import { isGroup, matchesSearch } from '../../features/gifts';
+import { hasRecipient, isSameName, matchesSearch } from '../../features/gifts';
 import type { Idea, Recipient } from '../../features/gifts';
 import styles from '../../GiftTracker.module.css';
 import { useGiftTracker } from '../../GiftTrackerContext';
 import AddButton from '../AddButton';
 import PeopleDialog from '../PeopleDialog';
 import YearNavigation from '../YearNavigation';
-import AddDialog from './AddDialog';
+import NewPersonCard from './NewPersonCard';
 import RecipientCard from './RecipientCard';
 
 const DashboardView: React.FC = () => {
@@ -95,6 +95,8 @@ const DashboardView: React.FC = () => {
   };
   const [search, setSearch] = useState('');
   const [isAdding, setIsAdding] = useState(false);
+  // The card whose ⋮ asked to group it with others.
+  const [grouping, setGrouping] = useState<Recipient | null>(null);
   const [copying, setCopying] = useState<{
     from: Recipient;
     idea: Idea;
@@ -194,7 +196,7 @@ const DashboardView: React.FC = () => {
       )}
 
       <div className={styles.gridLayout}>
-        {renderAdd('add-open')}
+        {!isAdding && renderAdd('add-open')}
         {shown.length === 0 && (
           <div className={styles.emptyState}>{getEmptyMessage()}</div>
         )}
@@ -215,6 +217,20 @@ const DashboardView: React.FC = () => {
                     actions.removeIdea(id, idea.id);
                   });
                 }
+              }}
+              onGroup={() => {
+                setGrouping(recipient);
+              }}
+              onRename={(newName) => {
+                if (
+                  !isSameName(newName, name) &&
+                  hasRecipient(data, newName, year)
+                ) {
+                  notify(t('people.duplicate'));
+                  return false;
+                }
+                actions.renameRecipient(id, newName);
+                return true;
               }}
               onDismissGroup={() => {
                 if (window.confirm(t('card.confirmDismiss', { name }))) {
@@ -260,28 +276,42 @@ const DashboardView: React.FC = () => {
             />
           );
         })}
-        {shown.length > 0 && renderAdd('add-open-end')}
+        {isAdding ?
+          <NewPersonCard
+            onName={(name) => {
+              if (hasRecipient(data, name, year)) {
+                return t('people.duplicate');
+              }
+              actions.addRecipient(name, year);
+              // The new card must not be hidden by the search.
+              setSearch('');
+              setIsAdding(false);
+              return null;
+            }}
+            onCancel={() => {
+              setIsAdding(false);
+            }}
+          />
+        : shown.length > 0 && renderAdd('add-open-end')}
       </div>
 
-      {isAdding && (
-        <AddDialog
-          groupCandidates={visible.filter((recipient) => !isGroup(recipient))}
-          onAdded={() => {
-            // The new card must not be hidden by the search.
-            setSearch('');
-            setIsAdding(false);
-          }}
-          onGroup={(recipientIds, name) => {
+      {grouping && (
+        <PeopleDialog
+          title={t('card.groupTitle', { name: grouping.name })}
+          people={visible.filter(({ id }) => id !== grouping.id)}
+          emptyMessage={t('dialog.noCandidates')}
+          confirmLabel={t('dialog.merge')}
+          onConfirm={(recipientIds) => {
             runUndoable(
-              t('dialog.merged', { count: recipientIds.length }),
+              t('dialog.merged', { count: recipientIds.length + 1 }),
               () => {
-                actions.createGroup(recipientIds, name);
+                actions.createGroup([grouping.id, ...recipientIds], '');
               },
             );
-            setIsAdding(false);
+            setGrouping(null);
           }}
           onClose={() => {
-            setIsAdding(false);
+            setGrouping(null);
           }}
         />
       )}

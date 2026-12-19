@@ -1,5 +1,10 @@
 import type { GiftData, Idea, IdeaDraft, Recipient } from '../types.ts';
-import { createId, membersFromName, withChosenPrice } from '../utils/gifts.ts';
+import {
+  createId,
+  isGroup,
+  membersFromName,
+  withChosenPrice,
+} from '../utils/gifts.ts';
 
 /** Every function here returns new data and leaves its input untouched, so undo can keep the old value. */
 
@@ -37,6 +42,21 @@ export const addRecipient = (
   ...data,
   recipients: [...data.recipients, createRecipient(name, year)],
 });
+
+/**
+ * A person's name is who they are, so their members follow it; a group's
+ * members stay, and only its card is renamed.
+ */
+export const renameRecipient = (
+  data: GiftData,
+  id: string,
+  name: string,
+): GiftData =>
+  updateRecipient(data, id, (recipient) => ({
+    ...recipient,
+    name: name.trim(),
+    members: isGroup(recipient) ? recipient.members : membersFromName(name),
+  }));
 
 export const updateRecipient = (
   data: GiftData,
