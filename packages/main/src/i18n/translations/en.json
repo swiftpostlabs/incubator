@@ -159,6 +159,27 @@
     "total": "Total",
     "notAvailable": "N/A",
     "sharedGift": "Shared gift ({name})",
+    "landing": {
+      "title": "Plan gifts, without the last-minute rush",
+      "lead": "Keep everyone you give gifts to in one place: ideas, prices, budgets, and what you already bought. It stays on this device, or in your own Google Drive.",
+      "features": {
+        "plan": {
+          "title": "A list per person",
+          "text": "Gather ideas, variants, and links, then pick the one."
+        },
+        "budget": {
+          "title": "Budgets that add up",
+          "text": "Set a target per person and see what you save or overspend."
+        },
+        "learn": {
+          "title": "Learn from past years",
+          "text": "See what was loved, what you spent, and gifts you received."
+        }
+      },
+      "startLocal": "Start on this device",
+      "startGoogle": "Connect Google Drive and start",
+      "hint": "Starting on this device? You can still connect Google Drive later, from the cloud icon."
+    },
     "nav": {
       "label": "Views",
       "more": "More",
@@ -343,6 +364,10 @@
       "score": "Score"
     },
     "idea": {
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied. It opens this gift for anyone using the same Google Drive data.",
+      "copyLinkManually": "Copy this link:",
+      "linkPending": "This link is for a gift not on this device yet. It opens here once your data arrives, for example after connecting Google Drive.",
       "select": "Select {title}",
       "overBudget": "This item alone exceeds the target budget",
       "forEveryone": "For everyone",

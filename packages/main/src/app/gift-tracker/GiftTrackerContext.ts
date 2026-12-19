@@ -14,6 +14,16 @@ export interface GiftTrackerState {
   actions: GiftActions;
   /** Runs an action, then shows a message that can undo it. */
   runUndoable: (message: string, action: () => void) => void;
+  /** Shows a short message. */
+  notify: (message: string) => void;
+  /** Whether Google Drive can be offered on this site. */
+  isDriveAvailable: boolean;
+  /** Opens the Drive dialog, to connect or see the state. */
+  openDrive: () => void;
+  /** Someone who started before, here or through Drive: no landing page. */
+  hasStarted: boolean;
+  /** Remembers that this browser has started, so the landing is skipped. */
+  markStarted: () => void;
 }
 
 export const GiftTrackerContext = createContext<GiftTrackerState | null>(null);

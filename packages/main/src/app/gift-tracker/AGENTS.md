@@ -8,6 +8,10 @@ Plans gifts for others, tracks gifts received, and shows statistics per year. It
   between views and owns the data, the Drive connection, the selected year, and Undo. Views read it
   with `useGiftTracker()` and take no props. A new view needs a folder with a `page.tsx`, an entry in
   `routes.ts`, and a `nav` string.
+- `/gift-tracker` is the landing page; it sends anyone who has started (stored data, a Drive link,
+  or the started flag) to `/gift-tracker/dashboard`. Pages in `yearPaths` keep `?year=` in step
+  with the selected year, and the dashboard opens `?gift=<idea id>` in its details. Change the
+  address with `window.history.replaceState`, which Next keeps in step, not by navigating.
 - Style with Elysium components and `sx` on the page's theme, `theme.ts`: Elysium's gamut theme
   made dark, with CSS variables prefixed `gift`, so `sx` tokens such as `'primary.main'` resolve to
   them. Colours beyond the palette are in `giftColors`. Check at 390 px first.

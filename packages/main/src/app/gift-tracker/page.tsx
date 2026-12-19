@@ -1,5 +1,5 @@
-import DashboardView from './components/dashboard/DashboardView';
+import LandingView from './components/LandingView';
 
-export default function GiftTrackerPage() {
-  return <DashboardView />;
+export default function GiftTrackerLandingPage() {
+  return <LandingView />;
 }

@@ -134,6 +134,8 @@ interface Props {
   onOpenDetails: () => void;
   onDelete: () => void;
   onCopy: () => void;
+  /** Copies a link that opens this gift's details. */
+  onShare: () => void;
 }
 
 /**
@@ -149,6 +151,7 @@ const IdeaRow: React.FC<Props> = ({
   onOpenDetails,
   onDelete,
   onCopy,
+  onShare,
 }) => {
   const t = useTranslations('giftTracker');
   const [editing, setEditing] = useState<Editing>(null);
@@ -226,6 +229,12 @@ const IdeaRow: React.FC<Props> = ({
       label: t('idea.copy'),
       icon: <ContentCopyOutlinedIcon fontSize="small" />,
       onClick: onCopy,
+    },
+    {
+      key: 'share',
+      label: t('idea.copyLink'),
+      icon: <LinkRoundedIcon fontSize="small" />,
+      onClick: onShare,
     },
     {
       key: 'delete',
