@@ -316,17 +316,14 @@
     },
     "people": {
       "addOpen": "Aggiungi persona",
-      "modePerson": "Persona",
-      "modeGroup": "Gruppo",
       "personHelp": "Scrivi \"Ada & Bruno\" per una scheda condivisa.",
       "search": "Cerca persone...",
-      "addTitle": "Aggiungi al {year}",
       "noMatch": "Nessuno corrisponde a \"{query}\".",
       "addLabel": "Nome",
-      "add": "Aggiungi",
       "duplicate": "Nome già presente in questa lista.",
       "allArchived": "Tutte le persone sono archiviate (completate).",
-      "empty": "Ancora nessuna lista per il {year}."
+      "empty": "Ancora nessuna lista per il {year}.",
+      "namePlaceholder": "Nome"
     },
     "card": {
       "group": "Gruppo",
@@ -356,7 +353,10 @@
       "sort": "Ordina le idee",
       "noGift": "Nessun regalo selezionato",
       "options": "OPZIONI ({count})",
-      "addOption": "Aggiungi opzione"
+      "addOption": "Aggiungi opzione",
+      "editName": "Modifica nome: {name}",
+      "groupWith": "Raggruppa con…",
+      "groupTitle": "Raggruppa {name} con…"
     },
     "sort": {
       "default": "Ordine di inserimento",
@@ -436,9 +436,7 @@
       "copyTitle": "Copia \"{title}\" a...",
       "noTargets": "Nessun'altra persona in questa lista.",
       "copied": "{count, plural, one {Regalo copiato a # persona.} other {Regalo copiato a # persone.}}",
-      "groupHelp": "Seleziona le persone da unire. Gli articoli duplicati verranno uniti: quantità sommate, prezzi mediati.",
       "noCandidates": "Aggiungi prima delle singole persone.",
-      "groupName": "Nome gruppo (es. 'Mamma e Papà')",
       "merge": "Unisci in un gruppo",
       "merged": "{count, plural, other {Unite # persone.}}"
     },

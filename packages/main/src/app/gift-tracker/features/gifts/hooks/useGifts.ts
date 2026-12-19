@@ -14,6 +14,9 @@ export const useGifts = (setData: SetGiftData) =>
       addRecipient: (name: string, year: number) => {
         setData((data) => recipients.addRecipient(data, name, year));
       },
+      renameRecipient: (id: string, name: string) => {
+        setData((data) => recipients.renameRecipient(data, id, name));
+      },
       duplicateRecipient: (id: string, name: string) => {
         setData((data) => recipients.duplicateRecipient(data, id, name));
       },
