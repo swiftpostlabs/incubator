@@ -357,6 +357,7 @@
       "editVariant": "Edit variant: {title}",
       "editVariantPrice": "Edit price of variant: {title}",
       "variantPlaceholder": "Brand or model; empty removes it",
+      "noPrice": "{currency} N/A",
       "details": "Details",
       "quickAdd": "Add to {title}",
       "addNote": "Add note",

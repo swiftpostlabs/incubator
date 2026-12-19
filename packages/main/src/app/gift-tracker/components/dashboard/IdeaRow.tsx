@@ -24,6 +24,7 @@ import MenuItem from '@swiftpost/elysium/ui/base/MenuItem';
 import { alpha } from '@swiftpost/elysium/utils/styles/color';
 import {
   CATEGORIES,
+  CURRENCY,
   createId,
   getAssignees,
   getCost,
@@ -239,10 +240,12 @@ const IdeaRow: React.FC<Props> = ({
   );
 
   // With a chosen variant, the price is the variant's: edit it there.
-  const priceText = formatMoney(hasChosen ? idea.price : cost, 0);
+  const noPrice = t('idea.noPrice', { currency: CURRENCY });
+  const priceText =
+    idea.price === 0 ? noPrice : formatMoney(hasChosen ? idea.price : cost, 0);
   const metaItems: React.ReactNode[] = [
     <span key="price">
-      {idea.qty > 1 && `${idea.qty} × `}
+      {idea.qty > 1 && idea.price > 0 && `${idea.qty} × `}
       {hasChosen ?
         priceText
       : <InlineText
@@ -265,7 +268,9 @@ const IdeaRow: React.FC<Props> = ({
             width: editing === 'price' ? 64 : 'auto',
           }}
         >
-          {idea.qty > 1 ? formatMoney(idea.price, 0) : priceText}
+          {idea.qty > 1 && idea.price > 0 ?
+            formatMoney(idea.price, 0)
+          : priceText}
         </InlineText>
       }
     </span>,
@@ -584,7 +589,9 @@ const IdeaRow: React.FC<Props> = ({
                     inputMode="decimal"
                     sx={{ minWidth: 48, textAlign: 'right' }}
                   >
-                    {formatMoney(variant.price, 0)}
+                    {variant.price === 0 ?
+                      noPrice
+                    : formatMoney(variant.price, 0)}
                   </InlineText>
                 </Box>
               );
