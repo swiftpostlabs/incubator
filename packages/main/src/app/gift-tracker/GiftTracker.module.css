@@ -206,60 +206,7 @@ button.dangerZone:hover {
   border: 1px dashed var(--border);
 }
 
-/* CARD HEADER - REFACTORED FOR BUDGET/SORT */
-.cardHeader {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.cardHeaderTop {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-.cardHeader h2 {
-  margin: 0;
-  font-size: 1.25rem;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.cardActions {
-  display: flex;
-  gap: 5px;
-}
 
-/* BUDGET & SORT ROW */
-.cardMetaRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  background: rgba(0, 0, 0, 0.2);
-  padding: 6px 10px;
-  border-radius: 6px;
-}
-.budgetControl {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.budgetInput {
-  background: transparent;
-  border: none;
-  border-bottom: 1px dashed var(--text-muted);
-  color: var(--text);
-  width: 50px;
-  padding: 0;
-  text-align: right;
-  font-size: 0.85rem;
-  border-radius: 0;
-}
-.budgetInput:focus {
-  box-shadow: none;
-  border-bottom: 1px solid var(--primary);
-}
 
 .budgetWarningText {
   color: var(--danger);
@@ -327,17 +274,6 @@ button.dangerZone:hover {
 .iconBtn.copy:hover {
   background: rgba(56, 189, 248, 0.2);
   color: #38bdf8;
-}
-.iconBtn.split:hover {
-  background: rgba(236, 72, 153, 0.2);
-  color: var(--shared);
-}
-.iconBtn.archive {
-  font-size: 0.9rem;
-}
-.iconBtn.archive:hover {
-  color: var(--accent);
-  background: rgba(16, 185, 129, 0.1);
 }
 
 /* SELECTED PREVIEW */
@@ -1217,13 +1153,6 @@ button.dashed {
   margin: 0;
   color: var(--danger);
   font-size: 14px;
-}
-.cardHeaderTop h2 {
-  overflow-wrap: anywhere;
-}
-.budgetDivider {
-  margin: 0 5px;
-  opacity: 0.5;
 }
 .previewTitle {
   overflow: hidden;
