@@ -539,6 +539,8 @@
       "addVariant": "Variante",
       "variantTitle": "Marca o modello",
       "variantPrice": "Prezzo {currency}",
+      "more": "Altri dettagli",
+      "more": "Altri dettagli",
       "duplicateVariant": "Duplica per un altro negozio",
       "removeVariant": "Rimuovi variante",
       "unchosen": "Nessuna variante scelta.",

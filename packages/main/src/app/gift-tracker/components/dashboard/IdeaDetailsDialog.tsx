@@ -424,210 +424,92 @@ const IdeaDetailsDialog: React.FC<Props> = ({
       </DialogTitle>
 
       <DialogContent dividers>
-        <Stack spacing={3}>
-          <Stack spacing={2}>
+        {/* The add form's order first, then what only the details hold. */}
+        <Stack spacing={2}>
+          <AutoField
+            value={idea.title}
+            onSave={(text) => {
+              update({ title: text.trim() });
+            }}
+            isValid={(text) => text.trim() !== ''}
+            label={t('form.name')}
+            testId="details-title"
+          />
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)',
+              gap: 1,
+            }}
+          >
             <AutoField
-              value={idea.title}
+              value={priceText(idea.price)}
               onSave={(text) => {
-                update({ title: text.trim() });
+                update({ price: parsePrice(text) ?? 0 });
               }}
-              isValid={(text) => text.trim() !== ''}
-              label={t('form.name')}
-              testId="details-title"
+              isValid={isPrice}
+              label={t('form.unitPrice', { currency: CURRENCY })}
+              testId="details-price"
+              placeholder={t('notAvailable')}
+              inputMode="decimal"
+              isDisabled={chosen !== undefined}
+              helperText={
+                chosen === undefined ? undefined : (
+                  t('details.priceFromVariant', { title: chosen.title })
+                )
+              }
             />
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)',
-                gap: 1,
-              }}
-            >
-              <AutoField
-                value={priceText(idea.price)}
-                onSave={(text) => {
-                  update({ price: parsePrice(text) ?? 0 });
-                }}
-                isValid={isPrice}
-                label={t('form.unitPrice', { currency: CURRENCY })}
-                testId="details-price"
-                inputMode="decimal"
-                isDisabled={chosen !== undefined}
-                helperText={
-                  chosen === undefined ? undefined : (
-                    t('details.priceFromVariant', { title: chosen.title })
-                  )
-                }
-              />
-              <AutoField
-                value={String(idea.qty)}
-                onSave={(text) => {
-                  update({ qty: parseInt(text, 10) });
-                }}
-                isValid={(text) => parseInt(text, 10) >= 1}
-                label={t('form.qty')}
-                testId="details-qty"
-                inputMode="numeric"
-              />
-            </Box>
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                gap: 1,
-              }}
-            >
-              <TextField
-                select
-                size="small"
-                label={t('form.category')}
-                value={idea.category}
-                onChange={(event) => {
-                  update({ category: event.target.value as CategoryKey });
-                }}
-                slotProps={{
-                  select: { native: true },
-                  htmlInput: { 'data-testid': 'details-category' },
-                  inputLabel: { shrink: true },
-                }}
-              >
-                {categoryKeys.map((key) => (
-                  <option key={key} value={key}>
-                    {CATEGORIES[key].icon} {t(`categories.${key}`)}
-                  </option>
-                ))}
-              </TextField>
-              <TextField
-                select
-                size="small"
-                label={t('form.status')}
-                value={idea.rejectionReason}
-                onChange={(event) => {
-                  update({
-                    rejectionReason: event.target.value as RejectionReasonKey,
-                  });
-                }}
-                slotProps={{
-                  select: { native: true },
-                  htmlInput: { 'data-testid': 'details-status' },
-                  inputLabel: { shrink: true },
-                }}
-              >
-                {rejectionReasonKeys.map((key) => (
-                  <option key={key} value={key}>
-                    {t(`reasons.${key || 'active'}`)}
-                  </option>
-                ))}
-              </TextField>
-            </Box>
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                columnGap: 3,
-              }}
-            >
-              <ScoreSlider
-                value={idea.likelihood}
-                min={1}
-                label={t('form.likelihood')}
-                valueText={`${idea.likelihood}/10`}
-                testId="details-likelihood"
-                onSave={(likelihood) => {
-                  update({ likelihood });
-                }}
-              />
-              <ScoreSlider
-                value={idea.appreciation}
-                min={0}
-                label={t('form.score')}
-                valueText={
-                  idea.appreciation > 0 ?
-                    `${idea.appreciation}/10`
-                  : t('notAvailable')
-                }
-                testId="details-score"
-                onSave={(appreciation) => {
-                  update({ appreciation });
-                }}
-              />
-            </Box>
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                gap: 1,
-              }}
-            >
-              <TextField
-                type="date"
-                size="small"
-                label={t('form.eventDate')}
-                value={idea.deliveryDate}
-                onChange={(event) => {
-                  update({ deliveryDate: event.target.value });
-                }}
-                slotProps={{
-                  htmlInput: { 'data-testid': 'details-event-date' },
-                  inputLabel: { shrink: true },
-                }}
-              />
-              <TextField
-                type="date"
-                size="small"
-                label={t('form.boughtOn')}
-                value={idea.boughtDate}
-                onChange={(event) => {
-                  update({ boughtDate: event.target.value });
-                }}
-                slotProps={{
-                  htmlInput: { 'data-testid': 'details-bought-date' },
-                  inputLabel: { shrink: true },
-                }}
-              />
-            </Box>
-          </Stack>
-
-          {members.length > 1 && (
-            <Section title={t('form.forWhom')}>
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2 }}>
-                {members.map((member) => (
-                  <FormControlLabel
-                    key={member}
-                    label={member}
-                    control={
-                      <Checkbox
-                        size="small"
-                        checked={assignees.includes(member)}
-                        onChange={() => {
-                          toggleAssignee(member);
-                        }}
-                        slotProps={{
-                          input: {
-                            'data-testid': 'details-assignee',
-                            'data-name': member,
-                          } as object,
-                        }}
-                      />
-                    }
-                  />
-                ))}
-              </Box>
-            </Section>
-          )}
-
-          <Section title={t('details.notes')}>
             <AutoField
-              value={idea.notes}
-              onSave={(notes) => {
-                update({ notes: notes.trim() });
+              value={String(idea.qty)}
+              onSave={(text) => {
+                update({ qty: parseInt(text, 10) });
               }}
-              label={t('details.notes')}
-              helperText={t('details.notesHint')}
-              testId="details-notes"
-              isMultiline
+              isValid={(text) => parseInt(text, 10) >= 1}
+              label={t('form.qty')}
+              testId="details-qty"
+              inputMode="numeric"
             />
-          </Section>
-
+          </Box>
+          <ScoreSlider
+            value={idea.likelihood}
+            min={1}
+            label={t('form.likelihood')}
+            valueText={`${idea.likelihood}/10`}
+            testId="details-likelihood"
+            onSave={(likelihood) => {
+              update({ likelihood });
+            }}
+          />
+          <TextField
+            select
+            size="small"
+            label={t('form.category')}
+            value={idea.category}
+            onChange={(event) => {
+              update({ category: event.target.value as CategoryKey });
+            }}
+            slotProps={{
+              select: { native: true },
+              htmlInput: { 'data-testid': 'details-category' },
+              inputLabel: { shrink: true },
+            }}
+          >
+            {categoryKeys.map((key) => (
+              <option key={key} value={key}>
+                {CATEGORIES[key].icon} {t(`categories.${key}`)}
+              </option>
+            ))}
+          </TextField>
+          <AutoField
+            value={idea.notes}
+            onSave={(notes) => {
+              update({ notes: notes.trim() });
+            }}
+            label={t('details.notes')}
+            helperText={t('details.notesHint')}
+            testId="details-notes"
+            isMultiline
+          />
           <Section title={t('details.links')}>
             <LinkList
               links={idea.links}
@@ -636,7 +518,6 @@ const IdeaDetailsDialog: React.FC<Props> = ({
               }}
             />
           </Section>
-
           <Section
             title={t('details.variants')}
             hint={t('details.variantsHelp')}
@@ -650,10 +531,10 @@ const IdeaDetailsDialog: React.FC<Props> = ({
                   data-name={variant.title}
                   data-status={isChosen ? 'chosen' : 'open'}
                   spacing={1.5}
+                  // Grouped by a line at its side, as in the add form.
                   sx={{
-                    p: 1.5,
-                    borderRadius: '8px',
-                    border: '1px solid',
+                    pl: 1,
+                    borderLeft: '2px solid',
                     borderColor: isChosen ? 'success.main' : 'divider',
                   }}
                 >
@@ -707,6 +588,7 @@ const IdeaDetailsDialog: React.FC<Props> = ({
                       isValid={isPrice}
                       label={t('details.variantPrice', { currency: CURRENCY })}
                       testId="variant-price"
+                      placeholder={t('notAvailable')}
                       inputMode="decimal"
                     />
                     <IconButton
@@ -791,6 +673,107 @@ const IdeaDetailsDialog: React.FC<Props> = ({
               </Button>
             }
           </Section>
+          <Section title={t('details.more')}>
+            <Stack spacing={2}>
+              <TextField
+                select
+                size="small"
+                label={t('form.status')}
+                value={idea.rejectionReason}
+                onChange={(event) => {
+                  update({
+                    rejectionReason: event.target.value as RejectionReasonKey,
+                  });
+                }}
+                slotProps={{
+                  select: { native: true },
+                  htmlInput: { 'data-testid': 'details-status' },
+                  inputLabel: { shrink: true },
+                }}
+              >
+                {rejectionReasonKeys.map((key) => (
+                  <option key={key} value={key}>
+                    {t(`reasons.${key || 'active'}`)}
+                  </option>
+                ))}
+              </TextField>
+              <ScoreSlider
+                value={idea.appreciation}
+                min={0}
+                label={t('form.score')}
+                valueText={
+                  idea.appreciation > 0 ?
+                    `${idea.appreciation}/10`
+                  : t('notAvailable')
+                }
+                testId="details-score"
+                onSave={(appreciation) => {
+                  update({ appreciation });
+                }}
+              />
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                  gap: 1,
+                }}
+              >
+                <TextField
+                  type="date"
+                  size="small"
+                  label={t('form.eventDate')}
+                  value={idea.deliveryDate}
+                  onChange={(event) => {
+                    update({ deliveryDate: event.target.value });
+                  }}
+                  slotProps={{
+                    htmlInput: { 'data-testid': 'details-event-date' },
+                    inputLabel: { shrink: true },
+                  }}
+                />
+                <TextField
+                  type="date"
+                  size="small"
+                  label={t('form.boughtOn')}
+                  value={idea.boughtDate}
+                  onChange={(event) => {
+                    update({ boughtDate: event.target.value });
+                  }}
+                  slotProps={{
+                    htmlInput: { 'data-testid': 'details-bought-date' },
+                    inputLabel: { shrink: true },
+                  }}
+                />
+              </Box>
+            </Stack>
+          </Section>
+          {members.length > 1 && (
+            <Section title={t('form.forWhom')}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2 }}>
+                {members.map((member) => (
+                  <FormControlLabel
+                    key={member}
+                    label={member}
+                    control={
+                      <Checkbox
+                        size="small"
+                        checked={assignees.includes(member)}
+                        onChange={() => {
+                          toggleAssignee(member);
+                        }}
+                        slotProps={{
+                          input: {
+                            'data-testid': 'details-assignee',
+                            'data-name': member,
+                          } as object,
+                        }}
+                      />
+                    }
+                  />
+                ))}
+              </Box>
+            </Section>
+          )}
         </Stack>
       </DialogContent>
     </Dialog>
