@@ -400,7 +400,6 @@
       "variantPlaceholder": "Variant, e.g. brand / model",
       "noPrice": "{currency} N/A",
       "details": "Details",
-      "quickAdd": "Add to {title}",
       "addNote": "Add note",
       "linkPlaceholder": "Paste a link, Enter adds it",
       "link": "Link"
