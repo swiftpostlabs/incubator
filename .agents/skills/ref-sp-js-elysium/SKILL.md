@@ -38,6 +38,8 @@ Document the SwiftPost-specific UI layer built in `@swiftpost/elysium`. Use this
 | Cache provider | `@swiftpost/elysium/core/AppRouterCacheProvider` |
 | Theme object / font | `@swiftpost/elysium/themes/gamut` |
 | Static theme options | `@swiftpost/elysium/themes/gamut/static` |
+| `createTheme`, to derive an app theme from the static options | `@swiftpost/elysium/themes/createTheme` |
+| `alpha`, a colour with transparency | `@swiftpost/elysium/utils/styles/color` |
 | Color tokens | `@swiftpost/elysium/colors/material` |
 | MUI Icons | `@mui/icons-material` |
 
