@@ -1,5 +1,8 @@
 export const CURRENCY = '€';
 
+/** A variant names a brand, model, or shop: short enough for one line. */
+export const VARIANT_TITLE_MAX = 40;
+
 export const categoryKeys = [
   'NONE',
   'TECH',

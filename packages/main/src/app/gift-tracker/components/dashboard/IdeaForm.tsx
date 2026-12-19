@@ -18,6 +18,7 @@ import TextField from '@swiftpost/elysium/ui/base/TextField ';
 import {
   CATEGORIES,
   CURRENCY,
+  VARIANT_TITLE_MAX,
   categoryKeys,
   createId,
   guessCategory,
@@ -352,7 +353,10 @@ const IdeaForm: React.FC<Props> = ({ onSave, onCancel }) => {
                 change(setVariants, variant.id, { text: event.target.value });
               }}
               slotProps={{
-                htmlInput: { 'data-testid': 'idea-variant-title' },
+                htmlInput: {
+                  'data-testid': 'idea-variant-title',
+                  maxLength: VARIANT_TITLE_MAX,
+                },
                 inputLabel: { shrink: true },
               }}
             />

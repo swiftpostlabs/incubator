@@ -16,7 +16,8 @@ interface Props {
   /** For the field while editing; the text shown gets `-text`. */
   testId: string;
   isMultiline?: boolean;
-  inputMode?: 'text' | 'decimal';
+  inputMode?: 'text' | 'decimal' | 'url';
+  maxLength?: number;
   /** Starts the edit with the text selected, so typing replaces it. */
   isSelectedOnEdit?: boolean;
   placeholder?: string;
@@ -41,6 +42,7 @@ const InlineText: React.FC<Props> = ({
   isMultiline = false,
   inputMode = 'text',
   isSelectedOnEdit = false,
+  maxLength,
   placeholder,
   children,
   sx,
@@ -100,6 +102,7 @@ const InlineText: React.FC<Props> = ({
             'aria-label': label,
             'data-testid': testId,
             inputMode,
+            maxLength,
           } as React.InputHTMLAttributes<HTMLInputElement>,
         }}
         sx={[
