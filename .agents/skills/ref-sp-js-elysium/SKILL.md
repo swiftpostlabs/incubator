@@ -53,6 +53,9 @@ Thin re-exports of MUI components. Import from `@swiftpost/elysium/ui/base/*`.
 | `Box` | `@mui/material/Box` | |
 | `Button` | `@mui/material/Button` | |
 | `Checkbox` | `@mui/material/Checkbox` | |
+| `Dialog` | `@mui/material/Dialog` | |
+| `DialogContent` | `@mui/material/DialogContent` | |
+| `DialogTitle` | `@mui/material/DialogTitle` | |
 | `FormControl` | `@mui/material/FormControl` | |
 | `FormLabel` | `@mui/material/FormLabel` | |
 | `IconButton` | `@mui/material/IconButton` | |
@@ -66,6 +69,7 @@ Thin re-exports of MUI components. Import from `@swiftpost/elysium/ui/base/*`.
 | `Radio` | `@mui/material/Radio` | |
 | `RadioGroup` | `@mui/material/RadioGroup` | |
 | `Select` | `@mui/material/Select` | |
+| `Slider` | `@mui/material/Slider` | |
 | `Stack` | `@mui/material/Stack` | |
 | `Text` | `@mui/material/Typography` | Always use `Text`, never `Typography`. |
 | `TextField` | `@mui/material/TextField` | |
