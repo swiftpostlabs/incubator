@@ -3,7 +3,7 @@
 import CloudOutlinedIcon from '@mui/icons-material/CloudOutlined';
 import ChecklistRoundedIcon from '@mui/icons-material/ChecklistRounded';
 import InsightsRoundedIcon from '@mui/icons-material/InsightsRounded';
-import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
+import DataUsageRoundedIcon from '@mui/icons-material/DataUsageRounded';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -16,7 +16,7 @@ import { routes } from '../routes';
 
 const features = [
   { key: 'plan', icon: <ChecklistRoundedIcon /> },
-  { key: 'budget', icon: <SavingsOutlinedIcon /> },
+  { key: 'budget', icon: <DataUsageRoundedIcon /> },
   { key: 'learn', icon: <InsightsRoundedIcon /> },
 ] as const;
 
