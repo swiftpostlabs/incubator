@@ -12,6 +12,10 @@ export const giftColors = {
   shared: '#ec4899',
   individual: '#3b82f6',
   likelihood: '#06b6d4',
+  // A filled field's tint darkens grey text below 4.5:1, so its labels are a
+  // step brighter than secondary text: idle, and focused.
+  fieldLabel: '#cbd5e1',
+  fieldLabelFocused: '#a5b4fc',
 } as const;
 
 /**
@@ -41,6 +45,28 @@ export const createGiftTheme = (fontFamily: string) =>
       // Filled fields: a tinted area with a line under it reads lighter than
       // a full outline on every field, and still shows plainly where to type.
       MuiTextField: { defaultProps: { variant: 'filled' } },
+      // Dark mode lightens a dialog with a white overlay by elevation; on it,
+      // grey labels and hints fell below 4.5:1. Dialogs use the cards' paper.
+      MuiDialog: { styleOverrides: { paper: { backgroundImage: 'none' } } },
+      // Labels sit on a field's tint; see giftColors.fieldLabel.
+      MuiFormLabel: {
+        styleOverrides: {
+          root: ({ theme }) => ({
+            color: giftColors.fieldLabel,
+            '&.Mui-focused': { color: giftColors.fieldLabelFocused },
+            // After focus, so a field in error stays red while typed in.
+            '&.Mui-error': { color: theme.vars.palette.error.light },
+          }),
+        },
+      },
+      // The main indigo, under 3:1 on a field, gives way to the lighter one.
+      MuiFilledInput: {
+        styleOverrides: {
+          root: ({ theme }) => ({
+            '&::after': { borderBottomColor: theme.vars.palette.primary.light },
+          }),
+        },
+      },
       // Sentence case, as every other button on the page.
       MuiButton: { styleOverrides: { root: { textTransform: 'none' } } },
     },
