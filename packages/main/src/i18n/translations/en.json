@@ -578,6 +578,31 @@
       "removeVariant": "Remove variant",
       "unchosen": "No variant chosen.",
       "priceFromVariant": "Price set by the chosen variant: {title}"
+    },
+    "ai": {
+      "open": "AI prompts",
+      "title": "AI prompts for {name}",
+      "help": "Copy a prompt into any AI chat. Paste its answer below to add the options it found.",
+      "data": "Data only",
+      "dataText": "This card's options and their format, to give an AI as context.",
+      "compare": "Compare",
+      "compareText": "Asks for a comparison of the options and a recommendation.",
+      "format": "Format info",
+      "formatText": "Asks the AI to turn what you write after it into options this card can take.",
+      "copy": "Copy",
+      "copied": "Copied: paste it in an AI chat",
+      "copyFailed": "Could not copy: the browser refused",
+      "paste": "Paste from AI",
+      "check": "Read answer",
+      "none": "No gift options found. Ask the AI to answer with JSON in the format of the prompts.",
+      "found": "{count, plural, one {# option to add} other {# options to add}}",
+      "add": "{count, plural, one {Add # option} other {Add # options}}",
+      "added": "{count, plural, one {# option added} other {# options added}}",
+      "promptData": "Gift options for {name}, as JSON.",
+      "promptCompare": "I am choosing a gift for {name}{budget, select, none {} other {, with a budget of {budget}}}. Compare the options below. For each one, say what speaks for and against it for this person, and what information is missing, such as price, where to buy it, or reviews. Then rank them and recommend one, saying why. Use the notes and links as context.",
+      "promptFormat": "Turn the gift information I give after this message into gift options for {name}, for my gift tracker. Answer with JSON only, in one code block, in the format below. Leave out what you do not know rather than guessing, and use null for an unknown price.",
+      "formatLabel": "Format:",
+      "dataLabel": "Data:"
     }
   }
 }
