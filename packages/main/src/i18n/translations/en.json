@@ -335,7 +335,6 @@
     },
     "idea": {
       "select": "Select {title}",
-      "summary": "{cost} | Score: {score} | Prob: {likelihood}/10",
       "overBudget": "This item alone exceeds the target budget",
       "forEveryone": "For everyone",
       "due": "Due: {date}",
@@ -344,7 +343,20 @@
       "edit": "Edit",
       "delete": "Delete",
       "confirmDelete": "Delete \"{title}\"?",
-      "deleted": "Deleted option."
+      "deleted": "Deleted option.",
+      "menu": "More for {title}",
+      "editTitle": "Edit title: {title}",
+      "editPrice": "Edit price: {title}",
+      "editNotes": "Edit notes: {title}",
+      "notesPlaceholder": "Notes, Markdown works…",
+      "score": "Score {score}",
+      "likely": "Likely {likelihood}/10",
+      "addLink": "Add link",
+      "addVariant": "Add variant",
+      "chooseVariant": "Choose {title}",
+      "editVariant": "Edit variant: {title}",
+      "editVariantPrice": "Edit price of variant: {title}",
+      "variantPlaceholder": "Brand or model; empty removes it"
     },
     "form": {
       "name": "Gift Name",
@@ -522,7 +534,6 @@
       "choose": "Choose",
       "chosenLabel": "Chosen",
       "unchosen": "No variant chosen.",
-      "variantCount": "{count, plural, one {# variant} other {# variants}}",
       "priceFromVariant": "Price set by the chosen variant: {title}",
       "discard": "Discard your changes?"
     }

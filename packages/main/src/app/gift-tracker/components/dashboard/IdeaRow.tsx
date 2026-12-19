@@ -1,246 +1,555 @@
-import PeopleOutlineRoundedIcon from '@mui/icons-material/PeopleOutlineRounded';
-import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
-import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
-import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
-import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import AddLinkOutlinedIcon from '@mui/icons-material/AddLinkOutlined';
+import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
+import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
+import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
+import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
 import NotesOutlinedIcon from '@mui/icons-material/NotesOutlined';
+import PeopleOutlineRoundedIcon from '@mui/icons-material/PeopleOutlineRounded';
+import RadioButtonCheckedRoundedIcon from '@mui/icons-material/RadioButtonCheckedRounded';
+import RadioButtonUncheckedRoundedIcon from '@mui/icons-material/RadioButtonUncheckedRounded';
+import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
+import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import Box from '@swiftpost/elysium/ui/base/Box';
+import Checkbox from '@swiftpost/elysium/ui/base/Checkbox';
+import IconButton from '@swiftpost/elysium/ui/base/IconButton';
+import ListItemIcon from '@swiftpost/elysium/ui/base/ListItemIcon';
+import ListItemText from '@swiftpost/elysium/ui/base/ListItemText';
+import Menu from '@swiftpost/elysium/ui/base/Menu';
+import MenuItem from '@swiftpost/elysium/ui/base/MenuItem';
+import { alpha } from '@swiftpost/elysium/utils/styles/color';
 import {
   CATEGORIES,
+  createId,
   getAssignees,
   getCost,
   getMainLink,
 } from '../../features/gifts';
-import type { Idea } from '../../features/gifts';
+import type { Idea, Variant } from '../../features/gifts';
+import { giftColors } from '../../theme';
 import { formatDay } from '../formatDay';
 import { formatMoney } from '../formatMoney';
+import InlineText from '../InlineText';
 import Markdown from '../Markdown';
-import type { DetailsFocus } from './IdeaDetailsDialog';
 import StatusBadge from '../StatusBadge';
-import styles from '../../GiftTracker.module.css';
+
+/** A price as typed, with a comma or a point; null when it is not one. */
+const parsePrice = (text: string): number | null => {
+  const price = Number(text.replace(',', '.'));
+  return text !== '' && Number.isFinite(price) && price >= 0 ? price : null;
+};
+
+/** Which text is being edited: the gift's own, or one of a variant's. */
+type Editing =
+  | 'title'
+  | 'price'
+  | 'notes'
+  | { variantId: string; field: 'title' | 'price' }
+  | null;
+
+const isEditingVariant = (
+  editing: Editing,
+  variantId: string,
+  field: 'title' | 'price',
+) =>
+  typeof editing === 'object' &&
+  editing !== null &&
+  editing.variantId === variantId &&
+  editing.field === field;
 
 interface Props {
   idea: Idea;
   members: string[];
   targetBudget: number;
   onToggle: () => void;
+  onChange: (changes: Partial<Idea>) => void;
+  /** Opens the full form: category, quantity, scores, date, and who it is for. */
   onEdit: () => void;
-  /** Opens the details, with the cursor in the notes or in a new link or variant. */
-  onDetails: (focus: DetailsFocus) => void;
+  onAddLink: () => void;
   onDelete: () => void;
   onCopy: () => void;
 }
 
+/**
+ * One gift option, read like a subtask: the checkbox picks it, a tap on a
+ * text edits that text in place, and its variants are subtasks of their own.
+ */
 const IdeaRow: React.FC<Props> = ({
   idea,
   members,
   targetBudget,
   onToggle,
+  onChange,
   onEdit,
-  onDetails,
+  onAddLink,
   onDelete,
   onCopy,
 }) => {
   const t = useTranslations('giftTracker');
+  const [editing, setEditing] = useState<Editing>(null);
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  // An edit in the row waits for the menu to close: closing gives the focus
+  // back to the menu button, which would end an edit started any sooner.
+  const pendingAction = useRef<(() => void) | null>(null);
   const assignees = getAssignees(idea, members);
   const isForEveryone = assignees.length === members.length;
   const cost = getCost(idea);
   const url = getMainLink(idea);
-  const chosen = idea.variants.find(({ id }) => id === idea.chosenVariant);
-  const detailButtons: {
-    focus: DetailsFocus;
+  const hasChosen = idea.variants.some(({ id }) => id === idea.chosenVariant);
+  const isOverBudget = targetBudget > 0 && cost > targetBudget;
+
+  const updateVariant = (variantId: string, changes: Partial<Variant>) => {
+    onChange({
+      variants: idea.variants.map((variant) =>
+        variant.id === variantId ? { ...variant, ...changes } : variant,
+      ),
+    });
+  };
+
+  const removeVariant = (variantId: string) => {
+    onChange({
+      variants: idea.variants.filter(({ id }) => id !== variantId),
+      chosenVariant: idea.chosenVariant === variantId ? '' : idea.chosenVariant,
+    });
+  };
+
+  const closeMenu = () => {
+    setMenuAnchor(null);
+  };
+
+  const menuItems: {
+    key: string;
     label: string;
     icon: React.ReactNode;
+    onClick: () => void;
+    /** Starts an edit in the row, so it waits for the menu to close. */
+    isInRow?: boolean;
+    isDanger?: boolean;
   }[] = [
     {
-      focus: 'notes',
+      key: 'edit',
+      label: t('idea.edit'),
+      icon: <EditOutlinedIcon fontSize="small" />,
+      onClick: onEdit,
+    },
+    {
+      key: 'notes',
       label: t('details.notes'),
-      icon: <NotesOutlinedIcon fontSize="inherit" />,
+      icon: <NotesOutlinedIcon fontSize="small" />,
+      onClick: () => {
+        setEditing('notes');
+      },
+      isInRow: true,
     },
     {
-      focus: 'link',
-      label: t('details.addLink'),
-      icon: <AddLinkOutlinedIcon fontSize="inherit" />,
+      key: 'add-link',
+      label: t('idea.addLink'),
+      icon: <AddLinkOutlinedIcon fontSize="small" />,
+      onClick: onAddLink,
     },
     {
-      focus: 'variant',
-      label: t('details.addVariant'),
-      icon: <LayersOutlinedIcon fontSize="inherit" />,
+      key: 'add-variant',
+      label: t('idea.addVariant'),
+      icon: <LayersOutlinedIcon fontSize="small" />,
+      onClick: () => {
+        const variantId = createId();
+        onChange({
+          variants: [
+            ...idea.variants,
+            { id: variantId, title: '', price: 0, links: [], notes: '' },
+          ],
+        });
+        setEditing({ variantId, field: 'title' });
+      },
+      isInRow: true,
+    },
+    {
+      key: 'copy',
+      label: t('idea.copy'),
+      icon: <ContentCopyOutlinedIcon fontSize="small" />,
+      onClick: onCopy,
+    },
+    {
+      key: 'delete',
+      label: t('idea.delete'),
+      icon: <DeleteOutlineRoundedIcon fontSize="small" />,
+      onClick: onDelete,
+      isDanger: true,
     },
   ];
 
-  return (
-    <div
-      className={[
-        styles.ideaRow,
-        idea.selected && styles.active,
-        idea.rejectionReason && styles.rejected,
-      ]
-        .filter(Boolean)
-        .join(' ')}
-      // The whole row is a larger target for the checkbox inside it.
-      onClick={onToggle}
-    >
-      <div
-        className={styles.likelihoodBar}
-        style={{ width: `${idea.likelihood * 10}%` }}
-      />
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={idea.selected}
-        aria-label={t('idea.select', { title: idea.title })}
-        className={styles.radioCircle}
+  // With a chosen variant, the price is the variant's: edit it there.
+  const priceText = formatMoney(hasChosen ? idea.price : cost, 0);
+  const metaItems: React.ReactNode[] = [
+    <span key="price">
+      {idea.qty > 1 && `${idea.qty} × `}
+      {hasChosen ?
+        priceText
+      : <InlineText
+          value={String(idea.price)}
+          onSave={(text) => {
+            const price = parsePrice(text);
+            if (price !== null) {
+              onChange({ price });
+            }
+          }}
+          isEditing={editing === 'price'}
+          onEditingChange={(isEditing) => {
+            setEditing(isEditing ? 'price' : null);
+          }}
+          label={t('idea.editPrice', { title: idea.title })}
+          testId="idea-row-price"
+          inputMode="decimal"
+          sx={{
+            display: 'inline-block',
+            width: editing === 'price' ? 64 : 'auto',
+          }}
+        >
+          {idea.qty > 1 ? formatMoney(idea.price, 0) : priceText}
+        </InlineText>
+      }
+    </span>,
+    <span key="score">{t('idea.score', { score: idea.appreciation })}</span>,
+    <span key="likely">
+      {t('idea.likely', { likelihood: idea.likelihood })}
+    </span>,
+  ];
+  if (idea.deliveryDate !== '') {
+    metaItems.push(
+      <Box
+        component="span"
+        key="date"
+        title={t('idea.due', { date: idea.deliveryDate })}
+        sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25 }}
       >
-        {idea.selected && <span className={styles.dot} />}
-      </button>
-      <div className={styles.ideaDetails}>
-        <div className={styles.ideaTitleRow}>
-          <span
-            className={styles.categoryIcon}
+        <EventOutlinedIcon fontSize="inherit" />
+        {formatDay(idea.deliveryDate)}
+      </Box>,
+    );
+  }
+
+  return (
+    <Box
+      data-testid="idea-row"
+      data-name={idea.title}
+      data-status={idea.selected ? 'selected' : 'open'}
+      sx={(theme) => ({
+        position: 'relative',
+        display: 'grid',
+        gridTemplateColumns: 'auto minmax(0, 1fr) auto',
+        alignItems: 'start',
+        columnGap: 0.5,
+        py: 0.75,
+        pl: 0.25,
+        pr: 0.25,
+        borderRadius: '6px',
+        border: '1px solid',
+        borderColor: idea.selected ? 'success.main' : 'transparent',
+        bgcolor:
+          idea.selected ?
+            alpha(theme.palette.success.main, 0.05)
+          : 'rgba(0, 0, 0, 0.2)',
+        opacity: idea.rejectionReason === '' ? 1 : 0.75,
+        overflow: 'hidden',
+        '& a': { color: 'success.main' },
+      })}
+    >
+      <Checkbox
+        size="small"
+        checked={idea.selected}
+        onChange={onToggle}
+        color="success"
+        slotProps={{
+          input: { 'aria-label': t('idea.select', { title: idea.title }) },
+        }}
+        sx={{ mt: -0.5 }}
+      />
+
+      <Box sx={{ minWidth: 0 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'baseline',
+            columnGap: 0.75,
+            fontWeight: 600,
+            lineHeight: 1.35,
+          }}
+        >
+          <Box
+            component="span"
             role="img"
             aria-label={t(`categories.${idea.category}`)}
             title={t(`categories.${idea.category}`)}
+            sx={{ fontWeight: 400 }}
           >
             {CATEGORIES[idea.category].icon}
-          </span>
-          {idea.qty > 1 && <span className={styles.qtyBadge}>{idea.qty}x</span>}
-          <span title={idea.title}>{idea.title}</span>
-          {chosen !== undefined ?
-            <span className={styles.variantBadge}>· {chosen.title}</span>
-          : idea.variants.length > 0 && (
-              <span className={styles.variantBadge}>
-                {t('details.variantCount', { count: idea.variants.length })}
-              </span>
-            )
-          }
+          </Box>
+          <InlineText
+            value={idea.title}
+            onSave={(title) => {
+              if (title !== '') {
+                onChange({ title });
+              }
+            }}
+            isEditing={editing === 'title'}
+            onEditingChange={(isEditing) => {
+              setEditing(isEditing ? 'title' : null);
+            }}
+            label={t('idea.editTitle', { title: idea.title })}
+            testId="idea-row-title"
+            sx={{ flex: '1 1 0', minWidth: '40%' }}
+          />
           {idea.rejectionReason !== '' && (
             <StatusBadge reason={idea.rejectionReason} />
           )}
+        </Box>
+
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            columnGap: 1,
+            rowGap: 0.25,
+            mt: 0.25,
+            color: 'text.secondary',
+            fontSize: '0.8rem',
+          }}
+        >
+          {metaItems}
+          {url !== null && (
+            <Box
+              component="a"
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={t('idea.openLink', { title: idea.title })}
+              sx={{ display: 'inline-flex', fontSize: '1rem' }}
+            >
+              <LinkRoundedIcon fontSize="inherit" />
+            </Box>
+          )}
           {members.length > 1 &&
             (isForEveryone ?
-              <span
-                className={`${styles.assigneeBadge} ${styles.shared}`}
+              <Box
+                component="span"
                 role="img"
                 aria-label={t('idea.forEveryone')}
                 title={t('idea.forEveryone')}
+                sx={{ display: 'inline-flex', color: giftColors.shared }}
               >
                 <PeopleOutlineRoundedIcon fontSize="inherit" />
-              </span>
-            : <span className={`${styles.assigneeBadge} ${styles.individual}`}>
+              </Box>
+            : <Box component="span" sx={{ color: giftColors.individual }}>
                 {assignees.join(', ')}
-              </span>)}
-          {idea.deliveryDate !== '' && (
-            <span
-              className={styles.dateBadge}
-              title={t('idea.due', { date: idea.deliveryDate })}
-            >
-              <EventOutlinedIcon fontSize="inherit" />{' '}
-              {formatDay(idea.deliveryDate)}
-            </span>
-          )}
-        </div>
-        <small>
-          {t('idea.summary', {
-            cost: formatMoney(cost, 0),
-            score: idea.appreciation,
-            likelihood: idea.likelihood,
-          })}
-          {targetBudget > 0 && cost > targetBudget && (
-            <span
-              className={styles.overBudgetIcon}
+              </Box>)}
+          {isOverBudget && (
+            <Box
+              component="span"
               role="img"
               aria-label={t('idea.overBudget')}
               title={t('idea.overBudget')}
+              sx={{ display: 'inline-flex', color: 'warning.main' }}
             >
               <WarningAmberRoundedIcon fontSize="inherit" />
-            </span>
+            </Box>
           )}
-        </small>
-        <div
-          className={styles.detailChips}
-          // Not a click on the row, which would pick the gift.
-          onClick={(event) => {
-            event.stopPropagation();
-          }}
-        >
-          {detailButtons.map(({ focus, label, icon }) => (
-            <button
-              key={focus}
-              type="button"
-              data-testid={`idea-${focus}`}
-              className={styles.iconBtn}
-              aria-label={`${label}: ${idea.title}`}
-              title={label}
-              onClick={() => {
-                onDetails(focus);
-              }}
-            >
-              {icon}
-            </button>
-          ))}
-        </div>
-        {idea.notes !== '' && (
-          <div className={styles.ideaNotes}>
+        </Box>
+
+        {(idea.notes !== '' || editing === 'notes') && (
+          <InlineText
+            value={idea.notes}
+            onSave={(notes) => {
+              onChange({ notes });
+            }}
+            isEditing={editing === 'notes'}
+            onEditingChange={(isEditing) => {
+              setEditing(isEditing ? 'notes' : null);
+            }}
+            label={t('idea.editNotes', { title: idea.title })}
+            testId="idea-row-notes"
+            isMultiline
+            placeholder={t('idea.notesPlaceholder')}
+            sx={{
+              display: 'block',
+              mt: 0.5,
+              color: 'text.secondary',
+              fontSize: '0.85rem',
+            }}
+          >
             <Markdown text={idea.notes} isPreview />
-          </div>
+          </InlineText>
         )}
-      </div>
-      {url !== null && (
-        <a
-          href={url}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={t('idea.openLink', { title: idea.title })}
-          onClick={(event) => {
-            event.stopPropagation();
-          }}
-        >
-          <LinkRoundedIcon fontSize="inherit" />
-        </a>
-      )}
-      <div
-        className={styles.rowActions}
+
+        {idea.variants.length > 0 && (
+          <Box
+            component="ul"
+            role="list"
+            sx={{ listStyle: 'none', m: 0, mt: 0.5, p: 0 }}
+          >
+            {idea.variants.map((variant) => {
+              const isChosen = variant.id === idea.chosenVariant;
+              return (
+                <Box
+                  component="li"
+                  key={variant.id}
+                  data-testid="variant-row"
+                  data-name={variant.title}
+                  data-status={isChosen ? 'chosen' : 'open'}
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: 'auto minmax(0, 1fr) auto',
+                    alignItems: 'center',
+                    columnGap: 0.5,
+                    fontSize: '0.85rem',
+                    color: isChosen ? 'text.primary' : 'text.secondary',
+                  }}
+                >
+                  <Checkbox
+                    size="small"
+                    checked={isChosen}
+                    color="success"
+                    icon={<RadioButtonUncheckedRoundedIcon fontSize="small" />}
+                    checkedIcon={
+                      <RadioButtonCheckedRoundedIcon fontSize="small" />
+                    }
+                    onChange={() => {
+                      onChange({ chosenVariant: isChosen ? '' : variant.id });
+                    }}
+                    slotProps={{
+                      input: {
+                        'aria-label': t('idea.chooseVariant', {
+                          title: variant.title,
+                        }),
+                      },
+                    }}
+                    sx={{ p: 0.5, ml: -0.5 }}
+                  />
+                  <InlineText
+                    value={variant.title}
+                    onSave={(title) => {
+                      if (title !== '') {
+                        updateVariant(variant.id, { title });
+                      }
+                    }}
+                    onClose={(title) => {
+                      // Emptying a variant's name removes it.
+                      if (title === '') {
+                        removeVariant(variant.id);
+                      }
+                    }}
+                    isEditing={isEditingVariant(editing, variant.id, 'title')}
+                    onEditingChange={(isEditing) => {
+                      if (isEditing) {
+                        setEditing({ variantId: variant.id, field: 'title' });
+                      } else {
+                        setEditing(null);
+                      }
+                    }}
+                    label={t('idea.editVariant', { title: variant.title })}
+                    testId="variant-row-title"
+                    placeholder={t('idea.variantPlaceholder')}
+                  />
+                  <InlineText
+                    value={String(variant.price)}
+                    onSave={(text) => {
+                      const price = parsePrice(text);
+                      if (price !== null) {
+                        updateVariant(variant.id, { price });
+                      }
+                    }}
+                    isEditing={isEditingVariant(editing, variant.id, 'price')}
+                    onEditingChange={(isEditing) => {
+                      if (isEditing) {
+                        setEditing({ variantId: variant.id, field: 'price' });
+                      } else {
+                        setEditing(null);
+                      }
+                    }}
+                    label={t('idea.editVariantPrice', {
+                      title: variant.title,
+                    })}
+                    testId="variant-row-price"
+                    inputMode="decimal"
+                    sx={{ minWidth: 48, textAlign: 'right' }}
+                  >
+                    {formatMoney(variant.price, 0)}
+                  </InlineText>
+                </Box>
+              );
+            })}
+          </Box>
+        )}
+      </Box>
+
+      <IconButton
+        size="small"
+        data-testid="idea-menu"
+        aria-label={t('idea.menu', { title: idea.title })}
+        aria-haspopup="menu"
+        aria-expanded={menuAnchor !== null}
         onClick={(event) => {
-          event.stopPropagation();
+          setMenuAnchor(event.currentTarget);
+        }}
+        sx={{ color: 'text.secondary', mt: -0.25 }}
+      >
+        <MoreVertRoundedIcon fontSize="small" />
+      </IconButton>
+      <Menu
+        anchorEl={menuAnchor}
+        open={menuAnchor !== null}
+        onClose={closeMenu}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{
+          transition: {
+            onExited: () => {
+              const action = pendingAction.current;
+              pendingAction.current = null;
+              action?.();
+            },
+          },
         }}
       >
-        <button
-          type="button"
-          data-testid="idea-copy"
-          className={`${styles.iconBtn} ${styles.copy}`}
-          aria-label={`${t('idea.copy')}: ${idea.title}`}
-          title={t('idea.copy')}
-          onClick={onCopy}
-        >
-          <ContentCopyOutlinedIcon fontSize="inherit" />
-        </button>
-        <button
-          type="button"
-          data-testid="idea-edit"
-          className={`${styles.iconBtn} ${styles.edit}`}
-          aria-label={`${t('idea.edit')}: ${idea.title}`}
-          title={t('idea.edit')}
-          onClick={onEdit}
-        >
-          <EditOutlinedIcon fontSize="inherit" />
-        </button>
-        <button
-          type="button"
-          data-testid="idea-delete"
-          className={`${styles.iconBtn} ${styles.delete}`}
-          aria-label={`${t('idea.delete')}: ${idea.title}`}
-          title={t('idea.delete')}
-          onClick={onDelete}
-        >
-          <CloseRoundedIcon fontSize="inherit" />
-        </button>
-      </div>
-    </div>
+        {menuItems.map(({ key, label, icon, onClick, isInRow, isDanger }) => (
+          <MenuItem
+            key={key}
+            data-testid={`idea-${key}`}
+            onClick={() => {
+              closeMenu();
+              if (isInRow) {
+                pendingAction.current = onClick;
+              } else {
+                onClick();
+              }
+            }}
+            sx={isDanger ? { color: 'error.main' } : undefined}
+          >
+            <ListItemIcon sx={isDanger ? { color: 'inherit' } : undefined}>
+              {icon}
+            </ListItemIcon>
+            <ListItemText>{label}</ListItemText>
+          </MenuItem>
+        ))}
+      </Menu>
+
+      <Box
+        aria-hidden="true"
+        sx={{
+          position: 'absolute',
+          left: 0,
+          bottom: 0,
+          height: 2,
+          width: `${idea.likelihood * 10}%`,
+          bgcolor: giftColors.likelihood,
+          opacity: 0.6,
+        }}
+      />
+    </Box>
   );
 };
 
