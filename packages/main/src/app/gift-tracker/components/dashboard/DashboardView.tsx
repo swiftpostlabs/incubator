@@ -1,10 +1,13 @@
 'use client';
 
 import PersonAddAltRoundedIcon from '@mui/icons-material/PersonAddAltRounded';
+import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import { useEffect, useState } from 'react';
 import Button from '@swiftpost/elysium/ui/base/Button';
 import Stack from '@swiftpost/elysium/ui/base/Stack';
 import Text from '@swiftpost/elysium/ui/base/Text';
+import TextField from '@swiftpost/elysium/ui/base/TextField';
+import InputAdornment from '@swiftpost/elysium/ui/base/InputAdornment';
 import Checkbox from '@swiftpost/elysium/ui/base/Checkbox';
 import FormControlLabel from '@swiftpost/elysium/ui/base/FormControlLabel';
 import { useTranslations } from 'next-intl';
@@ -141,18 +144,39 @@ const DashboardView: React.FC = () => {
   return (
     <>
       <YearNavigation />
-      <section className={styles.peopleToolbar}>
-        <input
+      <Stack
+        component="section"
+        direction="row"
+        flexWrap="wrap"
+        alignItems="center"
+        justifyContent="space-between"
+        gap={1.5}
+        sx={{ p: 1.5, borderRadius: '12px', bgcolor: 'background.paper' }}
+      >
+        <TextField
           type="search"
-          data-testid="person-search"
-          className={styles.peopleSearch}
-          aria-label={t('people.search')}
+          size="small"
+          hiddenLabel
           placeholder={t('people.search')}
           value={search}
           autoComplete="off"
           onChange={(event) => {
             setSearch(event.target.value);
           }}
+          slotProps={{
+            htmlInput: {
+              'aria-label': t('people.search'),
+              'data-testid': 'person-search',
+            },
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchRoundedIcon fontSize="small" />
+                </InputAdornment>
+              ),
+            },
+          }}
+          sx={{ flex: 1, minWidth: 0 }}
         />
         <FormControlLabel
           title={t('nav.showDoneHint')}
@@ -173,7 +197,7 @@ const DashboardView: React.FC = () => {
           }
           label={t('nav.showDone')}
         />
-      </section>
+      </Stack>
 
       {pendingGift !== null && (
         <Stack

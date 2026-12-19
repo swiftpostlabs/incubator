@@ -219,20 +219,6 @@ button.secondary {
   }
 }
 
-.sortSelect {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  padding: 0 5px;
-  cursor: pointer;
-  text-align: left;
-  width: auto;
-}
-.sortSelect:hover {
-  color: var(--text);
-}
-
 .iconBtn {
   width: 28px;
   height: 28px;
@@ -902,20 +888,6 @@ ul.ideasList {
 }
 button.dashed {
   border-style: dashed;
-}
-.peopleToolbar {
-  background: rgba(0, 0, 0, 0.2);
-  padding: 15px;
-  border-radius: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  justify-content: space-between;
-}
-.peopleSearch {
-  flex: 1;
-  min-width: 0;
 }
 /* On narrow screens Undo would cover the add button, so it sits above it. */
 @media (max-width: 600px) {
