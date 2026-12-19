@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import ThemeProvider from '@swiftpost/elysium/core/ThemeProvider';
+import Button from '@swiftpost/elysium/ui/base/Button';
+import Snackbar from '@swiftpost/elysium/ui/base/Snackbar';
 import {
   downloadCsv,
   downloadJson,
@@ -341,22 +343,30 @@ const GiftTrackerShell: React.FC<Props> = ({
         </div>
         <div role="status">
           {askDialog}
+          {/* The hook owns the timer, so the Snackbar has no onClose and
+              no autoHideDuration: a click elsewhere does not dismiss Undo. */}
           {toast && (
-            <div key={toast.id} className={styles.toastContainer}>
-              <span>{toast.message}</span>
-              {toast.onUndo && (
-                <button
-                  type="button"
-                  data-testid="undo"
-                  onClick={() => {
-                    toast.onUndo?.();
-                    hideToast();
-                  }}
-                >
-                  <UndoRoundedIcon fontSize="inherit" /> {t('undo')}
-                </button>
-              )}
-            </div>
+            <Snackbar
+              key={toast.id}
+              open
+              anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+              message={toast.message}
+              action={
+                toast.onUndo && (
+                  <Button
+                    size="small"
+                    data-testid="undo"
+                    startIcon={<UndoRoundedIcon />}
+                    onClick={() => {
+                      toast.onUndo?.();
+                      hideToast();
+                    }}
+                  >
+                    {t('undo')}
+                  </Button>
+                )
+              }
+            />
           )}
         </div>
       </div>
