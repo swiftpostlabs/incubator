@@ -100,6 +100,11 @@ interface MenuEntry {
 
 type VariantField = 'title' | 'price' | 'link';
 
+/** Whether the focus goes to another field of the same variant. */
+const isInVariant = (element: Element | null, variantId: string) =>
+  element?.closest('[data-variant-id]')?.getAttribute('data-variant-id') ===
+  variantId;
+
 /** Which text is being edited: the gift's own, or one of a variant's. */
 type Editing =
   | 'title'
@@ -177,6 +182,31 @@ const IdeaRow: React.FC<Props> = ({
       variants: idea.variants.filter(({ id }) => id !== variantId),
       chosenVariant: idea.chosenVariant === variantId ? '' : idea.chosenVariant,
     });
+  };
+
+  /**
+   * When the focus leaves a variant still without a name: one with nothing
+   * in it goes, one with a price or a link stays to be named.
+   */
+  const leaveVariant = (
+    variant: Variant,
+    nextFocus: Element | null,
+    typed: { hasPrice?: boolean; hasLink?: boolean },
+  ) => {
+    if (isInVariant(nextFocus, variant.id)) {
+      return;
+    }
+    if (newVariantId.current === variant.id) {
+      newVariantId.current = null;
+    }
+    const isEmpty =
+      variant.title === '' &&
+      !(typed.hasPrice ?? variant.price > 0) &&
+      !(typed.hasLink ?? false) &&
+      variant.links.length === 0;
+    if (isEmpty) {
+      removeVariant(variant.id);
+    }
   };
 
   const closeMenus = () => {
@@ -574,6 +604,7 @@ const IdeaRow: React.FC<Props> = ({
                   component="li"
                   key={variant.id}
                   data-testid="variant-row"
+                  data-variant-id={variant.id}
                   data-name={variant.title}
                   data-status={isChosen ? 'chosen' : 'open'}
                   sx={{
@@ -613,8 +644,12 @@ const IdeaRow: React.FC<Props> = ({
                         updateVariant(variant.id, { title });
                       }
                     }}
-                    onClose={(title) => {
+                    onClose={(title, nextFocus) => {
                       const isNew = newVariantId.current === variant.id;
+                      // Moving to its own price or link keeps it as it is.
+                      if (isInVariant(nextFocus, variant.id)) {
+                        return;
+                      }
                       newVariantId.current = null;
                       // Emptying a variant's name removes it.
                       if (title === '') {
@@ -647,6 +682,11 @@ const IdeaRow: React.FC<Props> = ({
                         updateVariant(variant.id, { price });
                       }
                     }}
+                    onClose={(text, nextFocus) => {
+                      leaveVariant(variant, nextFocus, {
+                        hasPrice: text !== '',
+                      });
+                    }}
                     isEditing={isEditingVariant(editing, variant.id, 'price')}
                     onEditingChange={(isEditing) => {
                       if (isEditing) {
@@ -671,7 +711,7 @@ const IdeaRow: React.FC<Props> = ({
                     <InlineText
                       value=""
                       onSave={() => undefined}
-                      onClose={(url) => {
+                      onClose={(url, nextFocus) => {
                         if (url !== '') {
                           updateVariant(variant.id, {
                             links: [
@@ -680,6 +720,9 @@ const IdeaRow: React.FC<Props> = ({
                             ],
                           });
                         }
+                        leaveVariant(variant, nextFocus, {
+                          hasLink: url !== '',
+                        });
                       }}
                       isEditing={isEditingVariant(editing, variant.id, 'link')}
                       onEditingChange={(isEditing) => {

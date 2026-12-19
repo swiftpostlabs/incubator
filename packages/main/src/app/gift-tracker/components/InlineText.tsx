@@ -8,7 +8,7 @@ interface Props {
   /** Called only when the text changed. */
   onSave: (value: string) => void;
   /** Called after every edit ends, with the text it ended with. */
-  onClose?: (value: string) => void;
+  onClose?: (value: string, nextFocus: Element | null) => void;
   isEditing: boolean;
   onEditingChange: (isEditing: boolean) => void;
   /** Names the field for screen readers, both shown and while editing. */
@@ -50,7 +50,7 @@ const InlineText: React.FC<Props> = ({
   children,
   sx,
 }) => {
-  const finish = (text: string) => {
+  const finish = (text: string, nextFocus: Element | null) => {
     // A single-line text still wraps while edited, so a pasted line break
     // is all that can put one in it.
     const trimmed = (
@@ -59,7 +59,7 @@ const InlineText: React.FC<Props> = ({
       onSave(trimmed);
     }
     onEditingChange(false);
-    onClose?.(trimmed);
+    onClose?.(trimmed, nextFocus);
   };
 
   if (isEditing) {
@@ -81,7 +81,7 @@ const InlineText: React.FC<Props> = ({
           event.target.setSelectionRange(length, length);
         }}
         onBlur={(event) => {
-          finish(event.target.value);
+          finish(event.target.value, event.relatedTarget);
         }}
         onKeyDown={(event) => {
           const target = event.target as HTMLInputElement;
@@ -89,7 +89,7 @@ const InlineText: React.FC<Props> = ({
             event.preventDefault();
             target.value = value;
             onEditingChange(false);
-            onClose?.(value);
+            onClose?.(value, null);
             return;
           }
           if (
