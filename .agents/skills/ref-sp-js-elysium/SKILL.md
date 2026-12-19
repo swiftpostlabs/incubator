@@ -55,7 +55,12 @@ Thin re-exports of MUI components. Import from `@swiftpost/elysium/ui/base/*`.
 | `Checkbox` | `@mui/material/Checkbox` | |
 | `FormControl` | `@mui/material/FormControl` | |
 | `FormLabel` | `@mui/material/FormLabel` | |
+| `IconButton` | `@mui/material/IconButton` | |
+| `InputBase` | `@mui/material/InputBase` | An unstyled input, for editing text in place. |
 | `Link` | `@mui/material/Link` | Base link only. For navigation, use the enhanced `Link`. |
+| `ListItemIcon` | `@mui/material/ListItemIcon` | |
+| `ListItemText` | `@mui/material/ListItemText` | |
+| `Menu` | `@mui/material/Menu` | |
 | `MenuItem` | `@mui/material/MenuItem` | |
 | `Modal` | `@mui/material/Modal` | |
 | `Radio` | `@mui/material/Radio` | |
