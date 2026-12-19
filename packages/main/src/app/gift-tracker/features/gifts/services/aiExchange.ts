@@ -1,19 +1,28 @@
 import { z } from 'zod';
 import { CURRENCY, categoryKeys } from '../constants.ts';
 import { createIdeaDraft } from '../types.ts';
-import type { IdeaDraft, Recipient } from '../types.ts';
+import type {
+  Idea,
+  IdeaDraft,
+  IdeaLink,
+  Recipient,
+  Variant,
+} from '../types.ts';
 import { guessCategory } from '../utils/category.ts';
 import { createId } from '../utils/gifts.ts';
 
 /**
- * The shape gift options take on their way to and from an AI chat. It leaves
- * out ids and dates: an AI has no use for them and would only invent them.
+ * The shape gift options take on their way to and from an AI chat. It never
+ * holds the person's name, and their notes only when asked. Ids are there so
+ * an answer can update the options it was given; it leaves out dates, which
+ * an AI has no use for.
  */
 export const AI_FORMAT = `{
-  "person": string,           // who the gifts are for
   "budget": number | null,    // target budget in ${CURRENCY}; null when not set
-  "about": string,            // notes about the person, Markdown
+  "about": string,            // notes about the person, Markdown; may be absent
   "options": [{
+    "id": string,             // keep it to update this option; leave it out for a new one.
+                              // An update needs only the id and what changes, such as new variants.
     "title": string,          // the gift, in a few words
     "price": number | null,   // unit price in ${CURRENCY}; null when unknown
     "qty": number,            // how many; 1 when left out
@@ -22,12 +31,13 @@ export const AI_FORMAT = `{
     "notes": string,          // Markdown
     "links": string[],        // web addresses, such as shops or reviews
     "variants": [{            // brands, models or shops of the same gift
+      "id": string,           // as for options
       "title": string,
       "price": number | null,
       "links": string[],
       "notes": string
     }],
-    "chosen": boolean         // already picked as the gift; ignored when added
+    "chosen": boolean         // already picked as the gift; ignored in answers
   }]
 }`;
 
@@ -37,12 +47,22 @@ const toPrice = (price: number) => (price > 0 ? price : null);
 const toUrls = (links: { url: string }[]) =>
   links.map(({ url }) => url).filter((url) => url !== '');
 
-/** A card's data in the exchange shape. */
-export const toAiData = (recipient: Recipient) => ({
-  person: recipient.name,
+interface AiDataOptions {
+  /** The person's notes can be personal, so they go only when asked. */
+  isAboutIncluded?: boolean;
+}
+
+/** A card's data in the exchange shape: never the person's name. */
+export const toAiData = (
+  recipient: Recipient,
+  { isAboutIncluded = false }: AiDataOptions = {},
+) => ({
   budget: toPrice(recipient.targetBudget),
-  about: recipient.notes,
+  ...(isAboutIncluded && recipient.notes !== '' ?
+    { about: recipient.notes }
+  : {}),
   options: recipient.ideas.map((idea) => ({
+    id: idea.id,
     title: idea.title,
     price: toPrice(idea.price),
     qty: idea.qty,
@@ -51,6 +71,7 @@ export const toAiData = (recipient: Recipient) => ({
     notes: idea.notes,
     links: toUrls(idea.links),
     variants: idea.variants.map((variant) => ({
+      id: variant.id,
       title: variant.title,
       price: toPrice(variant.price),
       links: toUrls(variant.links),
@@ -68,11 +89,12 @@ export const buildAiPrompt = (
   intro: string,
   labels: { format: string; data: string },
   recipient?: Recipient,
+  options?: AiDataOptions,
 ): string => {
   const parts = [intro, `${labels.format}\n${AI_FORMAT}`];
   if (recipient !== undefined) {
     parts.push(
-      `${labels.data}\n${JSON.stringify(toAiData(recipient), null, 2)}`,
+      `${labels.data}\n${JSON.stringify(toAiData(recipient, options), null, 2)}`,
     );
   }
   return parts.join('\n\n');
@@ -90,8 +112,20 @@ const urls = z
     ),
   );
 
-const AiOptionSchema = z.object({
+const id = z.string().trim().min(1).optional().catch(undefined);
+
+const AiVariantSchema = z.object({
+  id,
   title: z.string().trim().min(1),
+  price: price.optional(),
+  links: urls.optional(),
+  notes: text.optional(),
+});
+
+const AiOptionSchema = z.object({
+  id,
+  // Needed for a new option; an update by id may send only what changes.
+  title: z.string().trim().min(1).optional().catch(undefined),
   price: price.optional(),
   qty: z.number().int().min(1).catch(1).optional(),
   likelihood: z.number().catch(5).optional(),
@@ -104,14 +138,7 @@ const AiOptionSchema = z.object({
     .optional()
     .transform((list) =>
       (list ?? []).flatMap((entry) => {
-        const parsed = z
-          .object({
-            title: z.string().trim().min(1),
-            price: price.optional(),
-            links: urls.optional(),
-            notes: text.optional(),
-          })
-          .safeParse(entry);
+        const parsed = AiVariantSchema.safeParse(entry);
         return parsed.success ? [parsed.data] : [];
       }),
     ),
@@ -142,12 +169,11 @@ const findJson = (answer: string): unknown => {
   return null;
 };
 
-/**
- * The gift options in an AI's answer, ready to add to a card. It takes the
- * whole exchange object, a list of options, or a single option, and skips
- * any option without a title. Nothing usable gives an empty list.
- */
-export const parseAiOptions = (answer: string): IdeaDraft[] => {
+type AiOption = z.infer<typeof AiOptionSchema>;
+type AiVariant = AiOption['variants'][number];
+
+/** The options in an answer, as the AI gave them; fields it left out stay out. */
+const readAiOptions = (answer: string): AiOption[] => {
   const json = findJson(answer);
   const list =
     Array.isArray(json) ? json
@@ -159,32 +185,173 @@ export const parseAiOptions = (answer: string): IdeaDraft[] => {
   }
   return list.flatMap((entry) => {
     const parsed = AiOptionSchema.safeParse(entry);
-    if (!parsed.success) {
-      return [];
-    }
-    const option = parsed.data;
-    const likelihood = Math.min(
-      10,
-      Math.max(1, Math.round(option.likelihood ?? 5)),
-    );
-    return [
-      {
-        ...createIdeaDraft(),
-        title: option.title,
-        price: option.price ?? 0,
-        qty: option.qty ?? 1,
-        likelihood,
-        category: option.category ?? guessCategory(option.title),
-        notes: option.notes ?? '',
-        links: toLinks(option.links),
-        variants: option.variants.map((variant) => ({
-          id: createId(),
-          title: variant.title,
-          price: variant.price ?? 0,
-          links: toLinks(variant.links),
-          notes: variant.notes ?? '',
-        })),
-      },
-    ];
+    return parsed.success ? [parsed.data] : [];
   });
+};
+
+const clampLikelihood = (likelihood: number) =>
+  Math.min(10, Math.max(1, Math.round(likelihood)));
+
+const toVariant = (variant: AiVariant): Variant => ({
+  id: createId(),
+  title: variant.title,
+  price: variant.price ?? 0,
+  links: toLinks(variant.links),
+  notes: variant.notes ?? '',
+});
+
+const toDraft = (option: AiOption, title: string): IdeaDraft => ({
+  ...createIdeaDraft(),
+  title,
+  price: option.price ?? 0,
+  qty: option.qty ?? 1,
+  likelihood: clampLikelihood(option.likelihood ?? 5),
+  category: option.category ?? guessCategory(title),
+  notes: option.notes ?? '',
+  links: toLinks(option.links),
+  variants: option.variants.map(toVariant),
+});
+
+/**
+ * Notes are added to, never cut: an answer that keeps the old text replaces
+ * it, one already in the notes changes nothing, anything else is appended.
+ */
+const mergeNotes = (current: string, incoming: string | undefined) => {
+  const next = incoming?.trim() ?? '';
+  if (next === '' || current.includes(next)) {
+    return current;
+  }
+  if (next.includes(current.trim())) {
+    return next;
+  }
+  return `${current.trimEnd()}\n\n${next}`;
+};
+
+/** New addresses are added; the ones there stay. */
+const mergeLinks = (current: IdeaLink[], incoming: string[] = []) => {
+  const known = new Set(current.map(({ url }) => url.trim()));
+  const added = incoming.filter((url) => !known.has(url.trim()));
+  return added.length === 0 ? current : [...current, ...toLinks(added)];
+};
+
+/** A price only changes to a known one. */
+const mergePrice = (current: number, incoming: number | null | undefined) =>
+  incoming !== null && incoming !== undefined && incoming > 0 ?
+    incoming
+  : current;
+
+const mergeVariants = (current: Variant[], incoming: AiVariant[]) => {
+  let isChanged = false;
+  const byId = new Map(current.map((variant) => [variant.id, variant]));
+  const added: Variant[] = [];
+  const merged = new Map<string, Variant>();
+  for (const variant of incoming) {
+    const existing =
+      variant.id === undefined ? undefined : byId.get(variant.id);
+    if (existing === undefined || merged.has(existing.id)) {
+      added.push(toVariant(variant));
+      isChanged = true;
+      continue;
+    }
+    const next: Variant = {
+      ...existing,
+      title: variant.title,
+      price: mergePrice(existing.price, variant.price),
+      notes: mergeNotes(existing.notes, variant.notes),
+      links: mergeLinks(existing.links, variant.links),
+    };
+    isChanged ||=
+      next.title !== existing.title ||
+      next.price !== existing.price ||
+      next.notes !== existing.notes ||
+      next.links !== existing.links;
+    merged.set(existing.id, next);
+  }
+  const variants = [
+    ...current.map((variant) => merged.get(variant.id) ?? variant),
+    ...added,
+  ];
+  return isChanged ? variants : current;
+};
+
+export const aiFields = [
+  'title',
+  'price',
+  'qty',
+  'likelihood',
+  'category',
+  'notes',
+  'links',
+  'variants',
+] as const;
+export type AiField = (typeof aiFields)[number];
+
+export interface AiUpdate {
+  ideaId: string;
+  /** The title before the update, to say which option it is. */
+  title: string;
+  changes: Partial<Idea>;
+  fields: AiField[];
+}
+
+export interface AiPlan {
+  /** Options found in the answer at all, changed or not. */
+  foundCount: number;
+  added: IdeaDraft[];
+  updated: AiUpdate[];
+}
+
+/** What an answer changes in one option, field by field. */
+const planUpdate = (idea: Idea, option: AiOption): AiUpdate => {
+  const next = {
+    title: option.title ?? idea.title,
+    price: mergePrice(idea.price, option.price),
+    qty: option.qty ?? idea.qty,
+    likelihood:
+      option.likelihood === undefined ?
+        idea.likelihood
+      : clampLikelihood(option.likelihood),
+    category: option.category ?? idea.category,
+    notes: mergeNotes(idea.notes, option.notes),
+    links: mergeLinks(idea.links, option.links),
+    variants: mergeVariants(idea.variants, option.variants),
+  };
+  const fields = aiFields.filter((field) => next[field] !== idea[field]);
+  const changes: Partial<Idea> = Object.fromEntries(
+    fields.map((field) => [field, next[field]]),
+  );
+  return { ideaId: idea.id, title: idea.title, changes, fields };
+};
+
+/**
+ * What an AI's answer would do to a card. An option with the id of one on
+ * the card updates it; any other option is added. Nothing is removed, and
+ * whether an option is chosen, researched or bought stays as it is.
+ */
+export const planAiChanges = (recipient: Recipient, answer: string): AiPlan => {
+  const options = readAiOptions(answer);
+  const byId = new Map(recipient.ideas.map((idea) => [idea.id, idea]));
+  const seen = new Set<string>();
+  const added: IdeaDraft[] = [];
+  const updated: AiUpdate[] = [];
+  let foundCount = 0;
+  for (const option of options) {
+    const idea = option.id === undefined ? undefined : byId.get(option.id);
+    // An unknown id, or one already used in this answer, is a new option,
+    // which needs a title.
+    if (idea === undefined || seen.has(idea.id)) {
+      if (option.title !== undefined) {
+        added.push(toDraft(option, option.title));
+        foundCount += 1;
+      }
+      continue;
+    }
+    foundCount += 1;
+    seen.add(idea.id);
+    const update = planUpdate(idea, option);
+    if (update.fields.length > 0) {
+      updated.push(update);
+    }
+  }
+  return { foundCount, added, updated };
 };

@@ -4,7 +4,7 @@ import { describe, test } from 'node:test';
 import {
   AI_FORMAT,
   buildAiPrompt,
-  parseAiOptions,
+  planAiChanges,
   toAiData,
 } from './services/aiExchange.ts';
 import { createRecipient } from './services/recipients.ts';
@@ -22,6 +22,7 @@ const card = createRecipient('Ada', 2026, {
         { id: 'l1', label: '', url: 'shop.example/scarf' },
         { id: 'l2', label: '', url: '' },
       ],
+      notes: 'Soft',
       variants: [{ id: 'v1', title: 'Grey', price: 0, links: [], notes: '' }],
       selected: true,
     }),
@@ -29,15 +30,20 @@ const card = createRecipient('Ada', 2026, {
 });
 
 describe('AI exchange', () => {
-  test('a card becomes the exchange shape: no ids, null for no price', () => {
+  test('a card becomes the exchange shape: no name, ids kept, null for no price', () => {
     const data = toAiData(card);
-    assert.equal(data.person, 'Ada');
     assert.equal(data.budget, 40);
-    assert.equal(data.about, 'Likes green');
+    assert.ok(!JSON.stringify(data).includes('Ada'), 'never the name');
+    assert.equal('about' in data, false, 'no notes unless asked');
+    assert.equal(data.options[0]?.id, 'i1');
+    assert.equal(data.options[0]?.variants[0]?.id, 'v1');
     assert.deepEqual(data.options[0]?.links, ['shop.example/scarf']);
     assert.equal(data.options[0]?.variants[0]?.price, null);
     assert.equal(data.options[0]?.chosen, true);
-    assert.ok(!JSON.stringify(data).includes('"id"'));
+    assert.equal(
+      toAiData(card, { isAboutIncluded: true }).about,
+      'Likes green',
+    );
   });
 
   test('a prompt has the words, the format, and the data when given', () => {
@@ -47,6 +53,13 @@ describe('AI exchange', () => {
     assert.ok(withData.includes(AI_FORMAT));
     assert.ok(withData.includes('"Wool scarf"'));
     assert.ok(!buildAiPrompt('Format this.', labels).includes('Data:'));
+    assert.ok(!withData.includes('Ada'));
+    assert.ok(!withData.includes('Likes green'));
+    assert.ok(
+      buildAiPrompt('Compare.', labels, card, {
+        isAboutIncluded: true,
+      }).includes('Likes green'),
+    );
   });
 
   test('options are read from a code block in a chatty answer', () => {
@@ -72,7 +85,9 @@ describe('AI exchange', () => {
       '```',
       'Anything else?',
     ].join('\n');
-    const [headphones, game, ...rest] = parseAiOptions(answer);
+    const {
+      added: [headphones, game, ...rest],
+    } = planAiChanges(card, answer);
     assert.equal(rest.length, 0, 'the option without a title is skipped');
     assert.equal(headphones?.price, 59.9);
     assert.equal(headphones?.likelihood, 10, 'likelihood is kept within 1-10');
@@ -87,12 +102,100 @@ describe('AI exchange', () => {
   });
 
   test('a bare list or a single option works too; nothing usable is empty', () => {
-    assert.equal(
-      parseAiOptions('[{"title":"Book"},{"title":"Pen"}]').length,
-      2,
+    const read = (answer: string) => planAiChanges(card, answer);
+    assert.equal(read('[{"title":"Book"},{"title":"Pen"}]').added.length, 2);
+    assert.equal(read('{"title":"Book","price":null}').added[0]?.price, 0);
+    assert.equal(read('No JSON here, sorry.').foundCount, 0);
+    assert.equal(read('{"options": "none"}').foundCount, 0);
+  });
+
+  test('a known id updates that option; others are added', () => {
+    const plan = planAiChanges(
+      card,
+      JSON.stringify({
+        options: [
+          {
+            id: 'i1',
+            title: 'Merino scarf',
+            price: null,
+            likelihood: 8,
+            notes: 'Machine washable',
+            links: ['shop.example/scarf', 'other.example/scarf'],
+            chosen: false,
+          },
+          { id: 'made-up', title: 'Gloves' },
+        ],
+      }),
     );
-    assert.equal(parseAiOptions('{"title":"Book","price":null}')[0]?.price, 0);
-    assert.deepEqual(parseAiOptions('No JSON here, sorry.'), []);
-    assert.deepEqual(parseAiOptions('{"options": "none"}'), []);
+    assert.equal(plan.foundCount, 2);
+    assert.deepEqual(
+      plan.added.map(({ title }) => title),
+      ['Gloves'],
+      'an unknown id is a new option',
+    );
+    const [update] = plan.updated;
+    assert.equal(update?.ideaId, 'i1');
+    assert.equal(update?.title, 'Wool scarf');
+    assert.deepEqual(update?.fields, ['title', 'likelihood', 'notes', 'links']);
+    assert.equal(update?.changes.title, 'Merino scarf');
+    assert.equal(update?.changes.price, undefined, 'null keeps the price');
+    assert.equal(
+      update?.changes.notes,
+      'Soft\n\nMachine washable',
+      'notes are added to, not replaced',
+    );
+    assert.deepEqual(
+      update?.changes.links?.map(({ url }) => url),
+      ['shop.example/scarf', '', 'other.example/scarf'],
+      'links are added, none removed',
+    );
+    assert.equal('selected' in (update?.changes ?? {}), false);
+  });
+
+  test('an update by id can send only variants', () => {
+    const plan = planAiChanges(
+      card,
+      JSON.stringify({
+        options: [
+          {
+            id: 'i1',
+            variants: [
+              { id: 'v1', title: 'Grey', price: 19 },
+              { title: 'Navy', price: 22, links: ['shop.example/navy'] },
+            ],
+          },
+        ],
+      }),
+    );
+    assert.equal(plan.added.length, 0);
+    const [update] = plan.updated;
+    assert.deepEqual(update?.fields, ['variants']);
+    assert.deepEqual(
+      update?.changes.variants?.map(({ title, price }) => [title, price]),
+      [
+        ['Grey', 19],
+        ['Navy', 22],
+      ],
+    );
+    assert.equal(
+      update?.changes.variants?.[0]?.id,
+      'v1',
+      'the variant keeps its id',
+    );
+  });
+
+  test('an answer that repeats the card changes nothing', () => {
+    const plan = planAiChanges(card, JSON.stringify(toAiData(card)));
+    assert.equal(plan.foundCount, 1);
+    assert.equal(plan.added.length, 0);
+    assert.equal(plan.updated.length, 0);
+  });
+
+  test('a new option without a title is skipped', () => {
+    const plan = planAiChanges(
+      card,
+      '{"options":[{"variants":[{"title":"X"}]}]}',
+    );
+    assert.equal(plan.foundCount, 0);
   });
 });

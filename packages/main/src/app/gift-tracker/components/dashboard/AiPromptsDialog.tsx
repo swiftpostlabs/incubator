@@ -4,16 +4,18 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import Box from '@swiftpost/elysium/ui/base/Box';
 import Button from '@swiftpost/elysium/ui/base/Button';
+import Checkbox from '@swiftpost/elysium/ui/base/Checkbox';
 import Dialog from '@swiftpost/elysium/ui/base/Dialog';
 import DialogContent from '@swiftpost/elysium/ui/base/DialogContent';
 import DialogTitle from '@swiftpost/elysium/ui/base/DialogTitle';
 import Divider from '@swiftpost/elysium/ui/base/Divider';
+import FormControlLabel from '@swiftpost/elysium/ui/base/FormControlLabel';
 import IconButton from '@swiftpost/elysium/ui/base/IconButton';
 import Stack from '@swiftpost/elysium/ui/base/Stack';
 import Text from '@swiftpost/elysium/ui/base/Text';
 import TextField from '@swiftpost/elysium/ui/base/TextField';
-import { CURRENCY, buildAiPrompt, parseAiOptions } from '../../features/gifts';
-import type { IdeaDraft, Recipient } from '../../features/gifts';
+import { CURRENCY, buildAiPrompt, planAiChanges } from '../../features/gifts';
+import type { AiPlan, Recipient } from '../../features/gifts';
 import { formatMoney } from '../formatMoney';
 import { useGiftTracker } from '../../GiftTrackerContext';
 
@@ -22,36 +24,39 @@ type PromptKind = (typeof promptKinds)[number];
 
 interface Props {
   recipient: Recipient;
-  onAdd: (drafts: IdeaDraft[]) => void;
+  onApply: (plan: AiPlan) => void;
   onClose: () => void;
 }
 
 /**
- * Prompts to copy into any AI chat, and a field for its answer: the options
- * found in it are listed, and added only when asked.
+ * Prompts to copy into any AI chat, and a field for its answer. The prompts
+ * never carry the person's name, and their notes only when ticked. What the
+ * answer would add or update is listed, and applied only when asked.
  */
-const AiPromptsDialog: React.FC<Props> = ({ recipient, onAdd, onClose }) => {
+const AiPromptsDialog: React.FC<Props> = ({ recipient, onApply, onClose }) => {
   const t = useTranslations('giftTracker.ai');
   const tRoot = useTranslations('giftTracker');
   const { notify, runUndoable } = useGiftTracker();
   const [answer, setAnswer] = useState('');
-  // null until the answer is read; then what it held, maybe nothing.
-  const [found, setFound] = useState<IdeaDraft[] | null>(null);
-  const { name, targetBudget } = recipient;
+  // null until the answer is read; then what it would change, maybe nothing.
+  const [plan, setPlan] = useState<AiPlan | null>(null);
+  const [isAboutIncluded, setIsAboutIncluded] = useState(false);
+  const { name, notes, targetBudget } = recipient;
 
   const getPrompt = (kind: PromptKind) => {
     const labels = { format: t('formatLabel'), data: t('dataLabel') };
     const budget = targetBudget > 0 ? formatMoney(targetBudget) : 'none';
     const intro = {
-      data: t('promptData', { name }),
-      compare: t('promptCompare', { name, budget }),
-      format: t('promptFormat', { name }),
+      data: t('promptData'),
+      compare: t('promptCompare', { budget }),
+      format: t('promptFormat'),
     }[kind];
     // The format prompt is for new information, so it leaves the card out.
     return buildAiPrompt(
       intro,
       labels,
       kind === 'format' ? undefined : recipient,
+      { isAboutIncluded },
     );
   };
 
@@ -92,6 +97,26 @@ const AiPromptsDialog: React.FC<Props> = ({ recipient, onAdd, onClose }) => {
           <Text variant="body2" sx={{ color: 'text.secondary' }}>
             {t('help')}
           </Text>
+          {/* It changes what the buttons below copy, so it comes first. */}
+          {notes !== '' && (
+            <FormControlLabel
+              control={
+                <Checkbox
+                  size="small"
+                  checked={isAboutIncluded}
+                  slotProps={{
+                    input: {
+                      'data-testid': 'ai-include-about',
+                    } as React.InputHTMLAttributes<HTMLInputElement>,
+                  }}
+                  onChange={(event) => {
+                    setIsAboutIncluded(event.target.checked);
+                  }}
+                />
+              }
+              label={t('includeAbout')}
+            />
+          )}
           {promptKinds.map((kind) => (
             <Stack
               key={kind}
@@ -129,23 +154,23 @@ const AiPromptsDialog: React.FC<Props> = ({ recipient, onAdd, onClose }) => {
             value={answer}
             onChange={(event) => {
               setAnswer(event.target.value);
-              setFound(null);
+              setPlan(null);
             }}
             slotProps={{ htmlInput: { 'data-testid': 'ai-answer' } }}
           />
-          {found === null ?
+          {plan === null ?
             <Button
               variant="outlined"
               data-testid="ai-read"
               disabled={answer.trim() === ''}
               onClick={() => {
-                setFound(parseAiOptions(answer));
+                setPlan(planAiChanges(recipient, answer));
               }}
               sx={{ alignSelf: 'flex-start' }}
             >
               {t('check')}
             </Button>
-          : found.length === 0 ?
+          : plan.foundCount === 0 ?
             <Text
               role="alert"
               data-testid="ai-none"
@@ -154,34 +179,64 @@ const AiPromptsDialog: React.FC<Props> = ({ recipient, onAdd, onClose }) => {
             >
               {t('none')}
             </Text>
+          : plan.added.length === 0 && plan.updated.length === 0 ?
+            <Text data-testid="ai-no-changes" variant="body2">
+              {t('noChanges')}
+            </Text>
           : <Stack spacing={1} data-testid="ai-found">
-              <Text sx={{ fontWeight: 600 }}>
-                {t('found', { count: found.length })}
-              </Text>
-              <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
-                {found.map((draft, index) => (
-                  <li key={index}>
-                    {draft.title}
-                    {' · '}
-                    {draft.price > 0 ?
-                      formatMoney(draft.price)
-                    : tRoot('idea.noPrice', { currency: CURRENCY })}
-                  </li>
-                ))}
-              </Box>
+              {plan.updated.length > 0 && (
+                <>
+                  <Text sx={{ fontWeight: 600 }}>
+                    {t('updateCount', { count: plan.updated.length })}
+                  </Text>
+                  <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+                    {plan.updated.map((update) => (
+                      <li key={update.ideaId} data-testid="ai-update">
+                        {update.title}
+                        {update.changes.title !== undefined &&
+                          ` → ${update.changes.title}`}
+                        {' · '}
+                        {t('updates', {
+                          fields: update.fields
+                            .map((field) => t(`fields.${field}`))
+                            .join(', '),
+                        })}
+                      </li>
+                    ))}
+                  </Box>
+                </>
+              )}
+              {plan.added.length > 0 && (
+                <>
+                  <Text sx={{ fontWeight: 600 }}>
+                    {t('newCount', { count: plan.added.length })}
+                  </Text>
+                  <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+                    {plan.added.map((draft, index) => (
+                      <li key={index} data-testid="ai-new">
+                        {draft.title}
+                        {' · '}
+                        {draft.price > 0 ?
+                          formatMoney(draft.price)
+                        : tRoot('idea.noPrice', { currency: CURRENCY })}
+                      </li>
+                    ))}
+                  </Box>
+                </>
+              )}
               <Button
                 variant="contained"
-                data-testid="ai-add"
+                data-testid="ai-apply"
                 onClick={() => {
-                  // Several options at once: one tap takes them all back.
-                  runUndoable(t('added', { count: found.length }), () => {
-                    onAdd(found);
+                  // Several changes at once: one tap takes them all back.
+                  runUndoable(t('applied'), () => {
+                    onApply(plan);
                   });
                   onClose();
                 }}
                 sx={{ alignSelf: 'flex-start' }}
               >
-                {t('add', { count: found.length })}
+                {t('apply')}
               </Button>
             </Stack>
           }
