@@ -1,5 +1,13 @@
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
+import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
+import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import IconButton from '@swiftpost/elysium/ui/base/IconButton';
+import ListItemIcon from '@swiftpost/elysium/ui/base/ListItemIcon';
+import ListItemText from '@swiftpost/elysium/ui/base/ListItemText';
+import Menu from '@swiftpost/elysium/ui/base/Menu';
+import MenuItem from '@swiftpost/elysium/ui/base/MenuItem';
 import { importYear } from '../features/gifts';
 import styles from '../GiftTracker.module.css';
 import { useGiftTracker } from '../GiftTrackerContext';
@@ -23,6 +31,9 @@ const YearNavigation: React.FC<Props> = ({ canImport = true }) => {
   } = useGiftTracker();
   // Oldest first, so the entry before is the year before.
   const previousYear = years[years.indexOf(selectedYear) - 1];
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const canImportPrevious = canImport && previousYear !== undefined;
 
   const handleAdd = () => {
     const example = String(Math.max(...years) + 1);
@@ -82,30 +93,60 @@ const YearNavigation: React.FC<Props> = ({ canImport = true }) => {
           {t('add')}
         </button>
       </div>
-      <div className={styles.yearActions}>
-        {canImport && previousYear !== undefined && (
-          <button
-            type="button"
-            className={`${styles.yearTab} ${styles.importBtn}`}
+      <IconButton
+        ref={menuButton}
+        data-testid="year-menu"
+        aria-label={t('menu', { year: String(selectedYear) })}
+        aria-haspopup="menu"
+        aria-expanded={isMenuOpen}
+        onClick={() => {
+          setIsMenuOpen(true);
+        }}
+      >
+        <MoreVertRoundedIcon />
+      </IconButton>
+      <Menu
+        anchorEl={menuButton.current}
+        open={isMenuOpen}
+        // Locking the scroll removes the scrollbar and shifts the page.
+        disableScrollLock
+        onClose={() => {
+          setIsMenuOpen(false);
+        }}
+      >
+        {canImportPrevious && (
+          <MenuItem
+            data-testid="year-import"
             title={t('importHint', { year: String(previousYear) })}
             onClick={() => {
+              setIsMenuOpen(false);
               handleImport(previousYear);
             }}
           >
-            {t('import', { year: String(previousYear) })}
-          </button>
+            <ListItemIcon>
+              <FileDownloadOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>
+              {t('import', { year: String(previousYear) })}
+            </ListItemText>
+          </MenuItem>
         )}
-        <button
-          type="button"
+        <MenuItem
           data-testid="year-delete"
-          className={`${styles.yearTab} ${styles.deleteYearBtn}`}
-          title={t('deleteHint', { year: String(selectedYear) })}
-          onClick={handleDelete}
+          sx={{ color: 'error.main' }}
+          onClick={() => {
+            setIsMenuOpen(false);
+            handleDelete();
+          }}
         >
-          <DeleteOutlineRoundedIcon fontSize="inherit" />{' '}
-          {t('delete', { year: String(selectedYear) })}
-        </button>
-      </div>
+          <ListItemIcon sx={{ color: 'inherit' }}>
+            <DeleteOutlineRoundedIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>
+            {t('delete', { year: String(selectedYear) })}
+          </ListItemText>
+        </MenuItem>
+      </Menu>
     </div>
   );
 };

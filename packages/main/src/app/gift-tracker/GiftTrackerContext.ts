@@ -10,6 +10,7 @@ export interface GiftTrackerState {
   setSelectedYear: (year: number) => void;
   /** Whether people marked as done are shown. */
   showArchived: boolean;
+  setShowArchived: (showArchived: boolean) => void;
   actions: GiftActions;
   /** Runs an action, then shows a message that can undo it. */
   runUndoable: (message: string, action: () => void) => void;

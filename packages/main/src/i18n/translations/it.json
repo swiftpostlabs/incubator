@@ -282,6 +282,7 @@
       "prompt": "Inserisci un anno (es. {example}):",
       "invalid": "Inserisci un anno di quattro cifre.",
       "import": "Importa {year}",
+      "menu": "Altro per il {year}",
       "importHint": "Copia le persone dal {year}",
       "confirmImport": "Importare le persone dal {year}?",
       "imported": "{count, plural, =0 {Ci sono già tutti.} one {Importata # persona.} other {Importate # persone.}}",

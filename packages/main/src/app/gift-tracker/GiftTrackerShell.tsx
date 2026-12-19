@@ -200,8 +200,6 @@ const GiftTrackerShell: React.FC<Props> = ({
                 />
               : undefined
             }
-            showArchived={showArchived}
-            onShowArchivedChange={setShowArchived}
             onExportCsv={() => {
               downloadCsv(
                 getCsvRows(data, (reason) => t(`reasons.${reason}`)),
@@ -234,6 +232,7 @@ const GiftTrackerShell: React.FC<Props> = ({
                 currentYear,
                 setSelectedYear,
                 showArchived,
+                setShowArchived,
                 actions,
                 runUndoable,
               }}
