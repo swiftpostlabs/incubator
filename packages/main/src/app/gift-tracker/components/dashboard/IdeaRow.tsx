@@ -26,6 +26,7 @@ import {
   CATEGORIES,
   CURRENCY,
   VARIANT_TITLE_MAX,
+  byLikelihood,
   createId,
   createVariant,
   getAssignees,
@@ -657,7 +658,7 @@ const IdeaRow: React.FC<Props> = ({
             role="list"
             sx={{ listStyle: 'none', m: 0, mt: 0.5, p: 0 }}
           >
-            {idea.variants.map((variant) => {
+            {byLikelihood(idea.variants).map((variant) => {
               const isChosen = variant.id === idea.chosenVariant;
               return (
                 <Box
