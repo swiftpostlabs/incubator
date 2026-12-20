@@ -594,7 +594,7 @@
     "ai": {
       "open": "AI prompts",
       "title": "AI prompts for {name}",
-      "help": "Copy a prompt into any AI chat. Prompts never include the person's name. Paste the answer below: an option with a known id is updated, the others are added. Nothing is removed.",
+      "help": "Copy a prompt into any AI chat. Prompts never include the person's name. Paste the answer below: an option with a known id is updated, its notes rewritten; the others are added. Nothing is removed, and you see every change before applying it.",
       "data": "Data only",
       "dataText": "The picked options and their format, to give an AI as context.",
       "compare": "Compare",
@@ -616,10 +616,13 @@
       "newCount": "{count, plural, one {# new option} other {# new options}}",
       "updateCount": "{count, plural, one {# option to update} other {# options to update}}",
       "updates": "updates {fields}",
+      "aboutAdded": "Adds to the notes about the person:",
+      "notesOf": "Notes of {title}, replaced:",
       "noChanges": "The answer matches this card: nothing to change.",
       "apply": "Apply",
       "applied": "Applied the AI answer.",
       "fields": {
+        "rejectionReason": "status",
         "title": "title",
         "price": "price",
         "qty": "quantity",

@@ -48,13 +48,21 @@ export const useGifts = (setData: SetGiftData) =>
         setData((data) => recipients.addIdea(data, recipientId, draft, ideaId));
       },
       /** Several at once, so one Undo takes them all back. */
-      /** An AI's answer in one step: its updates, then its new options. */
+      /** An AI's answer in one step: the person's notes, its updates, then its new options. */
       applyAiPlan: (recipientId: string, plan: AiPlan) => {
         setData((data) => {
+          const { about } = plan;
+          const withAbout =
+            about === null ? data : (
+              recipients.updateRecipient(data, recipientId, (r) => ({
+                ...r,
+                notes: about,
+              }))
+            );
           const updated = plan.updated.reduce(
             (next, { ideaId, changes }) =>
               recipients.updateIdea(next, recipientId, ideaId, changes),
-            data,
+            withAbout,
           );
           return plan.added.reduce(
             (next, draft) => recipients.addIdea(next, recipientId, draft),

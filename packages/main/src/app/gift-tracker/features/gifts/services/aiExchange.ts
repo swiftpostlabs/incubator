@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CURRENCY, categoryKeys } from '../constants.ts';
+import { CURRENCY, categoryKeys, rejectionReasonKeys } from '../constants.ts';
 import { createIdeaDraft } from '../types.ts';
 import type {
   Idea,
@@ -10,6 +10,8 @@ import type {
 } from '../types.ts';
 import { guessCategory } from '../utils/category.ts';
 import { createId, createVariant } from '../utils/gifts.ts';
+
+const STATUS_VALUES = rejectionReasonKeys.map((key) => `"${key}"`).join(' | ');
 
 /**
  * The shape gift options take on their way to and from an AI chat. It never
@@ -28,6 +30,8 @@ export const AI_FORMAT = `{
     "qty": number,            // how many; 1 when left out
     "likelihood": number,     // 1-10: how likely the person is to like it
     "category": ${categoryKeys.map((key) => `"${key}"`).join(' | ')},
+    "status": ${STATUS_VALUES},
+                              // "" when still open; otherwise why it is ruled out
     "notes": string,          // Markdown
     "links": string[],        // web addresses, such as shops or reviews
     "variants": [{            // brands, models or shops of the same gift
@@ -38,6 +42,7 @@ export const AI_FORMAT = `{
       "qty": number,          // as for options; the option's when left out
       "likelihood": number,
       "category": string,
+      "status": string,       // as for options
       "links": string[],
       "notes": string
     }],
@@ -50,10 +55,12 @@ How an answer is applied:
   title is not on the option yet. Nothing is ever removed.
 - A title sent in an update renames the option or variant.
 - price: only a number above 0 changes it; null or 0 keeps the old price.
-- notes: added after the old notes. To rewrite them, send new text that contains the old notes
-  in full.
+- notes: replace the old notes, so send them whole, rewritten as they should now read. Leave
+  them out to keep the old ones.
+- about: added after the notes about the person.
+- status: set it to rule an option or variant out, or "" to open it again.
 - links: new addresses are added; none are removed.
-- "about", "budget" and "chosen" are read-only: answers do not change them.
+- "budget" and "chosen" are read-only: answers do not change them.
 - Do not pick the gift, in "chosen" or in notes: rank options and variants by likelihood only.`;
 
 /** No price is stored as 0, which in the exchange is null. */
@@ -89,6 +96,7 @@ export const toAiData = (
       qty: idea.qty,
       likelihood: idea.likelihood,
       category: idea.category,
+      status: idea.rejectionReason,
       notes: idea.notes,
       links: toUrls(idea.links),
       variants: idea.variants
@@ -100,6 +108,7 @@ export const toAiData = (
           qty: variant.qty,
           likelihood: variant.likelihood,
           category: variant.category,
+          status: variant.rejectionReason,
           links: toUrls(variant.links),
           notes: variant.notes,
         })),
@@ -144,6 +153,7 @@ const describing = {
   qty: z.number().int().min(1).catch(1).optional(),
   likelihood: z.number().catch(5).optional(),
   category: z.enum(categoryKeys).optional().catch(undefined),
+  status: z.enum(rejectionReasonKeys).optional().catch(undefined),
 };
 
 const AiVariantSchema = z.object({
@@ -205,8 +215,7 @@ type AiOption = z.infer<typeof AiOptionSchema>;
 type AiVariant = AiOption['variants'][number];
 
 /** The options in an answer, as the AI gave them; fields it left out stay out. */
-const readAiOptions = (answer: string): AiOption[] => {
-  const json = findJson(answer);
+const readAiOptions = (json: unknown): AiOption[] => {
   const list =
     Array.isArray(json) ? json
     : typeof json === 'object' && json !== null && 'options' in json ?
@@ -237,6 +246,7 @@ const toVariant = (
       likelihood: clampLikelihood(variant.likelihood),
     }),
     ...(variant.category !== undefined && { category: variant.category }),
+    ...(variant.status !== undefined && { rejectionReason: variant.status }),
     links: toLinks(variant.links),
     notes: variant.notes ?? '',
   });
@@ -249,6 +259,7 @@ const toDraft = (option: AiOption, title: string): IdeaDraft => {
     qty: option.qty ?? 1,
     likelihood: clampLikelihood(option.likelihood ?? 5),
     category: option.category ?? guessCategory(title),
+    rejectionReason: option.status ?? '',
     notes: option.notes ?? '',
     links: toLinks(option.links),
   };
@@ -261,18 +272,22 @@ const toDraft = (option: AiOption, title: string): IdeaDraft => {
 };
 
 /**
- * Notes are added to, never cut: an answer that keeps the old text replaces
- * it, one already in the notes changes nothing, anything else is appended.
+ * An answer's notes replace the old ones, so a stale verdict can be taken
+ * back; the preview shows both before anything is applied. Empty notes keep
+ * the old ones.
  */
-const mergeNotes = (current: string, incoming: string | undefined) => {
+const replaceNotes = (current: string, incoming: string | undefined) => {
+  const next = incoming?.trim() ?? '';
+  return next === '' || next === current.trim() ? current : next;
+};
+
+/** Text added to the notes, unless they hold it already. */
+const appendNotes = (current: string, incoming: string | undefined) => {
   const next = incoming?.trim() ?? '';
   if (next === '' || current.includes(next)) {
     return current;
   }
-  if (next.includes(current.trim())) {
-    return next;
-  }
-  return `${current.trimEnd()}\n\n${next}`;
+  return current.trim() === '' ? next : `${current.trimEnd()}\n\n${next}`;
 };
 
 /** New addresses are added; the ones there stay. */
@@ -327,7 +342,8 @@ const mergeVariants = (idea: Idea, incoming: AiVariant[]) => {
           existing.likelihood
         : clampLikelihood(variant.likelihood),
       category: variant.category ?? existing.category,
-      notes: mergeNotes(existing.notes, variant.notes),
+      rejectionReason: variant.status ?? existing.rejectionReason,
+      notes: replaceNotes(existing.notes, variant.notes),
       links: mergeLinks(existing.links, variant.links),
     };
     isChanged ||= (Object.keys(next) as Array<keyof Variant>).some(
@@ -348,6 +364,7 @@ export const aiFields = [
   'qty',
   'likelihood',
   'category',
+  'rejectionReason',
   'notes',
   'links',
   'variants',
@@ -360,6 +377,15 @@ export interface AiUpdate {
   title: string;
   changes: Partial<Idea>;
   fields: AiField[];
+  /** Notes the update rewrites, the option's and its variants', to compare. */
+  replacedNotes: ReplacedNotes[];
+}
+
+export interface ReplacedNotes {
+  /** The option's or variant's title. */
+  title: string;
+  before: string;
+  after: string;
 }
 
 export interface AiPlan {
@@ -367,6 +393,8 @@ export interface AiPlan {
   foundCount: number;
   added: IdeaDraft[];
   updated: AiUpdate[];
+  /** The person's notes with the answer's `about` added; null when unchanged. */
+  about: string | null;
 }
 
 /** What an answer changes in one option, field by field. */
@@ -380,7 +408,8 @@ const planUpdate = (idea: Idea, option: AiOption): AiUpdate => {
         idea.likelihood
       : clampLikelihood(option.likelihood),
     category: option.category ?? idea.category,
-    notes: mergeNotes(idea.notes, option.notes),
+    rejectionReason: option.status ?? idea.rejectionReason,
+    notes: replaceNotes(idea.notes, option.notes),
     links: mergeLinks(idea.links, option.links),
     variants: mergeVariants(idea, option.variants),
   };
@@ -388,16 +417,37 @@ const planUpdate = (idea: Idea, option: AiOption): AiUpdate => {
   const changes: Partial<Idea> = Object.fromEntries(
     fields.map((field) => [field, next[field]]),
   );
-  return { ideaId: idea.id, title: idea.title, changes, fields };
+  // New notes on an empty field replace nothing, so they need no comparing.
+  const replacedNotes: ReplacedNotes[] = [
+    { title: idea.title, before: idea.notes, after: next.notes },
+    ...idea.variants.flatMap((variant) => {
+      const after = next.variants.find(({ id }) => id === variant.id)?.notes;
+      return after === undefined ?
+          []
+        : [{ title: variant.title, before: variant.notes, after }];
+    }),
+  ].filter(({ before, after }) => before.trim() !== '' && before !== after);
+  return { ideaId: idea.id, title: idea.title, changes, fields, replacedNotes };
 };
 
 /**
  * What an AI's answer would do to a card. An option with the id of one on
  * the card updates it; any other option is added. Nothing is removed, and
- * whether an option is chosen, researched or bought stays as it is.
+ * whether an option is chosen, researched or bought stays as it is. Its
+ * `about` is added to the person's notes.
  */
 export const planAiChanges = (recipient: Recipient, answer: string): AiPlan => {
-  const options = readAiOptions(answer);
+  const json = findJson(answer);
+  const options = readAiOptions(json);
+  const answerAbout =
+    typeof json === 'object' && json !== null && 'about' in json ?
+      json.about
+    : undefined;
+  const nextAbout = appendNotes(
+    recipient.notes,
+    typeof answerAbout === 'string' ? answerAbout : undefined,
+  );
+  const about = nextAbout === recipient.notes ? null : nextAbout;
   const byId = new Map(recipient.ideas.map((idea) => [idea.id, idea]));
   const seen = new Set<string>();
   const added: IdeaDraft[] = [];
@@ -421,5 +471,11 @@ export const planAiChanges = (recipient: Recipient, answer: string): AiPlan => {
       updated.push(update);
     }
   }
-  return { foundCount, added, updated };
+  // Facts about the person count as found, even with no options.
+  return {
+    foundCount: foundCount + (about === null ? 0 : 1),
+    added,
+    updated,
+    about,
+  };
 };

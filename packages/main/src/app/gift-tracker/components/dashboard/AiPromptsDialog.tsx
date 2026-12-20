@@ -13,12 +13,31 @@ import Stack from '@swiftpost/elysium/ui/base/Stack';
 import Text from '@swiftpost/elysium/ui/base/Text';
 import TextField from '@swiftpost/elysium/ui/base/TextField';
 import { CURRENCY, buildAiPrompt, planAiChanges } from '../../features/gifts';
-import type { AiPlan, Recipient } from '../../features/gifts';
+import type { AiPlan, Recipient, ReplacedNotes } from '../../features/gifts';
 import { formatMoney } from '../formatMoney';
 import { useGiftTracker } from '../../GiftTrackerContext';
 import AiContextPicker, { getDefaultAiContext } from './AiContextPicker';
 
 const promptKinds = ['data', 'compare', 'format'] as const;
+
+/** Notes an answer rewrites: the old text struck through, then the new. */
+const NotesChange: React.FC<ReplacedNotes> = ({ title, before, after }) => {
+  const t = useTranslations('giftTracker.ai');
+  return (
+    <Box
+      data-testid="ai-notes-change"
+      sx={{ mt: 0.5, fontSize: '0.8rem', whiteSpace: 'pre-wrap' }}
+    >
+      <Box sx={{ fontWeight: 600 }}>{t('notesOf', { title })}</Box>
+      <Box component="del" sx={{ display: 'block', color: 'text.secondary' }}>
+        {before}
+      </Box>
+      <Box component="ins" sx={{ display: 'block', textDecoration: 'none' }}>
+        {after}
+      </Box>
+    </Box>
+  );
+};
 type PromptKind = (typeof promptKinds)[number];
 
 interface Props {
@@ -164,7 +183,11 @@ const AiPromptsDialog: React.FC<Props> = ({ recipient, onApply, onClose }) => {
             >
               {t('none')}
             </Text>
-          : plan.added.length === 0 && plan.updated.length === 0 ?
+          : (
+            plan.added.length === 0 &&
+            plan.updated.length === 0 &&
+            plan.about === null
+          ) ?
             <Text data-testid="ai-no-changes" variant="body2">
               {t('noChanges')}
             </Text>
@@ -186,10 +209,24 @@ const AiPromptsDialog: React.FC<Props> = ({ recipient, onApply, onClose }) => {
                             .map((field) => t(`fields.${field}`))
                             .join(', '),
                         })}
+                        {update.replacedNotes.map((notes, index) => (
+                          <NotesChange key={index} {...notes} />
+                        ))}
                       </li>
                     ))}
                   </Box>
                 </>
+              )}
+              {plan.about !== null && (
+                <Box data-testid="ai-about">
+                  <Text sx={{ fontWeight: 600 }}>{t('aboutAdded')}</Text>
+                  <Text
+                    variant="body2"
+                    sx={{ whiteSpace: 'pre-wrap', color: 'text.secondary' }}
+                  >
+                    {plan.about.slice(recipient.notes.trimEnd().length).trim()}
+                  </Text>
+                </Box>
               )}
               {plan.added.length > 0 && (
                 <>
