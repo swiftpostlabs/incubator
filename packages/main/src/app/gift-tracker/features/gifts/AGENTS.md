@@ -4,7 +4,12 @@ The gift tracker's data, rules, and statistics. It adds to `app/gift-tracker/AGE
 
 - `GiftData` in `types.ts` is everything the page saves. `parseGiftData` is the only way in: it
   accepts the current shape, older saves, and backups of the original app (v43). It returns null when
-  a list, name, or id is missing or damaged, and gives details such as a price a default. A new field needs a default there and a test that older data still loads.
+  a list, name, or id is missing or damaged, or `schemaVersion` is newer than the page, and gives
+  details such as a price a default. A new field needs a default there and a test that older data
+  still loads.
+- Saved data carries `schemaVersion`. When older pages would drop or misread a change, raise
+  `GIFT_SCHEMA_VERSION` and add a step under the new number in `migrations` in `parseGiftData.ts`,
+  with a test that data of the version before still loads. Drive's file version is the same number.
 - `services/` holds pure functions from `GiftData` to new `GiftData`; `hooks/useGifts.ts` only
   exposes them as actions. Never change data in place: Undo and Drive sync keep earlier copies.
 - Given gifts are `ideas` under a recipient, and only selected ones count as spending.

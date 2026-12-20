@@ -1,3 +1,4 @@
+import { GIFT_SCHEMA_VERSION } from '../types.ts';
 import type { GiftData, Recipient } from '../types.ts';
 import { isSameName, withChosenPrice } from '../utils/gifts.ts';
 import { getSourceId } from './groups.ts';
@@ -77,6 +78,7 @@ const adoptCard = (local: Recipient, remote: Recipient): Recipient => ({
  */
 const align = ({ base, local, remote }: Copies) => {
   const before: GiftData = base ?? {
+    schemaVersion: GIFT_SCHEMA_VERSION,
     recipients: [],
     budgetOffsets: {},
     manualYears: [],

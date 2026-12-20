@@ -93,7 +93,14 @@ export const ReceivedGiftSchema = z.object({
   notes: looseText,
 });
 
+/**
+ * The version of the saved data's shape. `parseGiftData` migrates older data
+ * step by step; raise this with each new step.
+ */
+export const GIFT_SCHEMA_VERSION = 6;
+
 export const GiftDataSchema = z.object({
+  schemaVersion: z.literal(GIFT_SCHEMA_VERSION),
   recipients: z.array(RecipientSchema),
   /**
    * Per year, what the user added to or took from the estimate of the cards'
