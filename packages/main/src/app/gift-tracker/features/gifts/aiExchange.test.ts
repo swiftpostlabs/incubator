@@ -212,4 +212,25 @@ describe('AI exchange', () => {
     );
     assert.equal(plan.foundCount, 0);
   });
+
+  test('variants carry their own likelihood; a new one starts from its option', () => {
+    const plan = planAiChanges(
+      card,
+      JSON.stringify({
+        options: [
+          {
+            id: 'i1',
+            variants: [
+              { id: 'v1', title: 'Grey', likelihood: 12 },
+              { title: 'Navy' },
+            ],
+          },
+        ],
+      }),
+    );
+    const [grey, navy] = plan.updated[0]?.changes.variants ?? [];
+    assert.equal(grey?.likelihood, 10, 'kept within 1-10');
+    assert.equal(navy?.likelihood, card.ideas[0]?.likelihood);
+    assert.equal(navy?.rejectionReason, '');
+  });
 });

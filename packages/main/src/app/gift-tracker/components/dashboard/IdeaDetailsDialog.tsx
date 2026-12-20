@@ -27,6 +27,7 @@ import {
   VARIANT_TITLE_MAX,
   categoryKeys,
   createId,
+  createVariant,
   getAssignees,
   rejectionReasonKeys,
 } from '../../features/gifts';
@@ -354,7 +355,12 @@ const IdeaDetailsDialog: React.FC<Props> = ({
     update({
       variants: [
         ...idea.variants.slice(0, index + 1),
-        { ...variant, id: createId(), links: [] },
+        // A similar item: what happened to this one is not copied.
+        createVariant(variant, {
+          title: variant.title,
+          price: variant.price,
+          notes: variant.notes,
+        }),
         ...idea.variants.slice(index + 1),
       ],
     });
@@ -648,13 +654,7 @@ const IdeaDetailsDialog: React.FC<Props> = ({
                     update({
                       variants: [
                         ...idea.variants,
-                        {
-                          id: createId(),
-                          title,
-                          price: 0,
-                          links: [],
-                          notes: '',
-                        },
+                        createVariant(idea, { title }),
                       ],
                     });
                   }

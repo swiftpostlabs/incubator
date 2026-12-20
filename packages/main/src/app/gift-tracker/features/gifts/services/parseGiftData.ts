@@ -1,15 +1,18 @@
 import { z } from 'zod';
 import {
+  describingFieldKeys,
   GIFT_SCHEMA_VERSION,
   GiftDataSchema,
   RecipientSchema,
+  sharedFieldKeys,
 } from '../types.ts';
 import type { GiftData } from '../types.ts';
 import { getBudgetEstimate } from '../utils/budget.ts';
 import {
   getAssignees,
+  mapAssignees,
   membersFromName,
-  withChosenPrice,
+  withChosenVariant,
 } from '../utils/gifts.ts';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -105,6 +108,55 @@ const upgradeUnversioned = (data: Record<string, unknown>) => {
   };
 };
 
+const mapIdeas = (
+  data: Record<string, unknown>,
+  change: (idea: Record<string, unknown>) => unknown,
+) => ({
+  ...data,
+  recipients:
+    Array.isArray(data.recipients) ?
+      data.recipients.map((recipient: unknown) =>
+        isRecord(recipient) && Array.isArray(recipient.ideas) ?
+          {
+            ...recipient,
+            ideas: recipient.ideas.map((idea: unknown) =>
+              isRecord(idea) ? change(idea) : idea,
+            ),
+          }
+        : recipient,
+      )
+    : data.recipients,
+});
+
+/**
+ * Version 7 gave variants the option's fields. Every variant takes those that
+ * describe the item from its option; the chosen one also takes what happened
+ * to it (bought, rejected, enjoyed), which the option held for it.
+ */
+const fillVariants = (data: Record<string, unknown>) =>
+  mapIdeas(data, (idea) => {
+    if (!Array.isArray(idea.variants)) {
+      return idea;
+    }
+    const pick = (keys: readonly string[]) =>
+      Object.fromEntries(
+        keys.filter((key) => key in idea).map((key) => [key, idea[key]]),
+      );
+    const describing = pick(describingFieldKeys);
+    const shared = pick(sharedFieldKeys);
+    return {
+      ...idea,
+      variants: idea.variants.map((variant: unknown) =>
+        isRecord(variant) ?
+          {
+            ...(variant.id === idea.chosenVariant ? shared : describing),
+            ...variant,
+          }
+        : variant,
+      ),
+    };
+  });
+
 /**
  * Each step turns saved data of the version before into the version it is
  * listed under. Add a step, and raise `GIFT_SCHEMA_VERSION`, whenever the
@@ -112,6 +164,7 @@ const upgradeUnversioned = (data: Record<string, unknown>) => {
  */
 const migrations: Record<number, (data: Record<string, unknown>) => unknown> = {
   6: upgradeUnversioned,
+  7: fillVariants,
 };
 
 /** Brings saved data up to `GIFT_SCHEMA_VERSION`, or null if it cannot. */
@@ -156,12 +209,15 @@ export const parseGiftData = (value: unknown): GiftData | null => {
     recipients: result.data.recipients.map((recipient) => ({
       ...recipient,
       ideas: recipient.ideas.map((idea) =>
-        // A chosen variant sets the price; data from elsewhere may not agree,
-        // and every total reads the option's own price.
-        withChosenPrice({
-          ...idea,
-          assignees: idea.assignees && getAssignees(idea, recipient.members),
-        }),
+        // A chosen variant sets the option's fields; data from elsewhere may
+        // not agree, and every total reads the option alone.
+        withChosenVariant(
+          mapAssignees(
+            idea,
+            (assignees) =>
+              assignees && getAssignees({ assignees }, recipient.members),
+          ),
+        ),
       ),
     })),
   };

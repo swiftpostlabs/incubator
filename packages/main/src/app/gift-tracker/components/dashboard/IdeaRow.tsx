@@ -27,6 +27,7 @@ import {
   CURRENCY,
   VARIANT_TITLE_MAX,
   createId,
+  createVariant,
   getAssignees,
   getCost,
   getMainLink,
@@ -275,15 +276,10 @@ const IdeaRow: React.FC<Props> = ({
       label: t('idea.addVariant'),
       icon: <LayersOutlinedIcon fontSize="small" />,
       onClick: () => {
-        const variantId = createId();
-        onChange({
-          variants: [
-            ...idea.variants,
-            { id: variantId, title: '', price: 0, links: [], notes: '' },
-          ],
-        });
-        newVariantId.current = variantId;
-        setEditing({ variantId, field: 'title' });
+        const variant = createVariant(idea);
+        onChange({ variants: [...idea.variants, variant] });
+        newVariantId.current = variant.id;
+        setEditing({ variantId: variant.id, field: 'title' });
       },
     },
   ];

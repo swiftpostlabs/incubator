@@ -1,6 +1,6 @@
 import { GIFT_SCHEMA_VERSION } from '../types.ts';
 import type { GiftData, Recipient } from '../types.ts';
-import { isSameName, withChosenPrice } from '../utils/gifts.ts';
+import { isSameName, mapAssignees, withChosenVariant } from '../utils/gifts.ts';
 import { getSourceId } from './groups.ts';
 
 interface Copies {
@@ -64,11 +64,13 @@ const adoptCard = (local: Recipient, remote: Recipient): Recipient => ({
   id: remote.id,
   name: isSameName(local.name, remote.name) ? remote.name : local.name,
   members: remote.members,
-  ideas: local.ideas.map((idea) => ({
-    ...idea,
-    assignees:
-      idea.assignees?.map((name) => findSameName(remote.members, name)) ?? null,
-  })),
+  ideas: local.ideas.map((idea) =>
+    mapAssignees(
+      idea,
+      (assignees) =>
+        assignees?.map((name) => findSameName(remote.members, name)) ?? null,
+    ),
+  ),
 });
 
 /**
@@ -309,7 +311,7 @@ export const giftMergeRules = {
               // The chosen variant and its price may come from different devices.
               return {
                 ...reopened,
-                ideas: reopened.ideas.map(withChosenPrice),
+                ideas: reopened.ideas.map(withChosenVariant),
               };
             }),
             ...Object.values(regrouped).flatMap(({ cards }) => cards),

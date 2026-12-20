@@ -1,4 +1,9 @@
-import type { Idea, Recipient } from '../types.ts';
+import {
+  describingFieldKeys,
+  sharedFieldKeys,
+  VariantSchema,
+} from '../types.ts';
+import type { Idea, Recipient, Variant } from '../types.ts';
 
 /** Splits "Ada & Bruno", "Ada, Bruno", "Ada and Bruno" or "Ada e Bruno". */
 export const splitNames = (name: string): string[] =>
@@ -86,16 +91,76 @@ export const toSafeUrl = (url: string): string | null => {
   }
 };
 
-/** The idea with its chosen variant's price, or with no choice if that variant is gone. */
-export const withChosenPrice = (idea: Idea): Idea => {
+const pickFields = <TKey extends keyof Idea>(
+  source: Partial<Idea>,
+  keys: readonly TKey[],
+): Partial<Pick<Idea, TKey>> =>
+  Object.fromEntries(
+    keys.filter((key) => key in source).map((key) => [key, source[key]]),
+  ) as Partial<Pick<Idea, TKey>>;
+
+/**
+ * The idea with its chosen variant's shared fields (price, likelihood, dates…),
+ * or with no choice if that variant is gone. Every total and statistic reads
+ * the idea alone.
+ */
+export const withChosenVariant = (idea: Idea): Idea => {
   if (idea.chosenVariant === '') {
     return idea;
   }
   const chosen = idea.variants.find(({ id }) => id === idea.chosenVariant);
   return chosen === undefined ?
       { ...idea, chosenVariant: '' }
-    : { ...idea, price: chosen.price };
+    : { ...idea, ...pickFields(chosen, sharedFieldKeys) };
 };
+
+/**
+ * Applies changes to an idea and keeps its chosen variant in step: a shared
+ * field changed on the idea is written to that variant too, and the variant's
+ * values then become the idea's. Choosing a variant, or editing the chosen
+ * one, so sets the idea's fields.
+ */
+export const applyIdeaChanges = (idea: Idea, changes: Partial<Idea>): Idea => {
+  const next = { ...idea, ...changes };
+  const shared = pickFields(changes, sharedFieldKeys);
+  if (next.chosenVariant === '' || Object.keys(shared).length === 0) {
+    return withChosenVariant(next);
+  }
+  return withChosenVariant({
+    ...next,
+    variants: next.variants.map((variant) =>
+      variant.id === next.chosenVariant ? { ...variant, ...shared } : variant,
+    ),
+  });
+};
+
+/**
+ * The idea with every assignee list changed, its variants' too: who it is for
+ * changes when people move between cards, whichever variant is chosen.
+ */
+export const mapAssignees = (
+  idea: Idea,
+  change: (assignees: string[] | null) => string[] | null,
+): Idea => ({
+  ...idea,
+  assignees: change(idea.assignees),
+  variants: idea.variants.map((variant) => ({
+    ...variant,
+    assignees: change(variant.assignees),
+  })),
+});
+
+/** A new variant of an idea, starting with the fields that describe the item. */
+export const createVariant = (
+  idea: Partial<Idea>,
+  fields: Partial<Variant> = {},
+): Variant =>
+  VariantSchema.parse({
+    ...pickFields(idea, describingFieldKeys),
+    id: createId(),
+    title: '',
+    ...fields,
+  });
 
 /** The address to open for an idea: its chosen variant's first safe link, else its own. */
 export const getMainLink = (idea: Idea): string | null => {

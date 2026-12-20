@@ -22,28 +22,14 @@ export const LinkSchema = z.object({
   url: looseText,
 });
 
-/** One of the similar items an idea stands for, such as a brand or a model. */
-export const VariantSchema = z.object({
-  id: z.string(),
-  title: looseText,
-  price: looseNumber(0),
-  links: z.array(LinkSchema).catch([]),
-  /** Markdown. */
-  notes: looseText,
-});
-
-export const IdeaSchema = z.object({
-  id: z.string(),
-  title: z.string(),
+/**
+ * The fields an idea and each of its variants both have. The chosen variant's
+ * values are the idea's; see `applyIdeaChanges`.
+ */
+const sharedFields = {
   /** Unit price. */
   price: looseNumber(0),
   qty: looseNumber(1),
-  links: z.array(LinkSchema).catch([]),
-  /** Markdown. */
-  notes: looseText,
-  variants: z.array(VariantSchema).catch([]),
-  /** The id of the chosen variant, or ''. Its price is the idea's price. */
-  chosenVariant: looseText,
   /** How much they liked it, 1-10; 0 means not rated. */
   appreciation: looseNumber(0),
   /** How likely they are to like it, 1-10. */
@@ -55,9 +41,49 @@ export const IdeaSchema = z.object({
   deliveryDate: looseText,
   /** Members this idea is for; null means everyone on the card. */
   assignees: z.array(z.string()).nullable().catch(null),
-  selected: z.boolean().catch(false),
   /** Information collected, not just an idea jotted down. */
   isResearched: z.boolean().catch(false),
+};
+
+/** Fields an idea and its variants share, in a fixed order. */
+export const sharedFieldKeys = Object.keys(sharedFields) as Array<
+  keyof typeof sharedFields
+>;
+
+/**
+ * Shared fields that describe the item, so a new variant starts with the
+ * idea's. The others record what happened to it, which belongs to one
+ * variant only.
+ */
+export const describingFieldKeys = [
+  'qty',
+  'likelihood',
+  'category',
+  'assignees',
+  'isResearched',
+] as const satisfies ReadonlyArray<keyof typeof sharedFields>;
+
+/** One of the similar items an idea stands for, such as a brand or a model. */
+export const VariantSchema = z.object({
+  id: z.string(),
+  title: looseText,
+  ...sharedFields,
+  links: z.array(LinkSchema).catch([]),
+  /** Markdown. */
+  notes: looseText,
+});
+
+export const IdeaSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  ...sharedFields,
+  links: z.array(LinkSchema).catch([]),
+  /** Markdown. */
+  notes: looseText,
+  variants: z.array(VariantSchema).catch([]),
+  /** The id of the chosen variant, or ''. Its shared fields are the idea's. */
+  chosenVariant: looseText,
+  selected: z.boolean().catch(false),
 });
 
 export const RecipientSchema = z.object({
@@ -97,7 +123,7 @@ export const ReceivedGiftSchema = z.object({
  * The version of the saved data's shape. `parseGiftData` migrates older data
  * step by step; raise this with each new step.
  */
-export const GIFT_SCHEMA_VERSION = 6;
+export const GIFT_SCHEMA_VERSION = 7;
 
 export const GiftDataSchema = z.object({
   schemaVersion: z.literal(GIFT_SCHEMA_VERSION),
