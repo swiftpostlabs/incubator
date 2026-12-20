@@ -233,4 +233,46 @@ describe('AI exchange', () => {
     assert.equal(navy?.likelihood, card.ideas[0]?.likelihood);
     assert.equal(navy?.rejectionReason, '');
   });
+
+  test('a variant update by id needs no title', () => {
+    const plan = planAiChanges(
+      card,
+      JSON.stringify({
+        options: [{ id: 'i1', variants: [{ id: 'v1', likelihood: 9 }] }],
+      }),
+    );
+    const variants = plan.updated[0]?.changes.variants ?? [];
+    assert.deepEqual(
+      variants.map(({ id, title, likelihood }) => [id, title, likelihood]),
+      [['v1', 'Grey', 9]],
+    );
+  });
+
+  test('a variant without an id updates the one with its title', () => {
+    const plan = planAiChanges(
+      card,
+      JSON.stringify({
+        options: [
+          {
+            id: 'i1',
+            variants: [
+              { title: ' grey ', price: 18 },
+              { title: 'Grey', price: 30 },
+              { likelihood: 3 },
+            ],
+          },
+        ],
+      }),
+    );
+    const variants = plan.updated[0]?.changes.variants ?? [];
+    assert.deepEqual(
+      variants.map(({ id, title, price }) => [id === 'v1', title, price]),
+      [
+        [true, 'grey', 18],
+        // The card has one Grey: a second one in the answer is new.
+        [false, 'Grey', 30],
+      ],
+      'a new variant without a title is left out',
+    );
+  });
 });
