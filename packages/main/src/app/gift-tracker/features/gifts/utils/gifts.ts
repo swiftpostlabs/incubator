@@ -150,6 +150,13 @@ export const mapAssignees = (
   })),
 });
 
+/**
+ * Variants as shown: most likely to please first, so the list reads as a
+ * ranking. Ties keep the order they were added in; the data keeps it too.
+ */
+export const byLikelihood = (variants: Variant[]): Variant[] =>
+  [...variants].sort((a, b) => b.likelihood - a.likelihood);
+
 /** A new variant of an idea, starting with the fields that describe the item. */
 export const createVariant = (
   idea: Partial<Idea>,

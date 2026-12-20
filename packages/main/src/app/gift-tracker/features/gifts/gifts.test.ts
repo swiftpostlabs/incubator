@@ -25,7 +25,11 @@ import { getHistory } from './statistics/history.ts';
 import { getHallOfFame, getYearlyStats } from './statistics/yearly.ts';
 import { GIFT_SCHEMA_VERSION, IdeaSchema, VariantSchema } from './types.ts';
 import { guessCategory } from './utils/category.ts';
-import { createVariant, getVariantPriceRange } from './utils/gifts.ts';
+import {
+  byLikelihood,
+  createVariant,
+  getVariantPriceRange,
+} from './utils/gifts.ts';
 import type { GiftData, Idea, ReceivedGiftDraft, Recipient } from './types.ts';
 import {
   getChanges,
@@ -983,5 +987,24 @@ describe('variant fields', () => {
     ]);
     const copy = parseGiftData(data)?.recipients[1].ideas[0];
     assert.equal(copy?.assignees, null);
+  });
+});
+
+describe('variant order', () => {
+  test('most likely first; ties keep the order they were added in', () => {
+    const variants = [
+      VariantSchema.parse({ id: 'a', likelihood: 4 }),
+      VariantSchema.parse({ id: 'b', likelihood: 9 }),
+      VariantSchema.parse({ id: 'c', likelihood: 4 }),
+    ];
+    assert.deepEqual(
+      byLikelihood(variants).map(({ id }) => id),
+      ['b', 'a', 'c'],
+    );
+    assert.deepEqual(
+      variants.map(({ id }) => id),
+      ['a', 'b', 'c'],
+      'the data keeps its order',
+    );
   });
 });

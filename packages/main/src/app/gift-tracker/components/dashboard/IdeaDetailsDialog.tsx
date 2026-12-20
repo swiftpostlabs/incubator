@@ -28,6 +28,7 @@ import {
   CURRENCY,
   VARIANT_TITLE_MAX,
   categoryKeys,
+  byLikelihood,
   createId,
   createVariant,
   getAssignees,
@@ -770,7 +771,7 @@ const IdeaDetailsDialog: React.FC<Props> = ({
             title={t('details.variants')}
             hint={t('details.variantsHelp')}
           >
-            {idea.variants.map((variant) => {
+            {byLikelihood(idea.variants).map((variant) => {
               const isChosen = variant.id === idea.chosenVariant;
               return (
                 <Stack
