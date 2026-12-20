@@ -594,7 +594,7 @@
     "ai": {
       "open": "Prompt per l'IA",
       "title": "Prompt per l'IA: {name}",
-      "help": "Copia un prompt in qualsiasi chat con un’IA. I prompt non contengono mai il nome della persona. Incolla la risposta qui sotto: un’opzione con un id noto viene aggiornata, le altre vengono aggiunte. Non si elimina nulla.",
+      "help": "Copia un prompt in qualsiasi chat con un’IA. I prompt non contengono mai il nome della persona. Incolla la risposta qui sotto: un’opzione con un id noto viene aggiornata, con le note riscritte; le altre vengono aggiunte. Non si elimina nulla, e vedi ogni modifica prima di applicarla.",
       "data": "Solo dati",
       "dataText": "Le opzioni scelte e il loro formato, da dare a un’IA come contesto.",
       "compare": "Confronta",
@@ -616,10 +616,13 @@
       "newCount": "{count, plural, one {# nuova opzione} other {# nuove opzioni}}",
       "updateCount": "{count, plural, one {# opzione da aggiornare} other {# opzioni da aggiornare}}",
       "updates": "aggiorna {fields}",
+      "aboutAdded": "Aggiunge alle note sulla persona:",
+      "notesOf": "Note di {title}, sostituite:",
       "noChanges": "La risposta coincide con questa scheda: niente da cambiare.",
       "apply": "Applica",
       "applied": "Risposta dell’IA applicata.",
       "fields": {
+        "rejectionReason": "stato",
         "title": "titolo",
         "price": "prezzo",
         "qty": "quantità",

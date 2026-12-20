@@ -155,9 +155,12 @@ describe('AI exchange', () => {
     assert.equal(update?.changes.price, undefined, 'null keeps the price');
     assert.equal(
       update?.changes.notes,
-      'Soft\n\nMachine washable',
-      'notes are added to, not replaced',
+      'Machine washable',
+      'notes are replaced, so a stale verdict can go',
     );
+    assert.deepEqual(update?.replacedNotes, [
+      { title: 'Wool scarf', before: 'Soft', after: 'Machine washable' },
+    ]);
     assert.deepEqual(
       update?.changes.links?.map(({ url }) => url),
       ['shop.example/scarf', '', 'other.example/scarf'],
@@ -274,5 +277,45 @@ describe('AI exchange', () => {
       ],
       'a new variant without a title is left out',
     );
+  });
+
+  test('status goes out and comes back, on options and variants', () => {
+    const data = toAiData(card);
+    assert.equal(data.options[0]?.status, '');
+    const plan = planAiChanges(
+      card,
+      JSON.stringify({
+        options: [
+          {
+            id: 'i1',
+            status: 'hasIt',
+            variants: [{ id: 'v1', status: 'disliked' }],
+          },
+          { title: 'Mug', status: 'nonsense' },
+        ],
+      }),
+    );
+    const [update] = plan.updated;
+    assert.equal(update?.changes.rejectionReason, 'hasIt');
+    assert.equal(update?.changes.variants?.[0]?.rejectionReason, 'disliked');
+    assert.equal(
+      plan.added[0]?.rejectionReason,
+      '',
+      'an unknown status is none',
+    );
+  });
+
+  test('about is added to the notes about the person', () => {
+    const plan = planAiChanges(
+      card,
+      JSON.stringify({ about: 'Loves a TV series about chess', options: [] }),
+    );
+    assert.equal(plan.about, 'Likes green\n\nLoves a TV series about chess');
+    assert.equal(plan.foundCount, 1);
+    const again = planAiChanges(
+      card,
+      JSON.stringify({ about: 'Likes green', options: [] }),
+    );
+    assert.equal(again.about, null, 'what is there already changes nothing');
   });
 });
