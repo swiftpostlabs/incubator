@@ -2,6 +2,8 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import ExpandLessRoundedIcon from '@mui/icons-material/ExpandLessRounded';
+import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import RadioButtonCheckedRoundedIcon from '@mui/icons-material/RadioButtonCheckedRounded';
 import RadioButtonUncheckedRoundedIcon from '@mui/icons-material/RadioButtonUncheckedRounded';
 import { useState } from 'react';
@@ -302,6 +304,260 @@ const ScoreSlider: React.FC<ScoreSliderProps> = ({
   );
 };
 
+type Outcome = Pick<
+  Idea,
+  'rejectionReason' | 'appreciation' | 'boughtDate' | 'deliveryDate'
+>;
+
+interface OutcomeFieldsProps {
+  values: Outcome;
+  onChange: (changes: Partial<Outcome>) => void;
+  /** `details` for the option's own fields, `variant-field` for a variant's. */
+  testIdPrefix: string;
+}
+
+/** What happened to an option or a variant: ruled out, enjoyed, bought, given. */
+const OutcomeFields: React.FC<OutcomeFieldsProps> = ({
+  values,
+  onChange,
+  testIdPrefix,
+}) => {
+  const t = useTranslations('giftTracker');
+  return (
+    <Stack spacing={2}>
+      <TextField
+        select
+        size="small"
+        label={t('form.status')}
+        value={values.rejectionReason}
+        onChange={(event) => {
+          onChange({
+            rejectionReason: event.target.value as RejectionReasonKey,
+          });
+        }}
+        slotProps={{
+          select: { native: true },
+          htmlInput: { 'data-testid': `${testIdPrefix}-status` },
+          inputLabel: { shrink: true },
+        }}
+      >
+        {rejectionReasonKeys.map((key) => (
+          <option key={key} value={key}>
+            {t(`reasons.${key || 'active'}`)}
+          </option>
+        ))}
+      </TextField>
+      <ScoreSlider
+        value={values.appreciation}
+        min={0}
+        label={t('form.score')}
+        valueText={
+          values.appreciation > 0 ?
+            `${values.appreciation}/10`
+          : t('notAvailable')
+        }
+        testId={`${testIdPrefix}-score`}
+        onSave={(appreciation) => {
+          onChange({ appreciation });
+        }}
+      />
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+          gap: 1,
+        }}
+      >
+        {/* Bought first, then given: the order they happen in. */}
+        <TextField
+          type="date"
+          size="small"
+          label={t('form.boughtOn')}
+          value={values.boughtDate}
+          onChange={(event) => {
+            onChange({ boughtDate: event.target.value });
+          }}
+          slotProps={{
+            htmlInput: { 'data-testid': `${testIdPrefix}-bought-date` },
+            inputLabel: { shrink: true },
+          }}
+        />
+        <TextField
+          type="date"
+          size="small"
+          label={t('form.givenOn')}
+          value={values.deliveryDate}
+          onChange={(event) => {
+            onChange({ deliveryDate: event.target.value });
+          }}
+          slotProps={{
+            htmlInput: { 'data-testid': `${testIdPrefix}-given-date` },
+            inputLabel: { shrink: true },
+          }}
+        />
+      </Box>
+    </Stack>
+  );
+};
+
+interface AssigneeChecksProps {
+  assignees: Idea['assignees'];
+  members: string[];
+  onChange: (assignees: Idea['assignees']) => void;
+  testId: string;
+}
+
+/** Who of a group it is for; nobody ticked means the same as everybody. */
+const AssigneeChecks: React.FC<AssigneeChecksProps> = ({
+  assignees,
+  members,
+  onChange,
+  testId,
+}) => {
+  const ticked = getAssignees({ assignees }, members);
+  const toggle = (name: string) => {
+    const next =
+      ticked.includes(name) ?
+        ticked.filter((other) => other !== name)
+      : [...ticked, name];
+    onChange(
+      next.length === 0 || next.length === members.length ?
+        null
+      : members.filter((member) => next.includes(member)),
+    );
+  };
+  return (
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2 }}>
+      {members.map((member) => (
+        <FormControlLabel
+          key={member}
+          label={member}
+          control={
+            <Checkbox
+              size="small"
+              checked={ticked.includes(member)}
+              onChange={() => {
+                toggle(member);
+              }}
+              slotProps={{
+                input: {
+                  'data-testid': testId,
+                  'data-name': member,
+                } as object,
+              }}
+            />
+          }
+        />
+      ))}
+    </Box>
+  );
+};
+
+interface VariantFieldsProps {
+  variant: Variant;
+  members: string[];
+  onChange: (changes: Partial<Variant>) => void;
+}
+
+/**
+ * A variant's own quantity, likelihood, category and what happened to it,
+ * folded away until asked for. On the chosen variant they are the option's.
+ */
+const VariantFields: React.FC<VariantFieldsProps> = ({
+  variant,
+  members,
+  onChange,
+}) => {
+  const t = useTranslations('giftTracker');
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <Stack spacing={2}>
+      <Button
+        size="small"
+        color="inherit"
+        data-testid="variant-more"
+        aria-expanded={isOpen}
+        startIcon={
+          isOpen ? <ExpandLessRoundedIcon /> : <ExpandMoreRoundedIcon />
+        }
+        onClick={() => {
+          setIsOpen(!isOpen);
+        }}
+        sx={{ alignSelf: 'flex-start', color: 'text.secondary' }}
+      >
+        {t(isOpen ? 'details.variantLess' : 'details.variantMore')}
+      </Button>
+      {isOpen && (
+        <Stack spacing={2} data-testid="variant-fields">
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 2fr)',
+              gap: 1,
+            }}
+          >
+            <AutoField
+              value={String(variant.qty)}
+              onSave={(text) => {
+                onChange({ qty: parseInt(text, 10) });
+              }}
+              isValid={(text) => parseInt(text, 10) >= 1}
+              label={t('form.qty')}
+              testId="variant-field-qty"
+              inputMode="numeric"
+            />
+            <TextField
+              select
+              size="small"
+              label={t('form.category')}
+              value={variant.category}
+              onChange={(event) => {
+                onChange({ category: event.target.value as CategoryKey });
+              }}
+              slotProps={{
+                select: { native: true },
+                htmlInput: { 'data-testid': 'variant-field-category' },
+                inputLabel: { shrink: true },
+              }}
+            >
+              {categoryKeys.map((key) => (
+                <option key={key} value={key}>
+                  {CATEGORIES[key].icon} {t(`categories.${key}`)}
+                </option>
+              ))}
+            </TextField>
+          </Box>
+          <ScoreSlider
+            value={variant.likelihood}
+            min={1}
+            label={t('form.likelihood')}
+            valueText={`${variant.likelihood}/10`}
+            testId="variant-field-likelihood"
+            onSave={(likelihood) => {
+              onChange({ likelihood });
+            }}
+          />
+          <OutcomeFields
+            values={variant}
+            onChange={onChange}
+            testIdPrefix="variant-field"
+          />
+          {members.length > 1 && (
+            <AssigneeChecks
+              assignees={variant.assignees}
+              members={members}
+              onChange={(assignees) => {
+                onChange({ assignees });
+              }}
+              testId="variant-field-assignee"
+            />
+          )}
+        </Stack>
+      )}
+    </Stack>
+  );
+};
+
 interface Props {
   recipientId: string;
   idea: Idea;
@@ -324,7 +580,6 @@ const IdeaDetailsDialog: React.FC<Props> = ({
   const theme = useTheme();
   const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
   const [isAddingVariant, setIsAddingVariant] = useState(false);
-  const assignees = getAssignees(idea, members);
   const chosen = idea.variants.find(({ id }) => id === idea.chosenVariant);
 
   const update = (changes: Partial<Idea>) => {
@@ -363,20 +618,6 @@ const IdeaDetailsDialog: React.FC<Props> = ({
         }),
         ...idea.variants.slice(index + 1),
       ],
-    });
-  };
-
-  const toggleAssignee = (name: string) => {
-    const next =
-      assignees.includes(name) ?
-        assignees.filter((other) => other !== name)
-      : [...assignees, name];
-    // Nobody ticked means the same as everybody ticked.
-    update({
-      assignees:
-        next.length === 0 || next.length === members.length ?
-          null
-        : members.filter((member) => next.includes(member)),
     });
   };
 
@@ -628,6 +869,13 @@ const IdeaDetailsDialog: React.FC<Props> = ({
                       updateVariant(variant.id, { links });
                     }}
                   />
+                  <VariantFields
+                    variant={variant}
+                    members={members}
+                    onChange={(changes) => {
+                      updateVariant(variant.id, changes);
+                    }}
+                  />
                   <Button
                     size="small"
                     color="inherit"
@@ -679,105 +927,22 @@ const IdeaDetailsDialog: React.FC<Props> = ({
             }
           </Section>
           <Section title={t('details.more')}>
-            <Stack spacing={2}>
-              <TextField
-                select
-                size="small"
-                label={t('form.status')}
-                value={idea.rejectionReason}
-                onChange={(event) => {
-                  update({
-                    rejectionReason: event.target.value as RejectionReasonKey,
-                  });
-                }}
-                slotProps={{
-                  select: { native: true },
-                  htmlInput: { 'data-testid': 'details-status' },
-                  inputLabel: { shrink: true },
-                }}
-              >
-                {rejectionReasonKeys.map((key) => (
-                  <option key={key} value={key}>
-                    {t(`reasons.${key || 'active'}`)}
-                  </option>
-                ))}
-              </TextField>
-              <ScoreSlider
-                value={idea.appreciation}
-                min={0}
-                label={t('form.score')}
-                valueText={
-                  idea.appreciation > 0 ?
-                    `${idea.appreciation}/10`
-                  : t('notAvailable')
-                }
-                testId="details-score"
-                onSave={(appreciation) => {
-                  update({ appreciation });
-                }}
-              />
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                  gap: 1,
-                }}
-              >
-                {/* Bought first, then given: the order they happen in. */}
-                <TextField
-                  type="date"
-                  size="small"
-                  label={t('form.boughtOn')}
-                  value={idea.boughtDate}
-                  onChange={(event) => {
-                    update({ boughtDate: event.target.value });
-                  }}
-                  slotProps={{
-                    htmlInput: { 'data-testid': 'details-bought-date' },
-                    inputLabel: { shrink: true },
-                  }}
-                />
-                <TextField
-                  type="date"
-                  size="small"
-                  label={t('form.givenOn')}
-                  value={idea.deliveryDate}
-                  onChange={(event) => {
-                    update({ deliveryDate: event.target.value });
-                  }}
-                  slotProps={{
-                    htmlInput: { 'data-testid': 'details-given-date' },
-                    inputLabel: { shrink: true },
-                  }}
-                />
-              </Box>
-            </Stack>
+            <OutcomeFields
+              values={idea}
+              onChange={update}
+              testIdPrefix="details"
+            />
           </Section>
           {members.length > 1 && (
             <Section title={t('form.forWhom')}>
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2 }}>
-                {members.map((member) => (
-                  <FormControlLabel
-                    key={member}
-                    label={member}
-                    control={
-                      <Checkbox
-                        size="small"
-                        checked={assignees.includes(member)}
-                        onChange={() => {
-                          toggleAssignee(member);
-                        }}
-                        slotProps={{
-                          input: {
-                            'data-testid': 'details-assignee',
-                            'data-name': member,
-                          } as object,
-                        }}
-                      />
-                    }
-                  />
-                ))}
-              </Box>
+              <AssigneeChecks
+                assignees={idea.assignees}
+                members={members}
+                onChange={(assignees) => {
+                  update({ assignees });
+                }}
+                testId="details-assignee"
+              />
             </Section>
           )}
         </Stack>
