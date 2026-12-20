@@ -1008,3 +1008,57 @@ describe('variant order', () => {
     );
   });
 });
+
+describe('budget per person', () => {
+  const card = (
+    name: string,
+    year: number,
+    targetBudget: number,
+    spent: number,
+    isArchived = false,
+  ) =>
+    createRecipient(name, year, {
+      id: `${name}-${year}`,
+      targetBudget,
+      isArchived,
+      ideas:
+        spent > 0 ?
+          [idea({ id: `${name}-${year}-gift`, price: spent, selected: true })]
+        : [],
+    });
+
+  test('counts finished years, most often over first', () => {
+    const data = dataOf(
+      card('Ada', 2024, 50, 60),
+      card('Ada', 2025, 50, 70),
+      card('Bruno', 2024, 100, 80),
+      card('bruno', 2025, 100, 100),
+      card('Ada & Bruno', 2025, 80, 40),
+      // This year: open cards wait, done ones count.
+      card('Ada', 2026, 50, 0),
+      card('Bruno', 2026, 100, 50, true),
+      // No budget: nothing to compare.
+      card('Carla', 2025, 0, 30),
+    );
+    const records = analytics.getBudgetRecords(data, 2026);
+    assert.deepEqual(
+      records.map(({ name, overCount, underCount, years }) => [
+        name,
+        overCount,
+        underCount,
+        years.length,
+      ]),
+      [
+        ['Ada', 2, 0, 2],
+        ['Bruno', 0, 2, 3],
+        ['Ada & Bruno', 0, 1, 1],
+      ],
+    );
+    assert.equal(Math.round(records[0].averagePercent), 130);
+    assert.equal(
+      Math.round(records[1].averagePercent),
+      77,
+      'on budget counts neither over nor under',
+    );
+  });
+});

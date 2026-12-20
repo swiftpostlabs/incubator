@@ -168,6 +168,77 @@ export const getTopSavings = (data: GiftData) =>
     .sort((a, b) => b.saved - a.saved)
     .slice(0, 5);
 
+export interface BudgetYear {
+  year: number;
+  budget: number;
+  spent: number;
+}
+
+export interface PersonBudgetRecord {
+  /** The same people in every year, whatever the card was called. */
+  key: string;
+  /** The latest card's name. */
+  name: string;
+  years: BudgetYear[];
+  overCount: number;
+  underCount: number;
+  /** Spent as a share of budget, averaged over the years: 100 is on budget. */
+  averagePercent: number;
+}
+
+/**
+ * How each card's people keep to their budget, year after year. A card counts
+ * once it is done or its year is over, so an unfinished one does not look
+ * like a saving. A group card is its own record: its budget is the group's.
+ * Most often over first.
+ */
+export const getBudgetRecords = (
+  data: GiftData,
+  currentYear: number,
+): PersonBudgetRecord[] => {
+  const records = new Map<string, PersonBudgetRecord>();
+  const cards = data.recipients
+    .filter(
+      ({ targetBudget, isArchived, year }) =>
+        targetBudget > 0 && (isArchived || year < currentYear),
+    )
+    .sort((a, b) => a.year - b.year);
+  for (const card of cards) {
+    const key = JSON.stringify(
+      card.members.map((name) => name.trim().toLowerCase()).sort(),
+    );
+    const record = records.get(key) ?? {
+      key,
+      name: card.name,
+      years: [],
+      overCount: 0,
+      underCount: 0,
+      averagePercent: 0,
+    };
+    const spent = sumCost(getBoughtIdeas(card));
+    record.name = card.name;
+    record.years.push({ year: card.year, budget: card.targetBudget, spent });
+    record.overCount += spent > card.targetBudget ? 1 : 0;
+    record.underCount += spent < card.targetBudget ? 1 : 0;
+    records.set(key, record);
+  }
+  return [...records.values()]
+    .map((record) => ({
+      ...record,
+      averagePercent:
+        record.years.reduce(
+          (sum, { budget, spent }) => sum + getPercent(spent, budget),
+          0,
+        ) / record.years.length,
+    }))
+    .sort(
+      (a, b) =>
+        b.overCount - a.overCount ||
+        b.averagePercent - a.averagePercent ||
+        a.name.localeCompare(b.name),
+    );
+};
+
 /** Ideas they would have loved, rejected only for their price. */
 export const getMissedGifts = (data: GiftData) =>
   data.recipients

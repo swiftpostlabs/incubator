@@ -13,6 +13,7 @@ import type { GiftData } from '../../features/gifts';
 import { formatMoney } from '../formatMoney';
 import styles from '../../GiftTracker.module.css';
 import AnalyticsCard, { EmptyCard } from './AnalyticsCard';
+import PeopleBudgetCard from './PeopleBudgetCard';
 
 interface Props {
   data: GiftData;
@@ -135,6 +136,7 @@ const RiskAndEfficiency: React.FC<Props> = ({ data }) => {
       <div className={styles.analyticsGrid}>
         <RiskCard data={data} />
         <SavingsCard data={data} />
+        <PeopleBudgetCard data={data} />
         <MissedCard data={data} />
       </div>
     </>
