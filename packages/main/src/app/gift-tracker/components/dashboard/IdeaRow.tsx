@@ -44,6 +44,7 @@ import ResearchChip from '../ResearchChip';
 import Markdown from '../Markdown';
 import { parsePrice } from '../parsePrice';
 import StatusBadge from '../StatusBadge';
+import VariantMetaLine, { parseLikelihood } from './VariantMetaLine';
 
 /** Taps on these do their own thing rather than opening the details. */
 const CONTROLS = 'a, button, input, textarea, select, label, [role="button"]';
@@ -101,7 +102,7 @@ interface MenuEntry {
   isDanger?: boolean;
 }
 
-type VariantField = 'title' | 'price' | 'link' | 'notes';
+type VariantField = 'title' | 'price' | 'link' | 'notes' | 'likely';
 
 /** Whether the focus goes to another field of the same variant. */
 const isInVariant = (element: Element | null, variantId: string) =>
@@ -382,13 +383,9 @@ const IdeaRow: React.FC<Props> = ({
         value={String(idea.likelihood)}
         isSelectedOnEdit
         onSave={(text) => {
-          const likelihood = Number(text);
+          const likelihood = parseLikelihood(text);
           // Out of range or not a whole number: keep the old value.
-          if (
-            Number.isInteger(likelihood) &&
-            likelihood >= 1 &&
-            likelihood <= 10
-          ) {
+          if (likelihood !== null) {
             onChange({ likelihood });
           }
         }}
@@ -670,6 +667,7 @@ const IdeaRow: React.FC<Props> = ({
                   data-variant-id={variant.id}
                   data-name={variant.title}
                   data-status={isChosen ? 'chosen' : 'open'}
+                  data-rejected={variant.rejectionReason !== ''}
                   sx={{
                     display: 'grid',
                     gridTemplateColumns: 'auto minmax(0, 1fr) auto',
@@ -677,6 +675,8 @@ const IdeaRow: React.FC<Props> = ({
                     columnGap: 0.5,
                     fontSize: '0.85rem',
                     color: isChosen ? 'text.primary' : 'text.secondary',
+                    // Ruled out, like a rejected option, but still readable.
+                    opacity: variant.rejectionReason === '' ? 1 : 0.75,
                   }}
                 >
                   <Checkbox
@@ -768,6 +768,24 @@ const IdeaRow: React.FC<Props> = ({
                     {variant.price === 0 ? noPrice : formatMoney(variant.price)}
                   </InlineText>
                   <VariantLinks links={variant.links} />
+                  <VariantMetaLine
+                    variant={variant}
+                    isEditingLikely={isEditingVariant(
+                      editing,
+                      variant.id,
+                      'likely',
+                    )}
+                    onEditingLikelyChange={(isEditing) => {
+                      setEditing(
+                        isEditing ?
+                          { variantId: variant.id, field: 'likely' }
+                        : null,
+                      );
+                    }}
+                    onChange={(changes) => {
+                      updateVariant(variant.id, changes);
+                    }}
+                  />
                   {/* A variant being added shows its link field from the start. */}
                   {(isEditingVariant(editing, variant.id, 'link') ||
                     newVariantId.current === variant.id) && (
