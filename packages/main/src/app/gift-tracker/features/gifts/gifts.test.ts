@@ -23,7 +23,7 @@ import {
 import * as analytics from './statistics/analytics.ts';
 import { getHistory } from './statistics/history.ts';
 import { getHallOfFame, getYearlyStats } from './statistics/yearly.ts';
-import { IdeaSchema } from './types.ts';
+import { GIFT_SCHEMA_VERSION, IdeaSchema } from './types.ts';
 import { guessCategory } from './utils/category.ts';
 import { getVariantPriceRange } from './utils/gifts.ts';
 import type { GiftData, Idea, ReceivedGiftDraft, Recipient } from './types.ts';
@@ -42,6 +42,7 @@ const person = (name: string, ideas: Idea[] = [], year = 2026): Recipient =>
   createRecipient(name, year, { id: `${name}-${year}`, ideas });
 
 const dataOf = (...recipients: Recipient[]): GiftData => ({
+  schemaVersion: GIFT_SCHEMA_VERSION,
   recipients,
   budgetOffsets: {},
   manualYears: [],
@@ -179,6 +180,27 @@ describe('parseGiftData', () => {
   test('returns its own output unchanged', () => {
     const data = dataOf(person('Ada', [idea({ id: 'a', price: 3 })]));
     assert.deepEqual(parseGiftData(JSON.parse(JSON.stringify(data))), data);
+  });
+
+  test('marks what it reads with the current schema version', () => {
+    assert.equal(
+      parseGiftData({ recipients: [] })?.schemaVersion,
+      GIFT_SCHEMA_VERSION,
+    );
+  });
+
+  test('migrates only data older than the current version', () => {
+    const data = dataOf(person('Ada'));
+    // A versioned copy is not guessed at: old fields are ignored.
+    const parsed = parseGiftData({ ...data, budgets: { 2026: 400 } });
+    assert.deepEqual(parsed?.budgetOffsets, {});
+  });
+
+  test('refuses data a newer page wrote, or an unknown version', () => {
+    const data = dataOf(person('Ada'));
+    for (const schemaVersion of [GIFT_SCHEMA_VERSION + 1, 'x', 1.5]) {
+      assert.equal(parseGiftData({ ...data, schemaVersion }), null);
+    }
   });
 
   test('rejects anything else', () => {
@@ -728,13 +750,7 @@ describe('renameRecipient', () => {
       id: 'g',
       members: ['Ada', 'Bruno'],
     });
-    const data = {
-      recipients: [ada, group],
-      budgetOffsets: {},
-      manualYears: [],
-      household: [],
-      received: [],
-    };
+    const data = dataOf(ada, group);
     const renamed = renameRecipient(
       renameRecipient(data, 'a', ' Ada & Carla '),
       'g',
@@ -777,13 +793,7 @@ describe('researched marks', () => {
         IdeaSchema.parse({ id: 'i', title: 'Scarf', isResearched: true }),
       ],
     });
-    const data = {
-      recipients: [ada],
-      budgetOffsets: {},
-      manualYears: [],
-      household: [],
-      received: [],
-    };
+    const data = dataOf(ada);
     const imported = importYear(data, 2025, 2026).data.recipients[1];
     assert.equal(imported?.isResearched, false);
     const copy = duplicateRecipient(data, 'a', 'Bruno').recipients[1];
@@ -794,13 +804,7 @@ describe('researched marks', () => {
 describe('person notes', () => {
   test('a new year keeps what is known about the person; a duplicate does not', () => {
     const ada = createRecipient('Ada', 2025, { id: 'a', notes: 'Size M' });
-    const data = {
-      recipients: [ada],
-      budgetOffsets: {},
-      manualYears: [],
-      household: [],
-      received: [],
-    };
+    const data = dataOf(ada);
     assert.equal(
       importYear(data, 2025, 2026).data.recipients[1]?.notes,
       'Size M',

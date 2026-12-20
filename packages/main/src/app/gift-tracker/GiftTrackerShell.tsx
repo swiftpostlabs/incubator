@@ -22,6 +22,7 @@ import type { AskOptions } from './components/AskDialog';
 import DriveControl from './components/DriveControl';
 import DriveNotice from './components/DriveNotice';
 import {
+  GIFT_SCHEMA_VERSION,
   getCsvRows,
   getYears,
   giftMergeRules,
@@ -60,10 +61,9 @@ const trimPath = (path: string) => path.replace(/\/$/, '');
 
 const driveFormat: SyncFormat<GiftData> = {
   fileName: 'gift-tracker.json',
-  // 2 added received gifts, 3 links and variants, 4 kept budgets as changes
-  // to an estimate, 5 marked people and options as researched, and 6 gave
-  // people notes; an older page would drop or misread them.
-  version: 6,
+  // The data's own version, so an older page never reads data it would
+  // drop or misread; parseGiftData lists what each one changed.
+  version: GIFT_SCHEMA_VERSION,
   parse: parseGiftData,
   isEmpty: ({ recipients, manualYears, household, received }) =>
     [recipients, manualYears, household, received].every(
@@ -73,6 +73,7 @@ const driveFormat: SyncFormat<GiftData> = {
 };
 
 const createFreshData = (year: number): GiftData => ({
+  schemaVersion: GIFT_SCHEMA_VERSION,
   recipients: [],
   budgetOffsets: {},
   manualYears: [],

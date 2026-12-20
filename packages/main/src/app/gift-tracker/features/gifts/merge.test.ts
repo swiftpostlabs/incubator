@@ -9,13 +9,14 @@ import { parseGiftData } from './services/parseGiftData.ts';
 import { addMembers, addReceived } from './services/received.ts';
 import * as recipients from './services/recipients.ts';
 import { addYear, importYear, setBudgetOffset } from './services/years.ts';
-import { IdeaSchema } from './types.ts';
+import { GIFT_SCHEMA_VERSION, IdeaSchema } from './types.ts';
 import type { GiftData, IdeaDraft } from './types.ts';
 
 const draft = (title: string): IdeaDraft =>
   IdeaSchema.parse({ id: 'x', title });
 
 const empty: GiftData = {
+  schemaVersion: GIFT_SCHEMA_VERSION,
   recipients: [],
   budgetOffsets: {},
   manualYears: [],

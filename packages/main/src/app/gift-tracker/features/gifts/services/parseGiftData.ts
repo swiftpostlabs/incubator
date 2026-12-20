@@ -1,4 +1,9 @@
-import { GiftDataSchema } from '../types.ts';
+import { z } from 'zod';
+import {
+  GIFT_SCHEMA_VERSION,
+  GiftDataSchema,
+  RecipientSchema,
+} from '../types.ts';
 import type { GiftData } from '../types.ts';
 import { getBudgetEstimate } from '../utils/budget.ts';
 import {
@@ -58,7 +63,7 @@ const upgradeRecipient = (recipient: unknown): unknown => {
  */
 const offsetsFromLimits = (
   limits: unknown,
-  recipients: GiftData['recipients'],
+  recipients: z.infer<typeof RecipientSchema>[],
 ): GiftData['budgetOffsets'] => {
   if (!isRecord(limits)) {
     return {};
@@ -76,32 +81,78 @@ const offsetsFromLimits = (
 };
 
 /**
- * Reads current data or a GiftTracker v43 backup. Returns null when a list, name,
- * or id is missing or damaged, so callers never replace good data with it. Details
- * such as a price or a category fall back to a default.
+ * Data from before version 6 had no `schemaVersion`; what changed in versions
+ * 1-6 (received gifts, links and variants, budgets as offsets, researched
+ * marks, person notes) is recognised by its shape instead.
  */
-export const parseGiftData = (value: unknown): GiftData | null => {
-  if (!isRecord(value) || !Array.isArray(value.recipients)) {
+const upgradeUnversioned = (data: Record<string, unknown>) => {
+  const recipients =
+    Array.isArray(data.recipients) ?
+      data.recipients.map(upgradeRecipient)
+    : data.recipients;
+  const parsedRecipients = z.array(RecipientSchema).safeParse(recipients);
+  return {
+    ...data,
+    recipients,
+    budgetOffsets:
+      data.budgetOffsets ??
+      (parsedRecipients.success ?
+        offsetsFromLimits(data.budgets, parsedRecipients.data)
+      : {}),
+    manualYears: data.manualYears ?? [],
+    household: data.household ?? [],
+    received: data.received ?? [],
+  };
+};
+
+/**
+ * Each step turns saved data of the version before into the version it is
+ * listed under. Add a step, and raise `GIFT_SCHEMA_VERSION`, whenever the
+ * saved shape changes in a way an older page would drop or misread.
+ */
+const migrations: Record<number, (data: Record<string, unknown>) => unknown> = {
+  6: upgradeUnversioned,
+};
+
+/** Brings saved data up to `GIFT_SCHEMA_VERSION`, or null if it cannot. */
+const migrate = (value: Record<string, unknown>): unknown => {
+  const saved = value.schemaVersion ?? 0;
+  if (
+    typeof saved !== 'number' ||
+    !Number.isInteger(saved) ||
+    // A newer page wrote it: reading it here would drop what this one lacks.
+    saved > GIFT_SCHEMA_VERSION
+  ) {
     return null;
   }
-  const result = GiftDataSchema.safeParse({
-    recipients: value.recipients.map(upgradeRecipient),
-    budgetOffsets: value.budgetOffsets ?? {},
-    manualYears: value.manualYears ?? [],
-    // Data saved before received gifts existed has neither.
-    household: value.household ?? [],
-    received: value.received ?? [],
-  });
+  let data: unknown = value;
+  for (let version = saved + 1; version <= GIFT_SCHEMA_VERSION; version++) {
+    const step = migrations[version];
+    if (step && isRecord(data)) {
+      data = step(data);
+    }
+  }
+  return isRecord(data) ?
+      { ...data, schemaVersion: GIFT_SCHEMA_VERSION }
+    : null;
+};
+
+/**
+ * Reads saved data of any version, including a GiftTracker v43 backup. Returns
+ * null when a list, name, or id is missing or damaged, or a newer page wrote
+ * it, so callers never replace good data with it. Details such as a price or a
+ * category fall back to a default.
+ */
+export const parseGiftData = (value: unknown): GiftData | null => {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const result = GiftDataSchema.safeParse(migrate(value));
   if (!result.success) {
     return null;
   }
-  const budgetOffsets =
-    'budgetOffsets' in value ?
-      result.data.budgetOffsets
-    : offsetsFromLimits(value.budgets, result.data.recipients);
   return {
     ...result.data,
-    budgetOffsets,
     recipients: result.data.recipients.map((recipient) => ({
       ...recipient,
       ideas: recipient.ideas.map((idea) =>
