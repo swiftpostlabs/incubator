@@ -397,6 +397,8 @@
       "notesPlaceholder": "Note, funziona il Markdown…",
       "score": "Gradimento {score}",
       "likely": "Probabile {likelihood}/10",
+      "qtyShort": "{qty} pz",
+      "editVariantLikelihood": "Modifica probabilità della variante: {title}",
       "addLink": "Aggiungi link",
       "addVariant": "Aggiungi variante",
       "chooseVariant": "Scegli {title}",

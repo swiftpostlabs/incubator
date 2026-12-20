@@ -397,6 +397,8 @@
       "notesPlaceholder": "Notes, Markdown works…",
       "score": "Enjoyed {score}",
       "likely": "Likely {likelihood}/10",
+      "qtyShort": "{qty} pcs",
+      "editVariantLikelihood": "Edit likelihood of variant: {title}",
       "addLink": "Add link",
       "addVariant": "Add variant",
       "chooseVariant": "Choose {title}",

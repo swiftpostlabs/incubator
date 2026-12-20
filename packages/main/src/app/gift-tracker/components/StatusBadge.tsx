@@ -5,6 +5,8 @@ import StarHalfRoundedIcon from '@mui/icons-material/StarHalfRounded';
 import ThumbDownOutlinedIcon from '@mui/icons-material/ThumbDownOutlined';
 import { useTranslations } from 'next-intl';
 import Box from '@swiftpost/elysium/ui/base/Box';
+import type { SxProps } from '@swiftpost/elysium/ui/types';
+import { spreadSx } from '@swiftpost/elysium/utils/styles/sxProps';
 import { CURRENCY, REJECTION_REASONS } from '../features/gifts';
 import type { RejectedReasonKey } from '../features/gifts';
 
@@ -19,9 +21,10 @@ const icons: Record<RejectedReasonKey, React.ReactNode> = {
 
 interface Props {
   reason: RejectedReasonKey;
+  sx?: SxProps;
 }
 
-const StatusBadge: React.FC<Props> = ({ reason }) => {
+const StatusBadge: React.FC<Props> = ({ reason, sx }) => {
   const t = useTranslations('giftTracker.reasons');
   return (
     <Box
@@ -29,21 +32,24 @@ const StatusBadge: React.FC<Props> = ({ reason }) => {
       role="img"
       aria-label={t(reason)}
       title={t(reason)}
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minWidth: 24,
-        height: 24,
-        ml: 0.75,
-        px: 0.75,
-        borderRadius: '12px',
-        border: '1px solid rgba(255, 255, 255, 0.1)',
-        bgcolor: REJECTION_REASONS[reason].color,
-        color: 'common.white',
-        fontSize: '0.8rem',
-        cursor: 'help',
-      }}
+      sx={[
+        {
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minWidth: 24,
+          height: 24,
+          ml: 0.75,
+          px: 0.75,
+          borderRadius: '12px',
+          border: '1px solid rgba(255, 255, 255, 0.1)',
+          bgcolor: REJECTION_REASONS[reason].color,
+          color: 'common.white',
+          fontSize: '0.8rem',
+          cursor: 'help',
+        },
+        ...spreadSx(sx),
+      ]}
     >
       {icons[reason]}
     </Box>

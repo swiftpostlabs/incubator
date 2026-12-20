@@ -3,6 +3,8 @@ import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
 import { useTranslations } from 'next-intl';
 import Chip from '@swiftpost/elysium/ui/base/Chip';
 import Tooltip from '@swiftpost/elysium/ui/base/Tooltip';
+import type { SxProps } from '@swiftpost/elysium/ui/types';
+import { spreadSx } from '@swiftpost/elysium/utils/styles/sxProps';
 
 interface Props {
   isResearched: boolean;
@@ -10,6 +12,7 @@ interface Props {
   /** What it marks, for screen readers: a person or an option. */
   subject: string;
   testId: string;
+  sx?: SxProps;
 }
 
 /**
@@ -21,6 +24,7 @@ const ResearchChip: React.FC<Props> = ({
   onToggle,
   subject,
   testId,
+  sx,
 }) => {
   const t = useTranslations('giftTracker.research');
   return (
@@ -48,6 +52,7 @@ const ResearchChip: React.FC<Props> = ({
         sx={[
           { height: 22, fontSize: '0.75rem' },
           !isResearched && { color: 'text.secondary', borderStyle: 'dashed' },
+          ...spreadSx(sx),
         ]}
       />
     </Tooltip>
