@@ -31,8 +31,9 @@ export const AI_FORMAT = `{
     "notes": string,          // Markdown
     "links": string[],        // web addresses, such as shops or reviews
     "variants": [{            // brands, models or shops of the same gift
-      "id": string,           // as for options
-      "title": string,
+      "id": string,           // keep it to update this variant; an update needs only the id and
+                              // what changes. Without an id, the same title updates it too.
+      "title": string,        // needed for a new variant
       "price": number | null,
       "qty": number,          // as for options; the option's when left out
       "likelihood": number,
@@ -42,7 +43,18 @@ export const AI_FORMAT = `{
     }],
     "chosen": boolean         // already picked as the gift; ignored in answers
   }]
-}`;
+}
+
+How an answer is applied:
+- An option or variant with an unknown id is added, and so is a variant without an id whose
+  title is not on the option yet. Nothing is ever removed.
+- A title sent in an update renames the option or variant.
+- price: only a number above 0 changes it; null or 0 keeps the old price.
+- notes: added after the old notes. To rewrite them, send new text that contains the old notes
+  in full.
+- links: new addresses are added; none are removed.
+- "about", "budget" and "chosen" are read-only: answers do not change them.
+- Do not pick the gift, in "chosen" or in notes: rank options and variants by likelihood only.`;
 
 /** No price is stored as 0, which in the exchange is null. */
 const toPrice = (price: number) => (price > 0 ? price : null);
@@ -136,7 +148,8 @@ const describing = {
 
 const AiVariantSchema = z.object({
   id,
-  title: z.string().trim().min(1),
+  // Needed for a new variant; an update by id or title may leave it out.
+  title: z.string().trim().min(1).optional().catch(undefined),
   price: price.optional(),
   ...describing,
   links: urls.optional(),
@@ -212,7 +225,10 @@ const clampLikelihood = (likelihood: number) =>
   Math.min(10, Math.max(1, Math.round(likelihood)));
 
 /** A new variant: what the AI left out comes from its option. */
-const toVariant = (variant: AiVariant, option: Partial<Idea>): Variant =>
+const toVariant = (
+  variant: AiVariant & { title: string },
+  option: Partial<Idea>,
+): Variant =>
   createVariant(option, {
     title: variant.title,
     price: variant.price ?? 0,
@@ -238,7 +254,9 @@ const toDraft = (option: AiOption, title: string): IdeaDraft => {
   };
   return {
     ...draft,
-    variants: option.variants.map((variant) => toVariant(variant, draft)),
+    variants: option.variants.flatMap(({ title, ...variant }) =>
+      title === undefined ? [] : [toVariant({ ...variant, title }, draft)],
+    ),
   };
 };
 
@@ -270,23 +288,38 @@ const mergePrice = (current: number, incoming: number | null | undefined) =>
     incoming
   : current;
 
+const sameTitle = (a: string, b: string) =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * Variants are matched by id, or, when the id is missing or unknown, by the
+ * same title: an AI that never saw the ids would otherwise add them again.
+ * Each variant on the card is matched once at most.
+ */
 const mergeVariants = (idea: Idea, incoming: AiVariant[]) => {
   const current = idea.variants;
   let isChanged = false;
-  const byId = new Map(current.map((variant) => [variant.id, variant]));
   const added: Variant[] = [];
   const merged = new Map<string, Variant>();
+  const isFree = (variant: Variant) => !merged.has(variant.id);
   for (const variant of incoming) {
+    const { title } = variant;
     const existing =
-      variant.id === undefined ? undefined : byId.get(variant.id);
-    if (existing === undefined || merged.has(existing.id)) {
-      added.push(toVariant(variant, idea));
-      isChanged = true;
+      current.find((other) => other.id === variant.id && isFree(other)) ??
+      (title === undefined ? undefined : (
+        current.find((other) => sameTitle(other.title, title) && isFree(other))
+      ));
+    if (existing === undefined) {
+      // A new variant needs a name; without one there is nothing to add.
+      if (title !== undefined) {
+        added.push(toVariant({ ...variant, title }, idea));
+        isChanged = true;
+      }
       continue;
     }
     const next: Variant = {
       ...existing,
-      title: variant.title,
+      title: title ?? existing.title,
       price: mergePrice(existing.price, variant.price),
       qty: variant.qty ?? existing.qty,
       likelihood:
