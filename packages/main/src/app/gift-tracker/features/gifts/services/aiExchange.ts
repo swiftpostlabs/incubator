@@ -9,7 +9,7 @@ import type {
   Variant,
 } from '../types.ts';
 import { guessCategory } from '../utils/category.ts';
-import { createId } from '../utils/gifts.ts';
+import { createId, createVariant } from '../utils/gifts.ts';
 
 /**
  * The shape gift options take on their way to and from an AI chat. It never
@@ -34,6 +34,9 @@ export const AI_FORMAT = `{
       "id": string,           // as for options
       "title": string,
       "price": number | null,
+      "qty": number,          // as for options; the option's when left out
+      "likelihood": number,
+      "category": string,
       "links": string[],
       "notes": string
     }],
@@ -82,6 +85,9 @@ export const toAiData = (
           id: variant.id,
           title: variant.title,
           price: toPrice(variant.price),
+          qty: variant.qty,
+          likelihood: variant.likelihood,
+          category: variant.category,
           links: toUrls(variant.links),
           notes: variant.notes,
         })),
@@ -122,10 +128,17 @@ const urls = z
 
 const id = z.string().trim().min(1).optional().catch(undefined);
 
+const describing = {
+  qty: z.number().int().min(1).catch(1).optional(),
+  likelihood: z.number().catch(5).optional(),
+  category: z.enum(categoryKeys).optional().catch(undefined),
+};
+
 const AiVariantSchema = z.object({
   id,
   title: z.string().trim().min(1),
   price: price.optional(),
+  ...describing,
   links: urls.optional(),
   notes: text.optional(),
 });
@@ -135,9 +148,7 @@ const AiOptionSchema = z.object({
   // Needed for a new option; an update by id may send only what changes.
   title: z.string().trim().min(1).optional().catch(undefined),
   price: price.optional(),
-  qty: z.number().int().min(1).catch(1).optional(),
-  likelihood: z.number().catch(5).optional(),
-  category: z.enum(categoryKeys).optional().catch(undefined),
+  ...describing,
   notes: text.optional(),
   links: urls.optional(),
   variants: z
@@ -200,25 +211,36 @@ const readAiOptions = (answer: string): AiOption[] => {
 const clampLikelihood = (likelihood: number) =>
   Math.min(10, Math.max(1, Math.round(likelihood)));
 
-const toVariant = (variant: AiVariant): Variant => ({
-  id: createId(),
-  title: variant.title,
-  price: variant.price ?? 0,
-  links: toLinks(variant.links),
-  notes: variant.notes ?? '',
-});
+/** A new variant: what the AI left out comes from its option. */
+const toVariant = (variant: AiVariant, option: Partial<Idea>): Variant =>
+  createVariant(option, {
+    title: variant.title,
+    price: variant.price ?? 0,
+    ...(variant.qty !== undefined && { qty: variant.qty }),
+    ...(variant.likelihood !== undefined && {
+      likelihood: clampLikelihood(variant.likelihood),
+    }),
+    ...(variant.category !== undefined && { category: variant.category }),
+    links: toLinks(variant.links),
+    notes: variant.notes ?? '',
+  });
 
-const toDraft = (option: AiOption, title: string): IdeaDraft => ({
-  ...createIdeaDraft(),
-  title,
-  price: option.price ?? 0,
-  qty: option.qty ?? 1,
-  likelihood: clampLikelihood(option.likelihood ?? 5),
-  category: option.category ?? guessCategory(title),
-  notes: option.notes ?? '',
-  links: toLinks(option.links),
-  variants: option.variants.map(toVariant),
-});
+const toDraft = (option: AiOption, title: string): IdeaDraft => {
+  const draft: IdeaDraft = {
+    ...createIdeaDraft(),
+    title,
+    price: option.price ?? 0,
+    qty: option.qty ?? 1,
+    likelihood: clampLikelihood(option.likelihood ?? 5),
+    category: option.category ?? guessCategory(title),
+    notes: option.notes ?? '',
+    links: toLinks(option.links),
+  };
+  return {
+    ...draft,
+    variants: option.variants.map((variant) => toVariant(variant, draft)),
+  };
+};
 
 /**
  * Notes are added to, never cut: an answer that keeps the old text replaces
@@ -248,7 +270,8 @@ const mergePrice = (current: number, incoming: number | null | undefined) =>
     incoming
   : current;
 
-const mergeVariants = (current: Variant[], incoming: AiVariant[]) => {
+const mergeVariants = (idea: Idea, incoming: AiVariant[]) => {
+  const current = idea.variants;
   let isChanged = false;
   const byId = new Map(current.map((variant) => [variant.id, variant]));
   const added: Variant[] = [];
@@ -257,7 +280,7 @@ const mergeVariants = (current: Variant[], incoming: AiVariant[]) => {
     const existing =
       variant.id === undefined ? undefined : byId.get(variant.id);
     if (existing === undefined || merged.has(existing.id)) {
-      added.push(toVariant(variant));
+      added.push(toVariant(variant, idea));
       isChanged = true;
       continue;
     }
@@ -265,14 +288,18 @@ const mergeVariants = (current: Variant[], incoming: AiVariant[]) => {
       ...existing,
       title: variant.title,
       price: mergePrice(existing.price, variant.price),
+      qty: variant.qty ?? existing.qty,
+      likelihood:
+        variant.likelihood === undefined ?
+          existing.likelihood
+        : clampLikelihood(variant.likelihood),
+      category: variant.category ?? existing.category,
       notes: mergeNotes(existing.notes, variant.notes),
       links: mergeLinks(existing.links, variant.links),
     };
-    isChanged ||=
-      next.title !== existing.title ||
-      next.price !== existing.price ||
-      next.notes !== existing.notes ||
-      next.links !== existing.links;
+    isChanged ||= (Object.keys(next) as Array<keyof Variant>).some(
+      (key) => next[key] !== existing[key],
+    );
     merged.set(existing.id, next);
   }
   const variants = [
@@ -322,7 +349,7 @@ const planUpdate = (idea: Idea, option: AiOption): AiUpdate => {
     category: option.category ?? idea.category,
     notes: mergeNotes(idea.notes, option.notes),
     links: mergeLinks(idea.links, option.links),
-    variants: mergeVariants(idea.variants, option.variants),
+    variants: mergeVariants(idea, option.variants),
   };
   const fields = aiFields.filter((field) => next[field] !== idea[field]);
   const changes: Partial<Idea> = Object.fromEntries(

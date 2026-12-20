@@ -295,7 +295,8 @@
           "cards": "Grouped on one device, changed on the other. The cards you do not keep are dropped, with their changes.",
           "label": "Link name",
           "chosenVariant": "Chosen variant",
-          "isResearched": "Researched"
+          "isResearched": "Researched",
+          "rejectionReason": "Status"
         },
         "cardSummary": "{name}: {count, plural, one {# option} other {# options}}, {amount}",
         "researched": "Researched",

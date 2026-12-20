@@ -35,6 +35,7 @@ const fieldKeys = [
   'likelihood',
   'category',
   'selected',
+  'rejectionReason',
   'boughtDate',
   'deliveryDate',
   'assignees',
@@ -182,6 +183,9 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onClose }) => {
             `${pick}, ${t(`reasons.${rejectionReason}`)}`
           );
       }
+      // A variant's own; an option's comes with `selected`.
+      case 'rejectionReason':
+        return t(`reasons.${(value as Idea['rejectionReason']) || 'active'}`);
       case 'date': {
         const { date, year } = value as ReceivedGift;
         return date === '' ? String(year) : formatDay(date, true);

@@ -2,8 +2,9 @@ import type { GiftData, Idea, IdeaDraft, Recipient } from '../types.ts';
 import {
   createId,
   isGroup,
+  mapAssignees,
   membersFromName,
-  withChosenPrice,
+  applyIdeaChanges,
 } from '../utils/gifts.ts';
 
 /** Every function here returns new data and leaves its input untouched, so undo can keep the old value. */
@@ -85,22 +86,26 @@ export const duplicateRecipient = (
   if (source === undefined) {
     return data;
   }
+  const notYet = {
+    appreciation: 0,
+    rejectionReason: '',
+    boughtDate: '',
+    deliveryDate: '',
+    assignees: null,
+  } as const;
   const copy = createRecipient(name, source.year, {
     targetBudget: source.targetBudget,
     ideas: source.ideas.map((idea) => ({
       ...idea,
+      ...notYet,
       id: createId(),
       links: idea.links.map((link) => ({ ...link, id: createId() })),
       variants: idea.variants.map((variant) => ({
         ...variant,
+        ...notYet,
         links: variant.links.map((link) => ({ ...link, id: createId() })),
       })),
       selected: false,
-      appreciation: 0,
-      rejectionReason: '',
-      boughtDate: '',
-      deliveryDate: '',
-      assignees: null,
     })),
   });
   const recipients = [...data.recipients];
@@ -147,8 +152,7 @@ export const updateIdea = (
   updateRecipient(data, recipientId, (recipient) => ({
     ...recipient,
     ideas: recipient.ideas.map((idea) =>
-      // A changed variant may be the chosen one, which sets the price.
-      idea.id === ideaId ? withChosenPrice({ ...idea, ...changes }) : idea,
+      idea.id === ideaId ? applyIdeaChanges(idea, changes) : idea,
     ),
   }));
 
@@ -191,7 +195,10 @@ export const copyIdea = (
   ...data,
   recipients: data.recipients.map((recipient) =>
     recipientIds.includes(recipient.id) ?
-      appendIdea(recipient, { ...idea, assignees: null })
+      appendIdea(
+        recipient,
+        mapAssignees(idea, () => null),
+      )
     : recipient,
   ),
 });

@@ -23,9 +23,9 @@ import {
 import * as analytics from './statistics/analytics.ts';
 import { getHistory } from './statistics/history.ts';
 import { getHallOfFame, getYearlyStats } from './statistics/yearly.ts';
-import { GIFT_SCHEMA_VERSION, IdeaSchema } from './types.ts';
+import { GIFT_SCHEMA_VERSION, IdeaSchema, VariantSchema } from './types.ts';
 import { guessCategory } from './utils/category.ts';
-import { getVariantPriceRange } from './utils/gifts.ts';
+import { createVariant, getVariantPriceRange } from './utils/gifts.ts';
 import type { GiftData, Idea, ReceivedGiftDraft, Recipient } from './types.ts';
 import {
   getChanges,
@@ -57,13 +57,8 @@ const findCard = (data: GiftData, name: string): Recipient => {
 };
 
 describe('links and variants', () => {
-  const variant = (id: string, price: number) => ({
-    id,
-    title: id,
-    price,
-    links: [],
-    notes: '',
-  });
+  const variant = (id: string, price: number) =>
+    VariantSchema.parse({ id, title: id, price });
 
   test('an older single link becomes the first of the list', () => {
     const data = parseGiftData({
@@ -669,13 +664,8 @@ describe('category guess', () => {
 });
 
 describe('variant price range', () => {
-  const variant = (price: number) => ({
-    id: String(price),
-    title: 'Model',
-    price,
-    links: [],
-    notes: '',
-  });
+  const variant = (price: number) =>
+    VariantSchema.parse({ id: String(price), title: 'Model', price });
   test('lowest and highest priced variant; unpriced ones skipped', () => {
     const idea = IdeaSchema.parse({
       id: 'a',
@@ -838,5 +828,160 @@ describe('chosen variant price', () => {
       ],
     });
     assert.equal(data?.recipients[0]?.ideas[0]?.price, 35);
+  });
+});
+
+describe('variant fields', () => {
+  const scarf = (overrides: Partial<Idea> = {}) =>
+    idea({
+      id: 'scarf',
+      price: 20,
+      likelihood: 6,
+      category: 'CLOTHING',
+      variants: [
+        VariantSchema.parse({ id: 'grey', title: 'Grey', price: 25 }),
+        VariantSchema.parse({ id: 'navy', title: 'Navy', price: 30 }),
+      ],
+      ...overrides,
+    });
+  const getScarf = (data: GiftData) => data.recipients[0].ideas[0];
+
+  test('older variants take what describes the item from their option', () => {
+    const data = parseGiftData({
+      schemaVersion: 6,
+      recipients: [
+        {
+          id: 'r1',
+          name: 'Ada',
+          members: ['Ada'],
+          year: 2026,
+          ideas: [
+            {
+              id: 'scarf',
+              title: 'Scarf',
+              likelihood: 6,
+              category: 'CLOTHING',
+              boughtDate: '2026-12-01',
+              chosenVariant: 'grey',
+              variants: [
+                { id: 'grey', title: 'Grey', price: 25 },
+                { id: 'navy', title: 'Navy', price: 30 },
+              ],
+            },
+          ],
+        },
+      ],
+      budgetOffsets: {},
+      manualYears: [],
+      household: [],
+      received: [],
+    });
+    const [grey, navy] = data ? getScarf(data).variants : [];
+    assert.deepEqual(
+      [grey?.likelihood, grey?.category, grey?.boughtDate],
+      [6, 'CLOTHING', '2026-12-01'],
+      'the chosen one also takes what happened to the option',
+    );
+    assert.deepEqual(
+      [navy?.likelihood, navy?.category, navy?.boughtDate],
+      [6, 'CLOTHING', ''],
+    );
+    assert.equal(data && getScarf(data).price, 25, 'the price stays its own');
+  });
+
+  test('a variant keeps its own values when the data is current', () => {
+    const own = scarf({
+      variants: [
+        VariantSchema.parse({ id: 'grey', title: 'Grey', likelihood: 9 }),
+      ],
+    });
+    const data = parseGiftData(dataOf(person('Ada', [own])));
+    assert.equal(data && getScarf(data).variants[0]?.likelihood, 9);
+  });
+
+  test('choosing a variant sets the option, and editing either keeps both in step', () => {
+    let data = dataOf(
+      person('Ada', [
+        scarf({
+          variants: [
+            VariantSchema.parse({ id: 'grey', price: 25, likelihood: 9 }),
+            VariantSchema.parse({ id: 'navy', price: 30, likelihood: 4 }),
+          ],
+        }),
+      ]),
+    );
+    data = chooseVariant(data, 'Ada-2026', 'scarf', 'grey');
+    assert.deepEqual(
+      [getScarf(data).price, getScarf(data).likelihood],
+      [25, 9],
+    );
+
+    data = updateIdea(data, 'Ada-2026', 'scarf', { likelihood: 7 });
+    assert.equal(getScarf(data).variants[0]?.likelihood, 7);
+    assert.equal(getScarf(data).variants[1]?.likelihood, 4, 'others stay');
+
+    data = updateIdea(data, 'Ada-2026', 'scarf', {
+      variants: getScarf(data).variants.map((variant) =>
+        variant.id === 'grey' ? { ...variant, qty: 2 } : variant,
+      ),
+    });
+    assert.equal(getScarf(data).qty, 2);
+
+    data = chooseVariant(data, 'Ada-2026', 'scarf', '');
+    data = updateIdea(data, 'Ada-2026', 'scarf', { likelihood: 1 });
+    assert.equal(
+      getScarf(data).variants[0]?.likelihood,
+      7,
+      'with nothing chosen, variants are left alone',
+    );
+  });
+
+  test('a new variant starts with what describes the option, not what happened to it', () => {
+    const variant = createVariant(
+      scarf({ qty: 2, rejectionReason: 'hasIt', appreciation: 8 }),
+      { title: 'Red' },
+    );
+    assert.deepEqual(
+      [variant.title, variant.qty, variant.likelihood, variant.category],
+      ['Red', 2, 6, 'CLOTHING'],
+    );
+    assert.deepEqual([variant.rejectionReason, variant.appreciation], ['', 0]);
+  });
+
+  test('a duplicate card resets what happened to every variant', () => {
+    const rated = scarf({
+      variants: [
+        VariantSchema.parse({
+          id: 'grey',
+          appreciation: 8,
+          boughtDate: '2026-12-01',
+          rejectionReason: 'hasIt',
+        }),
+      ],
+    });
+    const data = duplicateRecipient(
+      dataOf(person('Ada', [rated])),
+      'Ada-2026',
+      'Bruno',
+    );
+    const [grey] = data.recipients[1].ideas[0].variants;
+    assert.deepEqual(
+      [grey?.appreciation, grey?.boughtDate, grey?.rejectionReason],
+      [0, '', ''],
+    );
+  });
+
+  test('copying an option to someone else is not held back by its chosen variant', () => {
+    const chosen = scarf({ chosenVariant: 'grey', assignees: ['Ada'] });
+    const ada = person('Ada', [
+      updateIdea(dataOf(person('Ada', [chosen])), 'Ada-2026', 'scarf', {
+        assignees: ['Ada'],
+      }).recipients[0].ideas[0],
+    ]);
+    const data = copyIdea(dataOf(ada, person('Bruno')), getScarf(dataOf(ada)), [
+      'Bruno-2026',
+    ]);
+    const copy = parseGiftData(data)?.recipients[1].ideas[0];
+    assert.equal(copy?.assignees, null);
   });
 });

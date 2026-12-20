@@ -14,8 +14,12 @@ The gift tracker's data, rules, and statistics. It adds to `app/gift-tracker/AGE
   exposes them as actions. Never change data in place: Undo and Drive sync keep earlier copies.
 - Given gifts are `ideas` under a recipient, and only selected ones count as spending.
 - An idea has a list of `links` and Markdown `notes`, and may stand for several `variants` (brands,
-  models). The chosen variant's price is the idea's `price`: change variants through `updateIdea` or
-  `chooseVariant`, which keep it in step (`withChosenPrice`), so statistics read `price` alone. Received
+  models). Variants have the idea's own fields too (`sharedFieldKeys`: price, qty, likelihood, dates,
+  rejection…), and the chosen variant's are the idea's. Change ideas through `updateIdea`,
+  `chooseVariant` or `applyIdeaChanges`, which keep the two in step both ways, so statistics read the
+  idea alone. A new variant starts with the idea's `describingFieldKeys` (`createVariant`); what
+  happened to an item (bought, rejected, enjoyed) is never copied to another. Change assignees with
+  `mapAssignees`, which covers the variants. Received
   gifts are in `received`, have no price, and never count as spending. The CSV covers given gifts.
 - A year's budget is an estimate, the sum of that year's card budgets (`targetBudget`), plus the
   user's change to it in `budgetOffsets`. Store only the change, and read the limit with

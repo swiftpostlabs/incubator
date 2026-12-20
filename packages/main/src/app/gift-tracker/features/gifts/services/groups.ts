@@ -1,8 +1,10 @@
 import type { GiftData, Idea, Recipient } from '../types.ts';
 import {
+  applyIdeaChanges,
   getAssignees,
   getCost,
   isSameName,
+  mapAssignees,
   roundCents,
   sumCost,
 } from '../utils/gifts.ts';
@@ -34,8 +36,8 @@ const mergeSameIdea = (ideas: Idea[]): Idea => {
     return first;
   }
   const qty = ideas.reduce((sum, idea) => sum + idea.qty, 0);
-  return {
-    ...first,
+  // Through applyIdeaChanges, so a chosen variant gets the sums too.
+  return applyIdeaChanges(first, {
     qty,
     price: qty > 0 ? roundCents(sumCost(ideas) / qty) : 0,
     assignees: [...new Set(ideas.flatMap((idea) => idea.assignees ?? []))],
@@ -48,7 +50,7 @@ const mergeSameIdea = (ideas: Idea[]): Idea => {
     notes: [...new Set(ideas.map((idea) => idea.notes).filter(Boolean))].join(
       '; ',
     ),
-  };
+  });
 };
 
 /** Replaces several cards with one group card. The name is only a label. */
@@ -71,10 +73,9 @@ export const createGroup = (
         idea.selected,
         idea.rejectionReason,
       ]);
-      const owned = {
-        ...idea,
-        assignees: getAssignees(idea, recipient.members),
-      };
+      const owned = mapAssignees(idea, (assignees) =>
+        getAssignees({ assignees }, recipient.members),
+      );
       sameIdeas.set(key, [...(sameIdeas.get(key) ?? []), owned]);
     }
   }
@@ -130,15 +131,18 @@ export const dismissGroup = (data: GiftData, groupId: string): GiftData => {
     const assignees = getAssignees(idea, group.members);
     const shares = splitCents(getCost(idea), assignees.length);
     assignees.forEach((member, index) => {
-      returned.get(member)?.push({
-        ...idea,
-        assignees: null,
-        ...(assignees.length > 1 && {
-          id: `${idea.id}${PART_SEPARATOR}${member}`,
-          qty: 1,
-          price: shares[index],
-        }),
-      });
+      returned.get(member)?.push(
+        applyIdeaChanges(
+          mapAssignees(idea, () => null),
+          {
+            ...(assignees.length > 1 && {
+              id: `${idea.id}${PART_SEPARATOR}${member}`,
+              qty: 1,
+              price: shares[index],
+            }),
+          },
+        ),
+      );
     });
   }
 

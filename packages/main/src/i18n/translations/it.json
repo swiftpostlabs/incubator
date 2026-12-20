@@ -295,7 +295,8 @@
           "cards": "Raggruppati su un dispositivo, modificati sull'altro. Le schede che non tieni vengono scartate, con le loro modifiche.",
           "label": "Nome del link",
           "chosenVariant": "Variante scelta",
-          "isResearched": "Approfondito"
+          "isResearched": "Approfondito",
+          "rejectionReason": "Stato"
         },
         "cardSummary": "{name}: {count, plural, one {# opzione} other {# opzioni}}, {amount}",
         "researched": "Approfondito",

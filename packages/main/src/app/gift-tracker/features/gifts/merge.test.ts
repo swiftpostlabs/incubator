@@ -9,7 +9,7 @@ import { parseGiftData } from './services/parseGiftData.ts';
 import { addMembers, addReceived } from './services/received.ts';
 import * as recipients from './services/recipients.ts';
 import { addYear, importYear, setBudgetOffset } from './services/years.ts';
-import { GIFT_SCHEMA_VERSION, IdeaSchema } from './types.ts';
+import { GIFT_SCHEMA_VERSION, IdeaSchema, VariantSchema } from './types.ts';
 import type { GiftData, IdeaDraft } from './types.ts';
 
 const draft = (title: string): IdeaDraft =>
@@ -273,13 +273,7 @@ describe('merging two devices', () => {
 
   test('links and variants added on each device are all kept', () => {
     const link = (id: string) => ({ id, label: '', url: `${id}.example` });
-    const variant = {
-      id: 'v1',
-      title: 'Blue',
-      price: 30,
-      links: [],
-      notes: '',
-    };
+    const variant = VariantSchema.parse({ id: 'v1', title: 'Blue', price: 30 });
     const here = recipients.updateIdea(base, 'ada', 'Scarf', {
       links: [link('shop')],
     });
