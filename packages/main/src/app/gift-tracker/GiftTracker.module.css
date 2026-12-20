@@ -163,28 +163,6 @@ button.secondary {
 
 
 
-.budgetWarningText {
-  color: var(--danger);
-  font-weight: bold;
-  font-size: 0.8rem;
-  animation: pulse 2s infinite;
-}
-.budgetSuccessText {
-  color: var(--accent);
-  font-weight: bold;
-  font-size: 0.8rem;
-}
-@keyframes pulse {
-  0% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.6;
-  }
-  100% {
-    opacity: 1;
-  }
-}
 
 .iconBtn {
   width: 28px;
@@ -218,42 +196,12 @@ button.secondary {
 }
 
 /* SELECTED PREVIEW */
-.selectedGiftPreview {
-  background: rgba(16, 185, 129, 0.1);
-  border: 1px solid rgba(16, 185, 129, 0.2);
-  padding: 10px;
-  border-radius: 8px;
-  font-size: 0.9rem;
-}
-.previewContent {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 5px;
-}
 .previewEmpty {
   color: var(--text-muted);
   font-style: italic;
   text-align: center;
   font-size: 0.85rem;
 }
-.previewTotal {
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  margin-top: 8px;
-  padding-top: 8px;
-  font-weight: bold;
-  text-align: right;
-  color: var(--accent);
-}
-
-.selectedGiftPreview a {
-  color: var(--accent);
-  text-decoration: none;
-}
-.selectedGiftPreview a:hover {
-  text-decoration: underline;
-}
-
 /* IDEAS LIST */
 .ideasList {
   display: flex;
@@ -827,9 +775,6 @@ ul.ideasList {
 }
 button.dashed {
   border-style: dashed;
-}
-.previewTitle {
-  overflow: hidden;
 }
 .optionsHeading {
   margin: 0;

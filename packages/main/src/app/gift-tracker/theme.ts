@@ -32,7 +32,8 @@ export const createGiftTheme = (fontFamily: string) =>
       mode: 'dark',
       primary: { main: '#6366f1', light: '#818cf8' },
       success: { main: '#10b981' },
-      error: { main: '#ef4444' },
+      // The light shade is the one used as text: 4.8:1 on a card's red tint.
+      error: { main: '#ef4444', light: '#f87171' },
       warning: { main: '#f59e0b' },
       info: { main: '#38bdf8' },
       background: { default: '#0f172a', paper: '#1e293b' },
