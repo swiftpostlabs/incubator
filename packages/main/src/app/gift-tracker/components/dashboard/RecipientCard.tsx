@@ -66,25 +66,30 @@ const BudgetStatus: React.FC<BudgetStatusProps> = ({
 }) => {
   const t = useTranslations('giftTracker.card');
   const percent = Math.round((Math.abs(spent - limit) / limit) * 100);
+  const sx = { fontWeight: 700, fontSize: '0.8rem' };
 
   if (spent > limit) {
     return (
-      <span
-        className={styles.budgetWarningText}
+      <Box
+        component="span"
+        data-testid="budget-over"
         title={t('totalSelected', { amount: formatMoney(spent) })}
+        sx={{ ...sx, color: 'error.light' }}
       >
         {t('over', { percent })}
-      </span>
+      </Box>
     );
   }
   if (spent < limit) {
     return (
-      <span
-        className={styles.budgetSuccessText}
+      <Box
+        component="span"
+        data-testid="budget-saving"
         title={t('amountSaved', { amount: formatMoney(limit - spent) })}
+        sx={{ ...sx, color: 'success.main' }}
       >
         {t(isDone ? 'saved' : 'saving', { percent })}
-      </span>
+      </Box>
     );
   }
   return null;
@@ -145,6 +150,8 @@ const RecipientCard: React.FC<Props> = ({
   const detailsIdea = ideas.find((idea) => idea.id === detailsId);
   const bought = getBoughtIdeas(recipient);
   const spent = sumCost(bought);
+  // Known prices alone already past the target: certain even with one missing.
+  const isOver = targetBudget > 0 && spent > targetBudget;
   const sortOrder = sortOrders[sortKey];
   // Scores come after the gift is given, so the option shows once there is one.
   const hasScores = ideas.some((idea) => idea.appreciation > 0);
@@ -196,7 +203,10 @@ const RecipientCard: React.FC<Props> = ({
                 alignItems="center"
                 gap={0.5}
                 data-testid="card-budget-row"
-                sx={{ alignSelf: 'flex-start', color: 'text.secondary' }}
+                sx={{
+                  alignSelf: 'flex-start',
+                  color: isOver ? 'error.light' : 'text.secondary',
+                }}
               >
                 <DataUsageRoundedIcon fontSize="small" aria-hidden="true" />
                 <InlineText
@@ -214,7 +224,7 @@ const RecipientCard: React.FC<Props> = ({
                       actions.setTargetBudget(id, Math.max(0, amount));
                     }
                   }}
-                  sx={{ fontSize: '0.85rem', color: 'text.secondary' }}
+                  sx={{ fontSize: '0.85rem', color: 'inherit' }}
                 >
                   {targetBudget > 0 ?
                     formatMoney(targetBudget)
@@ -394,15 +404,48 @@ const RecipientCard: React.FC<Props> = ({
         </InlineText>
       )}
 
-      <div className={styles.selectedGiftPreview}>
+      {/* Green while within the target; over it, a dark red tint, with only
+          the percentage in red. */}
+      <Box
+        data-testid="card-preview"
+        data-over={isOver || undefined}
+        sx={{
+          p: 1.25,
+          borderRadius: '8px',
+          fontSize: '0.9rem',
+          border: '1px solid',
+          borderColor:
+            isOver ? 'rgba(239, 68, 68, 0.45)' : 'rgba(16, 185, 129, 0.2)',
+          bgcolor:
+            isOver ? 'rgba(239, 68, 68, 0.1)' : 'rgba(16, 185, 129, 0.1)',
+          '& a': { color: 'success.main', textDecoration: 'none' },
+          '& a:hover': { textDecoration: 'underline' },
+        }}
+      >
         {bought.length === 0 && (
-          <div className={styles.previewEmpty}>{t('card.noGift')}</div>
+          <Box
+            sx={{
+              color: 'text.secondary',
+              fontStyle: 'italic',
+              textAlign: 'center',
+              fontSize: '0.85rem',
+            }}
+          >
+            {t('card.noGift')}
+          </Box>
         )}
         {bought.map((idea) => {
           const url = getMainLink(idea);
           return (
-            <div key={idea.id} className={styles.previewContent}>
-              <div className={styles.previewTitle}>
+            <Stack
+              key={idea.id}
+              direction="row"
+              justifyContent="space-between"
+              alignItems="center"
+              gap={1}
+              sx={{ mb: 0.625 }}
+            >
+              <Box sx={{ overflow: 'hidden' }}>
                 <strong>{idea.title}</strong>{' '}
                 {url !== null && (
                   <a
@@ -414,7 +457,7 @@ const RecipientCard: React.FC<Props> = ({
                     <LinkRoundedIcon fontSize="inherit" />
                   </a>
                 )}
-              </div>
+              </Box>
               <Box
                 component="span"
                 data-testid="preview-price"
@@ -423,7 +466,7 @@ const RecipientCard: React.FC<Props> = ({
                 {idea.qty > 1 && idea.price > 0 && `${idea.qty} × `}
                 {idea.price > 0 ? formatMoney(idea.price) : noPrice}
               </Box>
-            </div>
+            </Stack>
           );
         })}
         {/* Nothing picked yet: nothing spent or saved to speak of. */}
@@ -433,7 +476,13 @@ const RecipientCard: React.FC<Props> = ({
             direction="row"
             justifyContent="space-between"
             gap={1}
-            className={styles.previewTotal}
+            sx={{
+              mt: 1,
+              pt: 1,
+              borderTop: '1px solid rgba(255, 255, 255, 0.1)',
+              fontWeight: 700,
+              color: 'text.primary',
+            }}
           >
             <span>
               {t('total')}: {formatMoney(spent)}
@@ -441,7 +490,7 @@ const RecipientCard: React.FC<Props> = ({
               {hasUnpriced && ` + ${noPrice}`}
             </span>
             {/* With a price missing, only being over is already certain. */}
-            {targetBudget > 0 && (!hasUnpriced || spent > targetBudget) && (
+            {targetBudget > 0 && (!hasUnpriced || isOver) && (
               <BudgetStatus
                 spent={spent}
                 limit={targetBudget}
@@ -450,7 +499,7 @@ const RecipientCard: React.FC<Props> = ({
             )}
           </Stack>
         )}
-      </div>
+      </Box>
 
       <div className={styles.ideasList}>
         <Stack
