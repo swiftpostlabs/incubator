@@ -400,4 +400,39 @@ describe('AI exchange', () => {
     assert.equal(update?.changes.personNotes, 'Too itchy');
     assert.equal(update?.replacedNotes[0]?.isPersonal, true);
   });
+
+  test('labels go out, and an answer replaces them; unknown ones are dropped', () => {
+    const labelled = {
+      ...card,
+      ideas: card.ideas.map((idea) => ({
+        ...idea,
+        labels: ['bestValue' as const],
+      })),
+    };
+    assert.deepEqual(toAiData(labelled).options[0]?.labels, ['bestValue']);
+    const same = planAiChanges(
+      labelled,
+      JSON.stringify({ options: [{ id: 'i1', labels: ['bestValue'] }] }),
+    );
+    assert.equal(same.updated.length, 0, 'the same labels change nothing');
+    const plan = planAiChanges(
+      labelled,
+      JSON.stringify({
+        options: [
+          { id: 'i1', labels: ['recommended', 'bestValue', 'cheapest'] },
+          { title: 'Gloves', labels: ['safeBet'] },
+        ],
+      }),
+    );
+    assert.deepEqual(plan.updated[0]?.changes.labels, [
+      'recommended',
+      'bestValue',
+    ]);
+    assert.deepEqual(plan.added[0]?.labels, ['safeBet']);
+    const cleared = planAiChanges(
+      labelled,
+      JSON.stringify({ options: [{ id: 'i1', labels: [] }] }),
+    );
+    assert.deepEqual(cleared.updated[0]?.changes.labels, []);
+  });
 });

@@ -98,8 +98,10 @@ export const duplicateRecipient = (
     ideas: source.ideas.map((idea) => ({
       ...idea,
       ...notYet,
-      // The same items; what was noted about the first person stays theirs.
+      // The same items; what was noted or marked for the first person stays
+      // theirs.
       personNotes: '',
+      labels: [],
       id: createId(),
       links: idea.links.map((link) => ({ ...link, id: createId() })),
       variants: idea.variants.map((variant) => ({
@@ -199,8 +201,10 @@ export const copyIdea = (
     recipientIds.includes(recipient.id) ?
       appendIdea(recipient, {
         ...mapAssignees(idea, () => null),
-        // The same item; what was noted about the first person stays theirs.
+        // The same item; what was noted or marked for the first person stays
+        // theirs.
         personNotes: '',
+        labels: [],
       })
     : recipient,
   ),

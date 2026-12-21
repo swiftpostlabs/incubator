@@ -43,6 +43,7 @@ import type {
   Variant,
 } from '../../features/gifts';
 import { useGiftTracker } from '../../GiftTrackerContext';
+import { LabelPicker } from '../Labels';
 import { parsePrice } from '../parsePrice';
 
 const priceText = (price: number) => (price === 0 ? '' : String(price));
@@ -801,6 +802,17 @@ const IdeaDetailsDialog: React.FC<Props> = ({
               ))}
             <option value={NEW_THEME}>{t('details.newTheme')}</option>
           </TextField>
+          <Box>
+            <Text variant="body2" sx={{ color: 'text.secondary', mb: 0.75 }}>
+              {t('labels.title')}
+            </Text>
+            <LabelPicker
+              labels={idea.labels}
+              onChange={(labels) => {
+                update({ labels });
+              }}
+            />
+          </Box>
           <AutoField
             value={idea.notes}
             onSave={(notes) => {

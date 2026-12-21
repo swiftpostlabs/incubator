@@ -271,6 +271,7 @@
         "other": "Other data",
         "card": "{name} ({year})",
         "fields": {
+          "labels": "Labels",
           "entry": "Deleted on one device, changed on the other",
           "title": "Gift name",
           "name": "Name",
@@ -375,6 +376,14 @@
       "likelihood": "Likelihood",
       "price": "Price ({currency})",
       "score": "Enjoyed"
+    },
+    "labels": {
+      "title": "Labels",
+      "recommended": "Recommended",
+      "bestValue": "Best value",
+      "safeBet": "Safe bet",
+      "premium": "Premium",
+      "original": "Original"
     },
     "items": {
       "cards": "{count, plural, =0 {on no card} one {on # card} other {on # cards}}",
@@ -685,7 +694,7 @@
       "check": "Read answer",
       "none": "No gift options found. Ask the AI to answer with JSON in the format of the prompts.",
       "promptData": "Gift options I am considering for someone, as JSON. Each option and variant has an id: keep it when you suggest changes, so they update the right one.",
-      "promptCompare": "I am choosing a gift for someone{budget, select, none {} other {, with a budget of {budget}}}. Compare the options below. For each one, say what speaks for and against it, and what information is missing, such as price, where to buy it, or reviews. Then rank them and recommend one, saying why. Use the notes and links as context. If you find updates, such as prices, links or variants, end with them as JSON in one code block, in the format below: for an option you update, send its id and only what changes; leave the id out for a new option.",
+      "promptCompare": "I am choosing a gift for someone{budget, select, none {} other {, with a budget of {budget}}}. Compare the options below. For each one, say what speaks for and against it, and what information is missing, such as price, where to buy it, or reviews. Then rank them and recommend one, saying why. Use the notes and links as context. If you find updates, such as prices, links or variants, end with them as JSON in one code block, in the format below: for an option you update, send its id and only what changes; leave the id out for a new option. In that JSON, give the option you recommend the \"recommended\" label, and others the labels that fit, such as \"bestValue\".",
       "promptFormat": "Turn the gift information I give after this message into gift options for my gift tracker. Answer with JSON only, in one code block, in the format below. Leave out what you do not know rather than guessing, and use null for an unknown price.",
       "formatLabel": "Format:",
       "dataLabel": "Data:",
@@ -702,6 +711,7 @@
       "apply": "Apply",
       "applied": "Applied the AI answer.",
       "fields": {
+        "labels": "labels",
         "rejectionReason": "status",
         "title": "title",
         "price": "price",

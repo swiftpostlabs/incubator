@@ -271,6 +271,7 @@
         "other": "Altri dati",
         "card": "{name} ({year})",
         "fields": {
+          "labels": "Etichette",
           "entry": "Eliminato su un dispositivo, modificato sull'altro",
           "title": "Nome regalo",
           "name": "Nome",
@@ -375,6 +376,14 @@
       "likelihood": "Probabilità",
       "price": "Prezzo ({currency})",
       "score": "Gradimento"
+    },
+    "labels": {
+      "title": "Etichette",
+      "recommended": "Consigliato",
+      "bestValue": "Miglior rapporto",
+      "safeBet": "Scelta sicura",
+      "premium": "Premium",
+      "original": "Originale"
     },
     "items": {
       "cards": "{count, plural, =0 {su nessuna scheda} one {su # scheda} other {su # schede}}",
@@ -685,7 +694,7 @@
       "check": "Leggi risposta",
       "none": "Nessuna opzione regalo trovata. Chiedi all'IA di rispondere in JSON nel formato dei prompt.",
       "promptData": "Opzioni regalo che sto valutando per qualcuno, in JSON. Ogni opzione e variante ha un id: mantienilo quando suggerisci modifiche, così aggiornano quella giusta.",
-      "promptCompare": "Sto scegliendo un regalo per qualcuno{budget, select, none {} other {, con un budget di {budget}}}. Confronta le opzioni qui sotto. Per ciascuna, di’ cosa depone a favore e contro, e quali informazioni mancano, come prezzo, dove comprarla o recensioni. Poi ordinale e consigliane una, spiegando perché. Usa note e link come contesto. Se trovi aggiornamenti, come prezzi, link o varianti, concludi con un JSON in un unico blocco di codice, nel formato qui sotto: per un’opzione da aggiornare, invia il suo id e solo ciò che cambia; ometti l’id per una nuova opzione.",
+      "promptCompare": "Sto scegliendo un regalo per qualcuno{budget, select, none {} other {, con un budget di {budget}}}. Confronta le opzioni qui sotto. Per ciascuna, di’ cosa depone a favore e contro, e quali informazioni mancano, come prezzo, dove comprarla o recensioni. Poi ordinale e consigliane una, spiegando perché. Usa note e link come contesto. Se trovi aggiornamenti, come prezzi, link o varianti, concludi con un JSON in un unico blocco di codice, nel formato qui sotto: per un’opzione da aggiornare, invia il suo id e solo ciò che cambia; ometti l’id per una nuova opzione. In quel JSON, dai all’opzione che consigli l’etichetta \"recommended\", e alle altre le etichette adatte, come \"bestValue\".",
       "promptFormat": "Trasforma le informazioni sul regalo che scrivo dopo questo messaggio in opzioni regalo per il mio gift tracker. Rispondi solo con JSON, in un unico blocco di codice, nel formato qui sotto. Ometti ciò che non sai invece di indovinare e usa null per un prezzo sconosciuto.",
       "formatLabel": "Formato:",
       "dataLabel": "Dati:",
@@ -702,6 +711,7 @@
       "apply": "Applica",
       "applied": "Risposta dell’IA applicata.",
       "fields": {
+        "labels": "etichette",
         "rejectionReason": "stato",
         "title": "titolo",
         "price": "prezzo",

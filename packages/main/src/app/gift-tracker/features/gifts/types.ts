@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { categoryKeys, rejectionReasonKeys } from './constants.ts';
+import { categoryKeys, labelKeys, rejectionReasonKeys } from './constants.ts';
 
 /** v43 stored form values as typed, so a number may arrive as '', '12.5' or 12.5. */
 const looseNumber = (fallback: number) =>
@@ -94,6 +94,11 @@ export const IdeaSchema = z.object({
   personNotes: looseText,
   /** The item's theme, or ''. Options of one theme show under one heading. */
   themeId: looseText,
+  /** Marks among this card's options, such as "best value"; the link's. */
+  labels: z
+    .array(z.unknown())
+    .catch([])
+    .transform((list) => labelKeys.filter((key) => list.includes(key))),
 });
 
 export const RecipientSchema = z.object({

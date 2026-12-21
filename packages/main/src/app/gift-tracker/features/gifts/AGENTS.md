@@ -8,7 +8,9 @@ The gift tracker's data, rules, and statistics. It adds to `app/gift-tracker/AGE
   (`resolveGiftData` in `services/pool.ts`), and saves changes with `storeGiftData`, which sends
   each field to its owner: the item (title, category, researched, links, notes, variants'
   descriptions) or the link (tick, chosen variant, price, qty, scores, status, dates, assignees,
-  `personNotes`). Only link prices count, so editing an item never changes another card's spending.
+  `personNotes`, `labels`). Only link prices count, so editing an item never changes another card's
+  spending. `labels` come from the fixed `labelKeys`, which the AI exchange lists too; a copy starts
+  without them, as without `personNotes`.
   An option keeps its item's `itemId` when copied, duplicated or grouped, so the item is shared; a
   card links an item at most once. Item ids made from older data are named after card and option,
   so two devices upgrading the same data agree.

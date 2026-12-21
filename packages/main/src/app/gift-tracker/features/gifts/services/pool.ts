@@ -1,3 +1,4 @@
+import { labelKeys } from '../constants.ts';
 import { GIFT_SCHEMA_VERSION, personFieldKeys } from '../types.ts';
 import type {
   CardLink,
@@ -89,6 +90,7 @@ const toIdea = (link: CardLink, item: Item): Idea =>
     notes: item.notes,
     personNotes: link.notes,
     themeId: item.themeId,
+    labels: labelKeys.filter((key) => link.labels.includes(key)),
     variants: item.variants.map((variant) => toVariant(variant, link)),
     chosenVariant: link.chosenVariant,
     selected: link.selected,
@@ -168,14 +170,14 @@ const patchItem = (item: Item, idea: Idea, before: Idea): Item => {
   return next;
 };
 
-const toLink = (idea: Idea, itemId: string, before?: CardLink): CardLink => ({
+const toLink = (idea: Idea, itemId: string): CardLink => ({
   id: idea.id,
   itemId,
   selected: idea.selected,
   chosenVariant: idea.chosenVariant,
   ...pick(idea, personFieldKeys),
   notes: idea.personNotes,
-  labels: before?.labels ?? [],
+  labels: idea.labels,
   variantFields: idea.variants.map((variant) => ({
     id: variant.id,
     ...pick(variant, personFieldKeys),
@@ -213,12 +215,6 @@ export const storeGiftData = (
       new Map(card.ideas.map((idea) => [idea.id, idea])),
     ]),
   );
-  const storedLinks = new Map(
-    before.recipients.map((card) => [
-      card.id,
-      new Map(card.links.map((link) => [link.id, link])),
-    ]),
-  );
   const items = new Map(next.items.map((item) => [item.id, item]));
 
   const storeCard = ({ ideas, ...card }: Recipient): StoredRecipient => {
@@ -234,7 +230,7 @@ export const storeGiftData = (
         items.set(itemId, patchItem(item, idea, wasShown));
       }
       used.add(itemId);
-      return toLink(idea, itemId, storedLinks.get(card.id)?.get(idea.id));
+      return toLink(idea, itemId);
     });
     return { ...card, links };
   };
