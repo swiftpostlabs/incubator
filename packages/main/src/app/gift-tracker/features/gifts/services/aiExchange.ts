@@ -6,22 +6,28 @@ import type {
   IdeaDraft,
   IdeaLink,
   Recipient,
+  Theme,
   Variant,
 } from '../types.ts';
 import { guessCategory } from '../utils/category.ts';
 import { createId, createVariant } from '../utils/gifts.ts';
+import { findTheme } from './themes.ts';
 
 const STATUS_VALUES = rejectionReasonKeys.map((key) => `"${key}"`).join(' | ');
 
 /**
  * The shape gift options take on their way to and from an AI chat. It never
  * holds the person's name, and their notes only when asked. Ids are there so
- * an answer can update the options it was given; it leaves out dates, which
- * an AI has no use for.
+ * an answer can update the options it was given, since titles change; it
+ * leaves out dates, which an AI has no use for.
  */
 export const AI_FORMAT = `{
   "budget": number | null,    // target budget in ${CURRENCY}; null when not set
   "about": string,            // notes about the person, Markdown; may be absent
+  "themes": [{                // headings that group options, such as "Books" or one gift's editions
+    "id": string,
+    "name": string
+  }],
   "options": [{
     "id": string,             // keep it to update this option; leave it out for a new one.
                               // An update needs only the id and what changes, such as new variants.
@@ -32,7 +38,9 @@ export const AI_FORMAT = `{
     "category": ${categoryKeys.map((key) => `"${key}"`).join(' | ')},
     "status": ${STATUS_VALUES},
                               // "" when still open; otherwise why it is ruled out
-    "notes": string,          // Markdown
+    "theme": string,          // a theme's id, or a name for a new one; "" for none
+    "notes": string,          // Markdown, about the gift itself: shared by everyone it is listed for
+    "personNotes": string,    // Markdown, why it does or does not suit this person; may be absent
     "links": string[],        // web addresses, such as shops or reviews
     "variants": [{            // brands, models or shops of the same gift
       "id": string,           // keep it to update this variant; an update needs only the id and
@@ -55,8 +63,10 @@ How an answer is applied:
   title is not on the option yet. Nothing is ever removed.
 - A title sent in an update renames the option or variant.
 - price: only a number above 0 changes it; null or 0 keeps the old price.
-- notes: replace the old notes, so send them whole, rewritten as they should now read. Leave
-  them out to keep the old ones.
+- notes and personNotes: replace the old ones, so send them whole, rewritten as they should now
+  read. Leave them out to keep the old ones.
+- theme: a name is matched to the themes there, whatever its case; an unknown one adds a theme.
+  Leave it out to keep the option's theme.
 - about: added after the notes about the person.
 - status: set it to rule an option or variant out, or "" to open it again.
 - links: new addresses are added; none are removed.
@@ -70,8 +80,11 @@ const toUrls = (links: { url: string }[]) =>
   links.map(({ url }) => url).filter((url) => url !== '');
 
 export interface AiDataOptions {
-  /** The person's notes can be personal, so they go only when asked. */
+  /** The person's notes can be personal, so they go only when asked, with
+   * the notes on how each option suits them. */
   isAboutIncluded?: boolean;
+  /** Every theme; only those of the options shared are sent. */
+  themes?: Theme[];
   /** The options to share; all when left out. */
   ideaIds?: string[];
   /** The variants to share, of the options shared; all when left out. */
@@ -81,15 +94,26 @@ export interface AiDataOptions {
 /** A card's data in the exchange shape: never the person's name. */
 export const toAiData = (
   recipient: Recipient,
-  { isAboutIncluded = false, ideaIds, variantIds }: AiDataOptions = {},
-) => ({
-  budget: toPrice(recipient.targetBudget),
-  ...(isAboutIncluded && recipient.notes !== '' ?
-    { about: recipient.notes }
-  : {}),
-  options: recipient.ideas
-    .filter((idea) => ideaIds?.includes(idea.id) ?? true)
-    .map((idea) => ({
+  {
+    isAboutIncluded = false,
+    themes = [],
+    ideaIds,
+    variantIds,
+  }: AiDataOptions = {},
+) => {
+  const ideas = recipient.ideas.filter(
+    (idea) => ideaIds?.includes(idea.id) ?? true,
+  );
+  const used = new Set(ideas.map(({ themeId }) => themeId));
+  return {
+    budget: toPrice(recipient.targetBudget),
+    ...(isAboutIncluded && recipient.notes !== '' ?
+      { about: recipient.notes }
+    : {}),
+    themes: themes
+      .filter(({ id }) => used.has(id))
+      .map(({ id, name }) => ({ id, name })),
+    options: ideas.map((idea) => ({
       id: idea.id,
       title: idea.title,
       price: toPrice(idea.price),
@@ -97,7 +121,11 @@ export const toAiData = (
       likelihood: idea.likelihood,
       category: idea.category,
       status: idea.rejectionReason,
+      theme: themes.some(({ id }) => id === idea.themeId) ? idea.themeId : '',
       notes: idea.notes,
+      ...(isAboutIncluded && idea.personNotes !== '' ?
+        { personNotes: idea.personNotes }
+      : {}),
       links: toUrls(idea.links),
       variants: idea.variants
         .filter((variant) => variantIds?.includes(variant.id) ?? true)
@@ -114,7 +142,8 @@ export const toAiData = (
         })),
       chosen: idea.selected,
     })),
-});
+  };
+};
 
 /**
  * A prompt: the words that say what to do, then the format and, when a card
@@ -172,7 +201,9 @@ const AiOptionSchema = z.object({
   title: z.string().trim().min(1).optional().catch(undefined),
   price: price.optional(),
   ...describing,
+  theme: z.string().optional().catch(undefined),
   notes: text.optional(),
+  personNotes: text.optional(),
   links: urls.optional(),
   variants: z
     .array(z.unknown())
@@ -251,16 +282,22 @@ const toVariant = (
     notes: variant.notes ?? '',
   });
 
-const toDraft = (option: AiOption, title: string): IdeaDraft => {
+const toDraft = (
+  option: AiOption,
+  title: string,
+  themeId: string | undefined,
+): IdeaDraft => {
   const draft: IdeaDraft = {
     ...createIdeaDraft(),
     title,
+    themeId: themeId ?? '',
     price: option.price ?? 0,
     qty: option.qty ?? 1,
     likelihood: clampLikelihood(option.likelihood ?? 5),
     category: option.category ?? guessCategory(title),
     rejectionReason: option.status ?? '',
     notes: option.notes ?? '',
+    personNotes: option.personNotes ?? '',
     links: toLinks(option.links),
   };
   return {
@@ -365,11 +402,23 @@ export const aiFields = [
   'likelihood',
   'category',
   'rejectionReason',
+  'themeId',
   'notes',
+  'personNotes',
   'links',
   'variants',
 ] as const;
 export type AiField = (typeof aiFields)[number];
+
+/** Fields of the gift itself: changing them changes every card it is on. */
+export const sharedAiFields: readonly AiField[] = [
+  'title',
+  'category',
+  'themeId',
+  'notes',
+  'links',
+  'variants',
+];
 
 export interface AiUpdate {
   ideaId: string;
@@ -386,19 +435,50 @@ export interface ReplacedNotes {
   title: string;
   before: string;
   after: string;
+  /** The notes on how the option suits the person, not the gift's own. */
+  isPersonal?: boolean;
 }
 
 export interface AiPlan {
   /** Options found in the answer at all, changed or not. */
   foundCount: number;
+  /** Themes the answer names that do not exist yet, to add first. */
+  themes: Theme[];
   added: IdeaDraft[];
   updated: AiUpdate[];
   /** The person's notes with the answer's `about` added; null when unchanged. */
   about: string | null;
 }
 
+/**
+ * The theme an answer names: by id, or by name, which matches however it is
+ * written. An unknown name makes a theme, once per answer. Undefined keeps
+ * the option's theme.
+ */
+const makeThemeResolver =
+  (known: Theme[], created: Theme[], makeId: () => string) =>
+  (value: string | undefined) => {
+    const trimmed = value?.trim();
+    if (trimmed === undefined || trimmed === '') {
+      return trimmed;
+    }
+    const all = [...known, ...created];
+    const found =
+      all.find(({ id }) => id === trimmed) ?? findTheme(all, trimmed);
+    if (found) {
+      return found.id;
+    }
+    const theme: Theme = { id: makeId(), name: trimmed, notes: '', links: [] };
+    created.push(theme);
+    return theme.id;
+  };
+
 /** What an answer changes in one option, field by field. */
-const planUpdate = (idea: Idea, option: AiOption): AiUpdate => {
+const planUpdate = (
+  idea: Idea,
+  option: AiOption,
+  themeId: string | undefined,
+): AiUpdate => {
   const next = {
     title: option.title ?? idea.title,
     price: mergePrice(idea.price, option.price),
@@ -409,7 +489,9 @@ const planUpdate = (idea: Idea, option: AiOption): AiUpdate => {
       : clampLikelihood(option.likelihood),
     category: option.category ?? idea.category,
     rejectionReason: option.status ?? idea.rejectionReason,
+    themeId: themeId ?? idea.themeId,
     notes: replaceNotes(idea.notes, option.notes),
+    personNotes: replaceNotes(idea.personNotes, option.personNotes),
     links: mergeLinks(idea.links, option.links),
     variants: mergeVariants(idea, option.variants),
   };
@@ -420,6 +502,12 @@ const planUpdate = (idea: Idea, option: AiOption): AiUpdate => {
   // New notes on an empty field replace nothing, so they need no comparing.
   const replacedNotes: ReplacedNotes[] = [
     { title: idea.title, before: idea.notes, after: next.notes },
+    {
+      title: idea.title,
+      before: idea.personNotes,
+      after: next.personNotes,
+      isPersonal: true,
+    },
     ...idea.variants.flatMap((variant) => {
       const after = next.variants.find(({ id }) => id === variant.id)?.notes;
       return after === undefined ?
@@ -436,7 +524,12 @@ const planUpdate = (idea: Idea, option: AiOption): AiUpdate => {
  * whether an option is chosen, researched or bought stays as it is. Its
  * `about` is added to the person's notes.
  */
-export const planAiChanges = (recipient: Recipient, answer: string): AiPlan => {
+export const planAiChanges = (
+  recipient: Recipient,
+  answer: string,
+  themes: Theme[] = [],
+  makeId: () => string = createId,
+): AiPlan => {
   const json = findJson(answer);
   const options = readAiOptions(json);
   const answerAbout =
@@ -450,6 +543,8 @@ export const planAiChanges = (recipient: Recipient, answer: string): AiPlan => {
   const about = nextAbout === recipient.notes ? null : nextAbout;
   const byId = new Map(recipient.ideas.map((idea) => [idea.id, idea]));
   const seen = new Set<string>();
+  const newThemes: Theme[] = [];
+  const resolveTheme = makeThemeResolver(themes, newThemes, makeId);
   const added: IdeaDraft[] = [];
   const updated: AiUpdate[] = [];
   let foundCount = 0;
@@ -459,21 +554,27 @@ export const planAiChanges = (recipient: Recipient, answer: string): AiPlan => {
     // which needs a title.
     if (idea === undefined || seen.has(idea.id)) {
       if (option.title !== undefined) {
-        added.push(toDraft(option, option.title));
+        added.push(toDraft(option, option.title, resolveTheme(option.theme)));
         foundCount += 1;
       }
       continue;
     }
     foundCount += 1;
     seen.add(idea.id);
-    const update = planUpdate(idea, option);
+    const update = planUpdate(idea, option, resolveTheme(option.theme));
     if (update.fields.length > 0) {
       updated.push(update);
     }
   }
   // Facts about the person count as found, even with no options.
+  // A theme only an unchanged option named is not worth adding.
+  const usedThemes = new Set([
+    ...added.map(({ themeId }) => themeId),
+    ...updated.map(({ changes }) => changes.themeId),
+  ]);
   return {
     foundCount: foundCount + (about === null ? 0 : 1),
+    themes: newThemes.filter(({ id }) => usedThemes.has(id)),
     added,
     updated,
     about,

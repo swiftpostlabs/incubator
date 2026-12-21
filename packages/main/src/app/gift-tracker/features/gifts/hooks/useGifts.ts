@@ -53,9 +53,19 @@ export const useGifts = (setData: SetGiftData) =>
       applyAiPlan: (recipientId: string, plan: AiPlan) => {
         setData((data) => {
           const { about } = plan;
+          // Applying the same plan twice adds its themes once.
+          const withThemes = {
+            ...data,
+            themes: [
+              ...data.themes,
+              ...plan.themes.filter(
+                ({ id }) => !data.themes.some((theme) => theme.id === id),
+              ),
+            ],
+          };
           const withAbout =
-            about === null ? data : (
-              recipients.updateRecipient(data, recipientId, (r) => ({
+            about === null ? withThemes : (
+              recipients.updateRecipient(withThemes, recipientId, (r) => ({
                 ...r,
                 notes: about,
               }))

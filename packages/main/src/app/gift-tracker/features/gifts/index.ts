@@ -13,7 +13,11 @@ export {
   storeGiftData,
 } from './services/pool.ts';
 export { getKnownGivers, getReceived } from './services/received.ts';
-export { buildAiPrompt, planAiChanges } from './services/aiExchange.ts';
+export {
+  buildAiPrompt,
+  planAiChanges,
+  sharedAiFields,
+} from './services/aiExchange.ts';
 export type {
   AiField,
   AiPlan,

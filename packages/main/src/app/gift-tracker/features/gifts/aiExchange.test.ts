@@ -318,4 +318,86 @@ describe('AI exchange', () => {
     );
     assert.equal(again.about, null, 'what is there already changes nothing');
   });
+
+  test('themes go out by id, only those the shared options use', () => {
+    const themes = [
+      { id: 't1', name: 'Winter wear', notes: '', links: [] },
+      { id: 't2', name: 'Books', notes: '', links: [] },
+    ];
+    const themed = {
+      ...card,
+      ideas: card.ideas.map((idea) => ({ ...idea, themeId: 't1' })),
+    };
+    const data = toAiData(themed, { themes });
+    assert.deepEqual(data.themes, [{ id: 't1', name: 'Winter wear' }]);
+    assert.equal(data.options[0]?.theme, 't1');
+    assert.equal(toAiData(card, { themes }).options[0]?.theme, '');
+  });
+
+  test('a theme comes back by id or by name; an unknown name adds one', () => {
+    const themes = [{ id: 't1', name: 'Winter wear', notes: '', links: [] }];
+    const plan = planAiChanges(
+      card,
+      JSON.stringify({
+        options: [
+          { id: 'i1', theme: 'winter  WEAR' },
+          { title: 'Mittens', theme: 't1' },
+          { title: 'Atlas', theme: 'Maps' },
+          { title: 'Globe', theme: 'maps' },
+        ],
+      }),
+      themes,
+      () => 'new',
+    );
+    assert.equal(plan.updated[0]?.changes.themeId, 't1');
+    assert.deepEqual(
+      plan.added.map(({ themeId }) => themeId),
+      ['t1', 'new', 'new'],
+    );
+    assert.deepEqual(
+      plan.themes.map(({ id, name }) => [id, name]),
+      [['new', 'Maps']],
+    );
+  });
+
+  test('a theme left out keeps it, and "" takes it away', () => {
+    const themed = {
+      ...card,
+      ideas: card.ideas.map((idea) => ({ ...idea, themeId: 't1' })),
+    };
+    const themes = [{ id: 't1', name: 'Winter wear', notes: '', links: [] }];
+    const kept = planAiChanges(
+      themed,
+      JSON.stringify({ options: [{ id: 'i1', notes: 'Warm' }] }),
+      themes,
+    );
+    assert.equal(kept.updated[0]?.fields.includes('themeId'), false);
+    const cleared = planAiChanges(
+      themed,
+      JSON.stringify({ options: [{ id: 'i1', theme: '' }] }),
+      themes,
+    );
+    assert.equal(cleared.updated[0]?.changes.themeId, '');
+    assert.equal(cleared.themes.length, 0);
+  });
+
+  test('notes on how an option suits the person go only when asked, and come back apart', () => {
+    const suited = {
+      ...card,
+      ideas: card.ideas.map((idea) => ({ ...idea, personNotes: 'Her colour' })),
+    };
+    assert.equal('personNotes' in (toAiData(suited).options[0] ?? {}), false);
+    assert.equal(
+      toAiData(suited, { isAboutIncluded: true }).options[0]?.personNotes,
+      'Her colour',
+    );
+    const plan = planAiChanges(
+      suited,
+      JSON.stringify({ options: [{ id: 'i1', personNotes: 'Too itchy' }] }),
+    );
+    const update = plan.updated[0];
+    assert.deepEqual(update?.fields, ['personNotes']);
+    assert.equal(update?.changes.personNotes, 'Too itchy');
+    assert.equal(update?.replacedNotes[0]?.isPersonal, true);
+  });
 });
