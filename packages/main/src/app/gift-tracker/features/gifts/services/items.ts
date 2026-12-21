@@ -1,7 +1,7 @@
 import { VariantSchema, createIdeaDraft } from '../types.ts';
 import type { GiftData, Idea, Item, Theme, Variant } from '../types.ts';
 import { createId, withChosenVariant } from '../utils/gifts.ts';
-import { isUntouched, themeKey } from './themes.ts';
+import { addTheme, isUntouched, themeKey } from './themes.ts';
 
 /** A card an item is on, to say where it is used. */
 export interface ItemUse {
@@ -383,4 +383,32 @@ export const mergeItem = (
       };
     }),
   };
+};
+
+/**
+ * Changes a saved gift itself: every card that has it shows the change,
+ * while what each card noted or picked stays its own.
+ */
+export const updateItem = (
+  data: GiftData,
+  itemId: string,
+  changes: Partial<Omit<Item, 'id'>>,
+): GiftData => ({
+  ...data,
+  items: data.items.map((item) =>
+    item.id === itemId ? { ...item, ...changes } : item,
+  ),
+});
+
+/** Puts a saved gift under the theme of this name, made if new; '' takes it out. */
+export const setItemTheme = (
+  data: GiftData,
+  itemId: string,
+  name: string,
+): GiftData => {
+  if (name.trim() === '') {
+    return updateItem(data, itemId, { themeId: '' });
+  }
+  const added = addTheme(data, name);
+  return updateItem(added.data, itemId, { themeId: added.themeId });
 };

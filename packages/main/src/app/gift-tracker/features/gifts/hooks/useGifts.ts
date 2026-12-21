@@ -1,5 +1,11 @@
 import { useMemo } from 'react';
-import type { GiftData, Idea, IdeaDraft, ReceivedGiftDraft } from '../types.ts';
+import type {
+  GiftData,
+  Idea,
+  IdeaDraft,
+  Item,
+  ReceivedGiftDraft,
+} from '../types.ts';
 import * as groups from '../services/groups.ts';
 import * as items from '../services/items.ts';
 import * as received from '../services/received.ts';
@@ -134,6 +140,12 @@ export const useGifts = (setData: SetGiftData) =>
         setData((data) =>
           items.replaceWithItem(data, recipientId, ideaId, itemId),
         );
+      },
+      updateItem: (itemId: string, changes: Partial<Omit<Item, 'id'>>) => {
+        setData((data) => items.updateItem(data, itemId, changes));
+      },
+      setItemTheme: (itemId: string, name: string) => {
+        setData((data) => items.setItemTheme(data, itemId, name));
       },
       markDistinct: (aId: string, bId: string) => {
         setData((data) => items.markDistinct(data, aId, bId));

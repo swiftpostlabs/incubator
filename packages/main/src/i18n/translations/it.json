@@ -426,7 +426,16 @@
       "linkTitle": "Aggiungi {title} a una scheda del {year}",
       "linkConfirm": "Aggiungi",
       "noCards": "Ogni scheda del {year} lo ha già, oppure quell’anno non ci sono schede.",
-      "linked": "{count, plural, one {{title} aggiunto a # scheda.} other {{title} aggiunto a # schede.}}"
+      "linked": "{count, plural, one {{title} aggiunto a # scheda.} other {{title} aggiunto a # schede.}}",
+      "open": "Dettagli di {title}",
+      "details": {
+        "shared": "{count, plural, one {Su # scheda} other {Su # schede}}: le modifiche qui si vedono su ognuna. Prezzi, stato e note per una persona restano su ogni scheda.",
+        "unused": "Non è ancora su nessuna scheda.",
+        "researched": "Ricercato: le informazioni sono raccolte",
+        "deliveriesHint": "Modi per averlo, offerti su ogni scheda che lo ha. Ogni scheda ne sceglie uno.",
+        "variantNotes": "Su questa variante",
+        "uses": "Schede"
+      }
     },
     "theme": {
       "summary": "{count, plural, one {# opzione} other {# opzioni}}",
