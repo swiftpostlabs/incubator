@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { GiftData, Idea, IdeaDraft, ReceivedGiftDraft } from '../types.ts';
 import * as groups from '../services/groups.ts';
+import * as items from '../services/items.ts';
 import * as received from '../services/received.ts';
 import * as recipients from '../services/recipients.ts';
 import * as themes from '../services/themes.ts';
@@ -118,6 +119,9 @@ export const useGifts = (setData: SetGiftData) =>
       },
       mergeThemes: (fromId: string, intoId: string, name: string) => {
         setData((data) => themes.mergeThemes(data, fromId, intoId, name));
+      },
+      linkItem: (itemId: string, recipientIds: string[]) => {
+        setData((data) => items.linkItem(data, itemId, recipientIds));
       },
       copyIdea: (idea: Idea, recipientIds: string[]) => {
         setData((data) => recipients.copyIdea(data, idea, recipientIds));

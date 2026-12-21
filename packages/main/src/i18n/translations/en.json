@@ -190,6 +190,7 @@
       "history": "History",
       "hallOfFame": "Hall of Fame",
       "analytics": "Analytics",
+      "items": "All gifts",
       "showDone": "Show Done",
       "showDoneHint": "Show people marked as done"
     },
@@ -374,6 +375,27 @@
       "likelihood": "Likelihood",
       "price": "Price ({currency})",
       "score": "Enjoyed"
+    },
+    "items": {
+      "title": "All gifts",
+      "help": "Every gift saved, on any card of any year. Add one to a card of the year shown.",
+      "search": "Search gifts",
+      "theme": "Theme",
+      "allThemes": "All themes",
+      "noTheme": "No theme",
+      "count": "{count, plural, one {# gift} other {# gifts}}",
+      "countFiltered": "{shown} of {total} gifts",
+      "empty": "No gifts yet. Options added on the cards appear here.",
+      "variants": "{count, plural, one {# variant} other {# variants}}",
+      "unused": "Not on any card",
+      "usedOn": "On:",
+      "use": "{name} ({year})",
+      "ticked": "ticked",
+      "link": "Add to a card",
+      "linkTitle": "Add {title} to a card of {year}",
+      "linkConfirm": "Add",
+      "noCards": "Every card of {year} has it already, or there are no cards that year.",
+      "linked": "{count, plural, one {Added {title} to # card.} other {Added {title} to # cards.}}"
     },
     "theme": {
       "summary": "{count, plural, one {# option} other {# options}}",

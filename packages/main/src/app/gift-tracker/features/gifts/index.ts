@@ -12,6 +12,8 @@ export {
   resolveGiftData,
   storeGiftData,
 } from './services/pool.ts';
+export { getPoolItems, matchesItem } from './services/items.ts';
+export type { ItemUse, PoolItem } from './services/items.ts';
 export { getKnownGivers, getReceived } from './services/received.ts';
 export {
   buildAiPrompt,
