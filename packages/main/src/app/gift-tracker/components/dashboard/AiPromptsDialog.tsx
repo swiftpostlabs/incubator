@@ -12,7 +12,13 @@ import IconButton from '@swiftpost/elysium/ui/base/IconButton';
 import Stack from '@swiftpost/elysium/ui/base/Stack';
 import Text from '@swiftpost/elysium/ui/base/Text';
 import TextField from '@swiftpost/elysium/ui/base/TextField';
-import { CURRENCY, buildAiPrompt, planAiChanges } from '../../features/gifts';
+import {
+  CURRENCY,
+  buildAiPrompt,
+  countLinks,
+  planAiChanges,
+  sharedAiFields,
+} from '../../features/gifts';
 import type { AiPlan, Recipient, ReplacedNotes } from '../../features/gifts';
 import { formatMoney } from '../formatMoney';
 import { useGiftTracker } from '../../GiftTrackerContext';
@@ -21,14 +27,21 @@ import AiContextPicker, { getDefaultAiContext } from './AiContextPicker';
 const promptKinds = ['data', 'compare', 'format'] as const;
 
 /** Notes an answer rewrites: the old text struck through, then the new. */
-const NotesChange: React.FC<ReplacedNotes> = ({ title, before, after }) => {
+const NotesChange: React.FC<ReplacedNotes> = ({
+  title,
+  before,
+  after,
+  isPersonal = false,
+}) => {
   const t = useTranslations('giftTracker.ai');
   return (
     <Box
       data-testid="ai-notes-change"
       sx={{ mt: 0.5, fontSize: '0.8rem', whiteSpace: 'pre-wrap' }}
     >
-      <Box sx={{ fontWeight: 600 }}>{t('notesOf', { title })}</Box>
+      <Box sx={{ fontWeight: 600 }}>
+        {t(isPersonal ? 'personNotesOf' : 'notesOf', { title })}
+      </Box>
       <Box component="del" sx={{ display: 'block', color: 'text.secondary' }}>
         {before}
       </Box>
@@ -54,7 +67,9 @@ interface Props {
 const AiPromptsDialog: React.FC<Props> = ({ recipient, onApply, onClose }) => {
   const t = useTranslations('giftTracker.ai');
   const tRoot = useTranslations('giftTracker');
-  const { notify, runUndoable } = useGiftTracker();
+  const { data, notify, runUndoable } = useGiftTracker();
+  const linkCounts = countLinks(data);
+  const ideasById = new Map(recipient.ideas.map((idea) => [idea.id, idea]));
   const [answer, setAnswer] = useState('');
   // null until the answer is read; then what it would change, maybe nothing.
   const [plan, setPlan] = useState<AiPlan | null>(null);
@@ -74,7 +89,7 @@ const AiPromptsDialog: React.FC<Props> = ({ recipient, onApply, onClose }) => {
       intro,
       labels,
       kind === 'format' ? undefined : recipient,
-      context,
+      { ...context, themes: data.themes },
     );
   };
 
@@ -118,6 +133,7 @@ const AiPromptsDialog: React.FC<Props> = ({ recipient, onApply, onClose }) => {
           {/* It changes what the buttons below copy, so it comes first. */}
           <AiContextPicker
             recipient={recipient}
+            themes={data.themes}
             value={context}
             onChange={setContext}
           />
@@ -168,7 +184,7 @@ const AiPromptsDialog: React.FC<Props> = ({ recipient, onApply, onClose }) => {
               data-testid="ai-read"
               disabled={answer.trim() === ''}
               onClick={() => {
-                setPlan(planAiChanges(recipient, answer));
+                setPlan(planAiChanges(recipient, answer, data.themes));
               }}
               sx={{ alignSelf: 'flex-start' }}
             >
@@ -186,7 +202,8 @@ const AiPromptsDialog: React.FC<Props> = ({ recipient, onApply, onClose }) => {
           : (
             plan.added.length === 0 &&
             plan.updated.length === 0 &&
-            plan.about === null
+            plan.about === null &&
+            plan.themes.length === 0
           ) ?
             <Text data-testid="ai-no-changes" variant="body2">
               {t('noChanges')}
@@ -198,24 +215,49 @@ const AiPromptsDialog: React.FC<Props> = ({ recipient, onApply, onClose }) => {
                     {t('updateCount', { count: plan.updated.length })}
                   </Text>
                   <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
-                    {plan.updated.map((update) => (
-                      <li key={update.ideaId} data-testid="ai-update">
-                        {update.title}
-                        {update.changes.title !== undefined &&
-                          ` → ${update.changes.title}`}
-                        {' · '}
-                        {t('updates', {
-                          fields: update.fields
-                            .map((field) => t(`fields.${field}`))
-                            .join(', '),
-                        })}
-                        {update.replacedNotes.map((notes, index) => (
-                          <NotesChange key={index} {...notes} />
-                        ))}
-                      </li>
-                    ))}
+                    {plan.updated.map((update) => {
+                      const itemId = ideasById.get(update.ideaId)?.itemId ?? '';
+                      const otherCards = (linkCounts.get(itemId) ?? 1) - 1;
+                      const isShared =
+                        otherCards > 0 &&
+                        update.fields.some((field) =>
+                          sharedAiFields.includes(field),
+                        );
+                      return (
+                        <li key={update.ideaId} data-testid="ai-update">
+                          {update.title}
+                          {update.changes.title !== undefined &&
+                            ` → ${update.changes.title}`}
+                          {' · '}
+                          {t('updates', {
+                            fields: update.fields
+                              .map((field) => t(`fields.${field}`))
+                              .join(', '),
+                          })}
+                          {isShared && (
+                            <Box
+                              component="span"
+                              data-testid="ai-update-shared"
+                              sx={{ display: 'block', color: 'warning.light' }}
+                            >
+                              {t('sharedChange', { count: otherCards })}
+                            </Box>
+                          )}
+                          {update.replacedNotes.map((notes, index) => (
+                            <NotesChange key={index} {...notes} />
+                          ))}
+                        </li>
+                      );
+                    })}
                   </Box>
                 </>
+              )}
+              {plan.themes.length > 0 && (
+                <Text data-testid="ai-new-themes" variant="body2">
+                  {t('newThemes', {
+                    names: plan.themes.map(({ name }) => name).join(', '),
+                  })}
+                </Text>
               )}
               {plan.about !== null && (
                 <Box data-testid="ai-about">

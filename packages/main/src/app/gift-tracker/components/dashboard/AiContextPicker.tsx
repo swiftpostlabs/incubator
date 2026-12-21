@@ -4,7 +4,8 @@ import Checkbox from '@swiftpost/elysium/ui/base/Checkbox';
 import FormControlLabel from '@swiftpost/elysium/ui/base/FormControlLabel';
 import Stack from '@swiftpost/elysium/ui/base/Stack';
 import Text from '@swiftpost/elysium/ui/base/Text';
-import type { Recipient } from '../../features/gifts';
+import { groupByTheme } from '../../features/gifts';
+import type { Idea, Recipient, Theme } from '../../features/gifts';
 
 /** What the prompts share from a card. */
 export interface AiContext {
@@ -24,6 +25,7 @@ export const getDefaultAiContext = (recipient: Recipient): AiContext => ({
 
 interface Props {
   recipient: Recipient;
+  themes: Theme[];
   value: AiContext;
   onChange: (value: AiContext) => void;
 }
@@ -39,9 +41,15 @@ const testIdProps = (testId: string) => ({
 
 /**
  * A tree of checkboxes for what the prompts share: the person's notes, then
- * each option with its variants under it. A variant goes only with its option.
+ * each option with its variants under it, and options in a theme under it as
+ * on the card. A variant goes only with its option.
  */
-const AiContextPicker: React.FC<Props> = ({ recipient, value, onChange }) => {
+const AiContextPicker: React.FC<Props> = ({
+  recipient,
+  themes,
+  value,
+  onChange,
+}) => {
   const t = useTranslations('giftTracker.ai');
   const { ideas, notes } = recipient;
   const all = getDefaultAiContext(recipient);
@@ -55,6 +63,68 @@ const AiContextPicker: React.FC<Props> = ({ recipient, value, onChange }) => {
       ),
     ).length;
   const totalCount = all.ideaIds.length + all.variantIds.length;
+
+  const renderIdea = (idea: Idea) => {
+    const isPicked = value.ideaIds.includes(idea.id);
+    return (
+      <Box key={idea.id} sx={{ pl: 3 }}>
+        <FormControlLabel
+          label={idea.title}
+          control={
+            <Checkbox
+              size="small"
+              checked={isPicked}
+              slotProps={testIdProps(`ai-pick-${idea.id}`)}
+              onChange={(event) => {
+                onChange({
+                  ...value,
+                  ideaIds: toggle(value.ideaIds, idea.id, event.target.checked),
+                });
+              }}
+            />
+          }
+        />
+        {idea.variants.map((variant) => (
+          <Box key={variant.id} sx={{ pl: 3 }}>
+            <FormControlLabel
+              label={variant.title}
+              control={
+                <Checkbox
+                  size="small"
+                  // Without its option a variant is not shared.
+                  checked={isPicked && value.variantIds.includes(variant.id)}
+                  slotProps={testIdProps(`ai-pick-${variant.id}`)}
+                  onChange={(event) => {
+                    const isOn = event.target.checked;
+                    if (isOn && !isPicked) {
+                      // Picking a variant of a left-out option brings the
+                      // option along with just that variant.
+                      const siblings = idea.variants.map(({ id }) => id);
+                      onChange({
+                        ...value,
+                        ideaIds: toggle(value.ideaIds, idea.id, true),
+                        variantIds: [
+                          ...value.variantIds.filter(
+                            (id) => !siblings.includes(id),
+                          ),
+                          variant.id,
+                        ],
+                      });
+                      return;
+                    }
+                    onChange({
+                      ...value,
+                      variantIds: toggle(value.variantIds, variant.id, isOn),
+                    });
+                  }}
+                />
+              }
+            />
+          </Box>
+        ))}
+      </Box>
+    );
+  };
 
   if (notes === '' && ideas.length === 0) {
     return null;
@@ -114,74 +184,44 @@ const AiContextPicker: React.FC<Props> = ({ recipient, value, onChange }) => {
             }
           />
         )}
-        {ideas.map((idea) => {
-          const isPicked = value.ideaIds.includes(idea.id);
+        {groupByTheme(ideas, themes).map(({ theme, ideas: inGroup }) => {
+          if (theme === null) {
+            return inGroup.map(renderIdea);
+          }
+          const ids = inGroup.map(({ id }) => id);
+          const picked = ids.filter((id) => value.ideaIds.includes(id)).length;
           return (
-            <Box key={idea.id} sx={{ pl: 3 }}>
+            <Box key={theme.id} sx={{ pl: 3 }}>
               <FormControlLabel
-                label={idea.title}
+                label={theme.name}
                 control={
                   <Checkbox
                     size="small"
-                    checked={isPicked}
-                    slotProps={testIdProps(`ai-pick-${idea.id}`)}
+                    checked={picked === ids.length}
+                    indeterminate={picked > 0 && picked < ids.length}
+                    slotProps={testIdProps(`ai-pick-theme-${theme.id}`)}
                     onChange={(event) => {
+                      const isOn = event.target.checked;
+                      const variantIds = inGroup.flatMap(({ variants }) =>
+                        variants.map(({ id }) => id),
+                      );
                       onChange({
                         ...value,
-                        ideaIds: toggle(
-                          value.ideaIds,
-                          idea.id,
-                          event.target.checked,
-                        ),
+                        ideaIds:
+                          isOn ?
+                            [...new Set([...value.ideaIds, ...ids])]
+                          : value.ideaIds.filter((id) => !ids.includes(id)),
+                        // A theme picked whole brings every variant along.
+                        variantIds:
+                          isOn ?
+                            [...new Set([...value.variantIds, ...variantIds])]
+                          : value.variantIds,
                       });
                     }}
                   />
                 }
               />
-              {idea.variants.map((variant) => (
-                <Box key={variant.id} sx={{ pl: 3 }}>
-                  <FormControlLabel
-                    label={variant.title}
-                    control={
-                      <Checkbox
-                        size="small"
-                        // Without its option a variant is not shared.
-                        checked={
-                          isPicked && value.variantIds.includes(variant.id)
-                        }
-                        slotProps={testIdProps(`ai-pick-${variant.id}`)}
-                        onChange={(event) => {
-                          const isOn = event.target.checked;
-                          if (isOn && !isPicked) {
-                            // Picking a variant of a left-out option brings the
-                            // option along with just that variant.
-                            const siblings = idea.variants.map(({ id }) => id);
-                            onChange({
-                              ...value,
-                              ideaIds: toggle(value.ideaIds, idea.id, true),
-                              variantIds: [
-                                ...value.variantIds.filter(
-                                  (id) => !siblings.includes(id),
-                                ),
-                                variant.id,
-                              ],
-                            });
-                            return;
-                          }
-                          onChange({
-                            ...value,
-                            variantIds: toggle(
-                              value.variantIds,
-                              variant.id,
-                              isOn,
-                            ),
-                          });
-                        }}
-                      />
-                    }
-                  />
-                </Box>
-              ))}
+              {inGroup.map(renderIdea)}
             </Box>
           );
         })}
