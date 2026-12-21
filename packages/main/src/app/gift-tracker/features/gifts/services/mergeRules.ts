@@ -1,13 +1,13 @@
-import { GIFT_SCHEMA_VERSION } from '../types.ts';
-import type { GiftData, Recipient } from '../types.ts';
+import type { GiftData, Recipient, StoredGiftData } from '../types.ts';
 import { isSameName, mapAssignees, withChosenVariant } from '../utils/gifts.ts';
 import { getSourceId } from './groups.ts';
+import { emptyStoredData, resolveGiftData, storeGiftData } from './pool.ts';
 
-interface Copies {
+interface Copies<TData> {
   /** What both devices last agreed on, or null. */
-  base: GiftData | null;
-  local: GiftData;
-  remote: GiftData;
+  base: TData | null;
+  local: TData;
+  remote: TData;
 }
 
 /** Cards of the same people, grouped differently on each side. */
@@ -17,10 +17,13 @@ interface Entry {
   id: string;
 }
 
-/** Ids are random, also those of the links and variants inside an entry. */
+/**
+ * Ids are random, also those of the links and variants inside an entry, and
+ * of the item an option shows.
+ */
 const withoutId = (entry: Entry): string =>
   JSON.stringify(entry, (key, value: unknown) =>
-    key === 'id' ? undefined : value,
+    key === 'id' || key === 'itemId' ? undefined : value,
   );
 
 const getNew = <TEntry extends Entry>(
@@ -78,15 +81,8 @@ const adoptCard = (local: Recipient, remote: Recipient): Recipient => ({
  * match by year and people; ideas and received gifts when they are identical.
  * Names keep Drive's spelling.
  */
-const align = ({ base, local, remote }: Copies) => {
-  const before: GiftData = base ?? {
-    schemaVersion: GIFT_SCHEMA_VERSION,
-    recipients: [],
-    budgetOffsets: {},
-    manualYears: [],
-    household: [],
-    received: [],
-  };
+const align = ({ base, local, remote }: Copies<GiftData>) => {
+  const before: GiftData = base ?? resolveGiftData(emptyStoredData());
 
   const unmatched = getNew(
     remote.recipients,
@@ -294,17 +290,31 @@ export const giftMergeRules = {
   ],
   // Each is one choice: two different answers must not add up to a third.
   whole: ['members', 'assignees', 'receivers', 'givers', 'cards'],
-  prepare: (copies: Copies) => {
-    const aligned = align(copies);
+  // The copies are merged as the app shows them, option by option, so a
+  // conflict names an option's field; the result is saved back into items
+  // and links.
+  prepare: (copies: Copies<StoredGiftData>) => {
+    const resolved = {
+      base: copies.base && resolveGiftData(copies.base),
+      local: resolveGiftData(copies.local),
+      remote: resolveGiftData(copies.remote),
+    };
+    const aligned = align(resolved);
+    const { base, local, remote } = separateRegrouped(aligned);
+    // Items reach the merge through the options that show them.
+    const withoutItems = ({ items: _items, ...data }: GiftData) => data;
     return {
-      ...separateRegrouped(aligned),
-      finish: (merged: unknown): GiftData => {
+      base: withoutItems(base),
+      local: withoutItems(local),
+      remote: withoutItems(remote),
+      finish: (merged: unknown): StoredGiftData => {
         // Merging keeps the shape that went in.
-        const { regrouped, ...data } = merged as GiftData & {
+        const { regrouped, ...data } = merged as Omit<GiftData, 'items'> & {
           regrouped: Regrouped;
         };
-        return {
+        const view: GiftData = {
           ...data,
+          items: mergeItems(copies),
           recipients: [
             ...data.recipients.map((card) => {
               const reopened = reopenCard(card, aligned);
@@ -317,7 +327,34 @@ export const giftMergeRules = {
             ...Object.values(regrouped).flatMap(({ cards }) => cards),
           ],
         };
+        return dropUnsharedOrphans(storeGiftData(copies.local, view), copies);
       },
     };
   },
+};
+
+/** Every item either side has; an option's changes to it follow in `finish`. */
+const mergeItems = ({ local, remote }: Copies<StoredGiftData>) => {
+  const known = new Set(local.items.map(({ id }) => id));
+  return [...local.items, ...remote.items.filter(({ id }) => !known.has(id))];
+};
+
+/**
+ * An item only this device added, that no card links any more, was replaced by
+ * the same option added in Drive: it never reached the pool both share.
+ */
+const dropUnsharedOrphans = (
+  data: StoredGiftData,
+  { base, remote }: Copies<StoredGiftData>,
+): StoredGiftData => {
+  const shared = new Set(
+    [...(base?.items ?? []), ...remote.items].map(({ id }) => id),
+  );
+  const linked = new Set(
+    data.recipients.flatMap(({ links }) => links.map(({ itemId }) => itemId)),
+  );
+  return {
+    ...data,
+    items: data.items.filter(({ id }) => linked.has(id) || shared.has(id)),
+  };
 };

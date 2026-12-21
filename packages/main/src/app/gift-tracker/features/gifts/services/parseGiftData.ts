@@ -2,11 +2,12 @@ import { z } from 'zod';
 import {
   describingFieldKeys,
   GIFT_SCHEMA_VERSION,
-  GiftDataSchema,
+  GiftDataV7Schema,
   RecipientSchema,
   sharedFieldKeys,
+  StoredGiftDataSchema,
 } from '../types.ts';
-import type { GiftData } from '../types.ts';
+import type { StoredGiftData } from '../types.ts';
 import { getBudgetEstimate } from '../utils/budget.ts';
 import {
   getAssignees,
@@ -14,6 +15,7 @@ import {
   membersFromName,
   withChosenVariant,
 } from '../utils/gifts.ts';
+import { emptyStoredData, storeGiftData } from './pool.ts';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -67,7 +69,7 @@ const upgradeRecipient = (recipient: unknown): unknown => {
 const offsetsFromLimits = (
   limits: unknown,
   recipients: z.infer<typeof RecipientSchema>[],
-): GiftData['budgetOffsets'] => {
+): StoredGiftData['budgetOffsets'] => {
   if (!isRecord(limits)) {
     return {};
   }
@@ -159,58 +161,49 @@ const fillVariants = (data: Record<string, unknown>) =>
 
 /**
  * Each step turns saved data of the version before into the version it is
- * listed under. Add a step, and raise `GIFT_SCHEMA_VERSION`, whenever the
- * saved shape changes in a way an older page would drop or misread.
+ * listed under, up to 7. Version 8 moved the options into a pool of items
+ * (`services/pool.ts`), built from the parsed version 7 in `parseGiftData`.
+ * Add a step, and raise `GIFT_SCHEMA_VERSION`, whenever the saved shape
+ * changes in a way an older page would drop or misread.
  */
 const migrations: Record<number, (data: Record<string, unknown>) => unknown> = {
   6: upgradeUnversioned,
   7: fillVariants,
 };
 
-/** Brings saved data up to `GIFT_SCHEMA_VERSION`, or null if it cannot. */
-const migrate = (value: Record<string, unknown>): unknown => {
-  const saved = value.schemaVersion ?? 0;
-  if (
-    typeof saved !== 'number' ||
-    !Number.isInteger(saved) ||
-    // A newer page wrote it: reading it here would drop what this one lacks.
-    saved > GIFT_SCHEMA_VERSION
-  ) {
-    return null;
-  }
+const LAST_WHOLE_VERSION = 7;
+
+/** Brings saved data older than the pool up to version 7. */
+const migrateToV7 = (value: Record<string, unknown>, saved: number) => {
   let data: unknown = value;
-  for (let version = saved + 1; version <= GIFT_SCHEMA_VERSION; version++) {
+  for (let version = saved + 1; version <= LAST_WHOLE_VERSION; version++) {
     const step = migrations[version];
     if (step && isRecord(data)) {
       data = step(data);
     }
   }
-  return isRecord(data) ?
-      { ...data, schemaVersion: GIFT_SCHEMA_VERSION }
-    : null;
+  return isRecord(data) ? { ...data, schemaVersion: LAST_WHOLE_VERSION } : null;
 };
 
-/**
- * Reads saved data of any version, including a GiftTracker v43 backup. Returns
- * null when a list, name, or id is missing or damaged, or a newer page wrote
- * it, so callers never replace good data with it. Details such as a price or a
- * category fall back to a default.
- */
-export const parseGiftData = (value: unknown): GiftData | null => {
-  if (!isRecord(value)) {
-    return null;
-  }
-  const result = GiftDataSchema.safeParse(migrate(value));
+/** Saved data before the pool, made into version 8. */
+const upgradeToPool = (value: Record<string, unknown>, saved: number) => {
+  const result = GiftDataV7Schema.safeParse(migrateToV7(value, saved));
   if (!result.success) {
     return null;
   }
-  return {
-    ...result.data,
-    recipients: result.data.recipients.map((recipient) => ({
+  const { schemaVersion: _version, recipients, ...rest } = result.data;
+  // Item ids are named after the card and option, so two devices upgrading
+  // the same data agree on them.
+  return storeGiftData(emptyStoredData(), {
+    ...rest,
+    schemaVersion: GIFT_SCHEMA_VERSION,
+    items: [],
+    themes: [],
+    recipients: recipients.map((recipient) => ({
       ...recipient,
       ideas: recipient.ideas.map((idea) =>
         // A chosen variant sets the option's fields; data from elsewhere may
-        // not agree, and every total reads the option alone.
+        // not agree.
         withChosenVariant(
           mapAssignees(
             idea,
@@ -220,5 +213,31 @@ export const parseGiftData = (value: unknown): GiftData | null => {
         ),
       ),
     })),
-  };
+  });
+};
+
+/**
+ * Reads saved data of any version, including a GiftTracker v43 backup. Returns
+ * null when a list, name, or id is missing or damaged, or a newer page wrote
+ * it, so callers never replace good data with it. Details such as a price or a
+ * category fall back to a default.
+ */
+export const parseGiftData = (value: unknown): StoredGiftData | null => {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const saved = value.schemaVersion ?? 0;
+  if (
+    typeof saved !== 'number' ||
+    !Number.isInteger(saved) ||
+    // A newer page wrote it: reading it here would drop what this one lacks.
+    saved > GIFT_SCHEMA_VERSION
+  ) {
+    return null;
+  }
+  if (saved <= LAST_WHOLE_VERSION) {
+    return upgradeToPool(value, saved);
+  }
+  const result = StoredGiftDataSchema.safeParse(value);
+  return result.success ? result.data : null;
 };

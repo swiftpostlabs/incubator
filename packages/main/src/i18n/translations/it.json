@@ -296,7 +296,9 @@
           "label": "Nome del link",
           "chosenVariant": "Variante scelta",
           "isResearched": "Approfondito",
-          "rejectionReason": "Stato"
+          "rejectionReason": "Stato",
+          "personNotes": "Note per questa persona",
+          "itemId": "Regalo collegato"
         },
         "cardSummary": "{name}: {count, plural, one {# opzione} other {# opzioni}}, {amount}",
         "researched": "Approfondito",
@@ -385,9 +387,9 @@
       "openLink": "Apri il link di {title}",
       "copy": "Copia a un'altra persona",
       "edit": "Modifica",
-      "delete": "Elimina",
-      "confirmDelete": "Eliminare \"{title}\"?",
-      "deleted": "Opzione eliminata.",
+      "delete": "Togli da questa scheda",
+      "confirmDelete": "Togliere \"{title}\" da questa scheda? Il regalo resta salvato, per altre persone e altri anni.",
+      "deleted": "Tolto da questa scheda.",
       "menu": "Altro per {title}",
       "editTitle": "Modifica titolo: {title}",
       "namePlaceholder": "Dai un nome all'opzione",
@@ -442,7 +444,9 @@
       "notes": "Note (es. occasione, ringraziamento inviato...)",
       "missingPeople": "Scegli almeno una persona che lo ha ricevuto e una che lo ha regalato.",
       "summary": "Da {givers} a {receivers}",
-      "deleted": "Regalo eliminato."
+      "deleted": "Regalo eliminato.",
+      "delete": "Elimina",
+      "confirmDelete": "Eliminare \"{title}\"?"
     },
     "dialog": {
       "copyTitle": "Copia \"{title}\" a...",
@@ -583,6 +587,10 @@
     "details": {
       "notes": "Note",
       "notesHint": "Funziona il Markdown: **grassetto**, *corsivo*, - elenchi, [testo](https://…), tabelle.",
+      "itemNotes": "Sul regalo",
+      "personNotes": "Note per questa persona",
+      "personNotesHint": "Perché fa per lei o lui, cosa ha detto. Solo su questa scheda.",
+      "sharedWith": "Anche su {count, plural, one {# altra scheda} other {# altre schede}}: nome, categoria, link, note e varianti cambiano anche lì. Prezzi, stato e note per questa persona restano su ogni scheda.",
       "links": "Link",
       "addLink": "Link",
       "linkUrl": "Link (es. negozio.example/articolo)",

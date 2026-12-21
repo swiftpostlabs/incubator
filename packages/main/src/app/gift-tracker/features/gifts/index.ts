@@ -6,6 +6,12 @@ export * from './utils/gifts.ts';
 export { getCsvRows } from './services/exportCsv.ts';
 export { parseGiftData } from './services/parseGiftData.ts';
 export { giftMergeRules } from './services/mergeRules.ts';
+export {
+  countLinks,
+  emptyStoredData,
+  resolveGiftData,
+  storeGiftData,
+} from './services/pool.ts';
 export { getKnownGivers, getReceived } from './services/received.ts';
 export { buildAiPrompt, planAiChanges } from './services/aiExchange.ts';
 export type {

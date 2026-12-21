@@ -42,8 +42,8 @@ const ReceivedView: React.FC = () => {
   };
 
   const handleDelete = async ({ id, title }: ReceivedGift) => {
-    const yes = await confirm(t('idea.confirmDelete', { title }), {
-      confirmLabel: t('idea.delete'),
+    const yes = await confirm(t('received.confirmDelete', { title }), {
+      confirmLabel: t('received.delete'),
       isDanger: true,
     });
     if (yes) {

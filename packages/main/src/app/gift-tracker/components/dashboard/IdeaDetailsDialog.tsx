@@ -29,6 +29,7 @@ import {
   VARIANT_TITLE_MAX,
   categoryKeys,
   byLikelihood,
+  countLinks,
   createId,
   createVariant,
   getAssignees,
@@ -577,8 +578,10 @@ const IdeaDetailsDialog: React.FC<Props> = ({
   onClose,
 }) => {
   const t = useTranslations('giftTracker');
-  const { actions } = useGiftTracker();
+  const { actions, data } = useGiftTracker();
   const theme = useTheme();
+  // Other cards showing the same item see its shared fields change too.
+  const otherCards = (countLinks(data).get(idea.itemId) ?? 1) - 1;
   const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
   const [isAddingVariant, setIsAddingVariant] = useState(false);
   const chosen = idea.variants.find(({ id }) => id === idea.chosenVariant);
@@ -675,6 +678,15 @@ const IdeaDetailsDialog: React.FC<Props> = ({
       <DialogContent dividers>
         {/* The add form's order first, then what only the details hold. */}
         <Stack spacing={2}>
+          {otherCards > 0 && (
+            <Text
+              variant="body2"
+              color="text.secondary"
+              data-testid="details-shared"
+            >
+              {t('details.sharedWith', { count: otherCards })}
+            </Text>
+          )}
           <AutoField
             value={idea.title}
             onSave={(text) => {
@@ -754,9 +766,19 @@ const IdeaDetailsDialog: React.FC<Props> = ({
             onSave={(notes) => {
               update({ notes: notes.trim() });
             }}
-            label={t('details.notes')}
+            label={t('details.itemNotes')}
             helperText={t('details.notesHint')}
             testId="details-notes"
+            isMultiline
+          />
+          <AutoField
+            value={idea.personNotes}
+            onSave={(personNotes) => {
+              update({ personNotes: personNotes.trim() });
+            }}
+            label={t('details.personNotes')}
+            helperText={t('details.personNotesHint')}
+            testId="details-person-notes"
             isMultiline
           />
           <Section title={t('details.links')}>

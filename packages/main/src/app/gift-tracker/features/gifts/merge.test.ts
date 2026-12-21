@@ -6,22 +6,40 @@ import type { MergeAnswers } from '../../../../features/google-drive-sync/types.
 import { createGroup, dismissGroup } from './services/groups.ts';
 import { giftMergeRules } from './services/mergeRules.ts';
 import { parseGiftData } from './services/parseGiftData.ts';
+import {
+  emptyStoredData,
+  resolveGiftData,
+  storeGiftData,
+} from './services/pool.ts';
 import { addMembers, addReceived } from './services/received.ts';
 import * as recipients from './services/recipients.ts';
 import { addYear, importYear, setBudgetOffset } from './services/years.ts';
-import { GIFT_SCHEMA_VERSION, IdeaSchema, VariantSchema } from './types.ts';
+import { IdeaSchema, VariantSchema } from './types.ts';
+import type { StoredGiftData } from './types.ts';
 import type { GiftData, IdeaDraft } from './types.ts';
 
 const draft = (title: string): IdeaDraft =>
   IdeaSchema.parse({ id: 'x', title });
 
-const empty: GiftData = {
-  schemaVersion: GIFT_SCHEMA_VERSION,
-  recipients: [],
-  budgetOffsets: {},
-  manualYears: [],
-  household: [],
-  received: [],
+const empty: GiftData = resolveGiftData(emptyStoredData());
+
+/**
+ * A copy as saved. Options the test built without an item show the item of
+ * the same name in `shared`, as the app's own copies and groups would.
+ */
+const toStored = (data: GiftData, shared?: StoredGiftData) => {
+  const byTitle = new Map(shared?.items.map((item) => [item.title, item.id]));
+  return storeGiftData(shared ?? emptyStoredData(), {
+    ...data,
+    items: shared?.items ?? [],
+    recipients: data.recipients.map((card) => ({
+      ...card,
+      ideas: card.ideas.map((idea) => ({
+        ...idea,
+        itemId: idea.itemId || (byTitle.get(idea.title) ?? ''),
+      })),
+    })),
+  });
 };
 
 /** Ada has a selected Scarf and a Mug; Bruno has nothing yet. */
@@ -47,11 +65,16 @@ const merge = (
   answers: MergeAnswers = {},
 ) => {
   const { linked, whole, prepare } = giftMergeRules;
-  const { finish, ...copies } = prepare({ base: before, local, remote });
+  const shared = toStored(before ?? empty);
+  const { finish, ...copies } = prepare({
+    base: before && shared,
+    local: toStored(local, shared),
+    remote: toStored(remote, shared),
+  });
   const { data, conflicts } = mergeData({ ...copies, linked, whole, answers });
-  const merged = parseGiftData(finish(data));
-  assert.ok(merged);
-  return { merged, conflicts };
+  const stored = parseGiftData(finish(data));
+  assert.ok(stored);
+  return { merged: resolveGiftData(stored), conflicts };
 };
 
 const mergeCleanly = (...copies: Parameters<typeof merge>) => {
@@ -247,8 +270,14 @@ describe('merging two devices', () => {
           [conflicts[0].key]: side,
         });
         const kept = side === 'local' ? here : there;
+        // The test built its options without items; saving gave them one.
         const sort = (data: GiftData) =>
-          [...data.recipients].sort((a, b) => a.id.localeCompare(b.id));
+          [...data.recipients]
+            .sort((a, b) => a.id.localeCompare(b.id))
+            .map((card) => ({
+              ...card,
+              ideas: card.ideas.map((idea) => ({ ...idea, itemId: '' })),
+            }));
         assert.deepEqual(sort(merged), sort(kept));
       }
     }
