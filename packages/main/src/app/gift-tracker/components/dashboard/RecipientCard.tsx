@@ -25,6 +25,7 @@ import {
   createId,
   countLinks,
   createIdeaDraft,
+  suggestItems,
   getBoughtIdeas,
   groupByTheme,
   isGroup,
@@ -207,6 +208,11 @@ const RecipientCard: React.FC<Props> = ({
         });
       }}
       isNew={idea.id === newIdeaId}
+      getSuggestions={(text) => suggestItems(data, id, text)}
+      onPickItem={(itemId) => {
+        actions.replaceWithItem(id, idea.id, itemId);
+        setNewIdeaId(null);
+      }}
       onNewDone={(title) => {
         // Left without a name: it was never wanted.
         if (title === '') {

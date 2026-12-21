@@ -8,6 +8,8 @@ import {
   markDistinct,
   matchesItem,
   mergeItem,
+  replaceWithItem,
+  suggestItems,
 } from './services/items.ts';
 import { giftMergeRules } from './services/mergeRules.ts';
 import { parseGiftData } from './services/parseGiftData.ts';
@@ -283,5 +285,71 @@ describe('gift pool page', () => {
     assert.equal(loaded?.schemaVersion, GIFT_SCHEMA_VERSION);
     assert.deepEqual(loaded?.items[0]?.distinctFrom, []);
     assert.equal(loaded?.items[0]?.title, 'Atlas');
+  });
+
+  test('naming a new option suggests saved gifts not on the card, and picking one takes its place', () => {
+    const data = pooled();
+    assert.deepEqual(
+      suggestItems(data, 'bea', 'wool').map(({ item }) => item.title),
+      ['Wool scarf'],
+    );
+    assert.deepEqual(suggestItems(data, 'ada', 'wool'), [], 'Ada has it');
+    assert.deepEqual(suggestItems(data, 'bea', 'w'), [], 'too short');
+    const scarfItem = data.items.find(({ title }) => title === 'Wool scarf');
+    assert.ok(scarfItem);
+    const withDraft: GiftData = {
+      ...data,
+      recipients: data.recipients.map((recipient) =>
+        recipient.id === 'bea' ?
+          {
+            ...recipient,
+            ideas: [
+              IdeaSchema.parse({ id: 'draft', title: '', selected: true }),
+            ],
+          }
+        : recipient,
+      ),
+    };
+    const picked = replaceWithItem(withDraft, 'bea', 'draft', scarfItem.id);
+    const option = picked.recipients.find(({ id }) => id === 'bea')?.ideas[0];
+    assert.equal(option?.id, 'draft', 'in its place');
+    assert.equal(option?.itemId, scarfItem.id);
+    assert.equal(option?.title, 'Wool scarf');
+    assert.equal(option?.selected, true, 'with its tick');
+    const stored = storeGiftData(
+      storeGiftData(emptyStoredData(), withDraft),
+      picked,
+    );
+    assert.equal(
+      stored.items.filter(({ title }) => title.trim() === '').length,
+      0,
+      'the unnamed draft leaves no item behind',
+    );
+    const twice = replaceWithItem(
+      {
+        ...picked,
+        recipients: picked.recipients.map((recipient) =>
+          recipient.id === 'bea' ?
+            {
+              ...recipient,
+              ideas: [
+                ...recipient.ideas,
+                IdeaSchema.parse({ id: 'draft2', title: '' }),
+              ],
+            }
+          : recipient,
+        ),
+      },
+      'bea',
+      'draft2',
+      scarfItem.id,
+    );
+    assert.deepEqual(
+      twice.recipients
+        .find(({ id }) => id === 'bea')
+        ?.ideas.map(({ id }) => id),
+      ['draft'],
+      'a gift the card has already is not added twice',
+    );
   });
 });

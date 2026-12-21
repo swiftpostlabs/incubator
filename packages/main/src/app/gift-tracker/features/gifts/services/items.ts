@@ -67,6 +67,32 @@ export const matchesItem = ({ item, theme }: PoolItem, query: string) => {
   return words.every((word) => text.includes(word));
 };
 
+/** An option showing the item, at its usual prices. */
+const optionFor = (item: Item, id: string, selected: boolean): Idea => {
+  const draft = createIdeaDraft();
+  return {
+    ...draft,
+    id,
+    itemId: item.id,
+    title: item.title,
+    themeId: item.themeId,
+    price: item.listPrice,
+    category: item.category,
+    isResearched: item.isResearched,
+    links: item.links,
+    notes: item.notes,
+    variants: item.variants.map((variant) =>
+      VariantSchema.parse({
+        ...variant,
+        price: variant.listPrice,
+        qty: draft.qty,
+        likelihood: draft.likelihood,
+      }),
+    ),
+    selected,
+  };
+};
+
 /**
  * Puts an item on cards, as a new option at its usual prices. A card that
  * has it already keeps the one it has: a card links an item once.
@@ -83,44 +109,82 @@ export const linkItem = (
   }
   return {
     ...data,
-    recipients: data.recipients.map((recipient) => {
-      if (
+    recipients: data.recipients.map((recipient) =>
+      (
         !recipientIds.includes(recipient.id) ||
         recipient.ideas.some((idea) => idea.itemId === itemId)
-      ) {
+      ) ?
+        recipient
+      : {
+          ...recipient,
+          isArchived: false,
+          ideas: [
+            ...recipient.ideas,
+            optionFor(item, makeId(), recipient.ideas.length === 0),
+          ],
+        },
+    ),
+  };
+};
+
+/**
+ * A new option becomes a saved gift picked while naming it: in its place,
+ * with its tick. When the card has that gift already, the new one goes.
+ */
+export const replaceWithItem = (
+  data: GiftData,
+  recipientId: string,
+  ideaId: string,
+  itemId: string,
+): GiftData => {
+  const item = data.items.find(({ id }) => id === itemId);
+  if (!item) {
+    return data;
+  }
+  return {
+    ...data,
+    recipients: data.recipients.map((recipient) => {
+      if (recipient.id !== recipientId) {
         return recipient;
       }
-      const draft = createIdeaDraft();
+      const isLinked = recipient.ideas.some(
+        (idea) => idea.itemId === itemId && idea.id !== ideaId,
+      );
       return {
         ...recipient,
-        isArchived: false,
-        ideas: [
-          ...recipient.ideas,
-          {
-            ...draft,
-            id: makeId(),
-            itemId,
-            title: item.title,
-            themeId: item.themeId,
-            price: item.listPrice,
-            category: item.category,
-            isResearched: item.isResearched,
-            links: item.links,
-            notes: item.notes,
-            variants: item.variants.map((variant) =>
-              VariantSchema.parse({
-                ...variant,
-                price: variant.listPrice,
-                qty: draft.qty,
-                likelihood: draft.likelihood,
-              }),
-            ),
-            selected: recipient.ideas.length === 0,
-          },
-        ],
+        ideas: recipient.ideas.flatMap((idea) =>
+          idea.id !== ideaId ? [idea]
+          : isLinked ? []
+          : [optionFor(item, idea.id, idea.selected)],
+        ),
       };
     }),
   };
+};
+
+/** Saved gifts whose names match the words, for an option being named. */
+export const suggestItems = (
+  data: GiftData,
+  recipientId: string,
+  text: string,
+  limit = 5,
+): PoolItem[] => {
+  if (themeKey(text).length < 2) {
+    return [];
+  }
+  const onCard = new Set(
+    data.recipients
+      .find(({ id }) => id === recipientId)
+      ?.ideas.map(({ itemId }) => itemId),
+  );
+  return getPoolItems(data)
+    .filter(
+      (pooled) =>
+        !onCard.has(pooled.item.id) &&
+        pooled.item.title.trim() !== '' &&
+        matchesItem({ ...pooled, item: { ...pooled.item, notes: '' } }, text),
+    )
+    .slice(0, limit);
 };
 
 /** Two items that may be the same gift. */

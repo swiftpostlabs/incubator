@@ -428,6 +428,8 @@
       "made": "{name} is now a theme."
     },
     "idea": {
+      "suggestions": "Saved gifts with this name",
+      "suggestionHint": "{count, plural, =0 {A saved gift, on no card yet} one {A saved gift, on # card} other {A saved gift, on # cards}}",
       "shared": "{count, plural, one {Also on # other card: its name, notes, links and variants are shared} other {Also on # other cards: its name, notes, links and variants are shared}}",
       "copyLink": "Copy link",
       "linkCopied": "Link copied. It opens this gift for anyone using the same Google Drive data.",
