@@ -37,19 +37,15 @@ const testIdProps = (testId: string, name?: string) => ({
   } as React.InputHTMLAttributes<HTMLInputElement>,
 });
 
-/**
- * Ways to get the gift, such as shipping or pickup, and which one this card
- * picks. The list is the gift's, for every card; the pick and its cost are
- * this card's, and the cost counts once on top of the price.
- */
-const DeliveryEditor: React.FC<Props> = ({ idea, onChange }) => {
+interface AddFormProps {
+  onAdd: (label: string, amount: number) => void;
+}
+
+/** Names a way to get a gift and its cost; an empty cost is free. */
+export const DeliveryAddForm: React.FC<AddFormProps> = ({ onAdd }) => {
   const t = useTranslations('giftTracker.delivery');
   const [label, setLabel] = useState('');
   const [amount, setAmount] = useState('');
-  const deliveries = getDeliveries(idea);
-  const isPicked = deliveries.some(({ id }) => id === idea.deliveryId);
-  // A cost kept from a way since taken off the list, until None clears it.
-  const isKept = !isPicked && idea.deliveryCost > 0;
   const parsedAmount = amount.trim() === '' ? 0 : parsePrice(amount);
   const canAdd = label.trim() !== '' && parsedAmount !== null;
 
@@ -57,7 +53,79 @@ const DeliveryEditor: React.FC<Props> = ({ idea, onChange }) => {
     if (!canAdd) {
       return;
     }
-    const changes = addDelivery(idea, label, parsedAmount);
+    onAdd(label, parsedAmount);
+    setLabel('');
+    setAmount('');
+  };
+
+  return (
+    <Box
+      component="form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        add();
+      }}
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 1fr) 96px auto',
+        gap: 1,
+        alignItems: 'start',
+        mt: 0.5,
+      }}
+    >
+      <TextField
+        size="small"
+        label={t('label')}
+        placeholder={t('labelPlaceholder')}
+        value={label}
+        onChange={(event) => {
+          setLabel(event.target.value);
+        }}
+        slotProps={{ htmlInput: { 'data-testid': 'delivery-label' } }}
+      />
+      <TextField
+        size="small"
+        label={t('amount')}
+        value={amount}
+        error={parsedAmount === null}
+        onChange={(event) => {
+          setAmount(event.target.value);
+        }}
+        slotProps={{
+          htmlInput: {
+            'data-testid': 'delivery-amount',
+            inputMode: 'decimal',
+          },
+        }}
+      />
+      <Button
+        type="submit"
+        size="small"
+        startIcon={<AddRoundedIcon />}
+        disabled={!canAdd}
+        data-testid="delivery-add"
+        sx={{ mt: 0.5 }}
+      >
+        {t('add')}
+      </Button>
+    </Box>
+  );
+};
+
+/**
+ * Ways to get the gift, such as shipping or pickup, and which one this card
+ * picks. The list is the gift's, for every card; the pick and its cost are
+ * this card's, and the cost counts once on top of the price.
+ */
+const DeliveryEditor: React.FC<Props> = ({ idea, onChange }) => {
+  const t = useTranslations('giftTracker.delivery');
+  const deliveries = getDeliveries(idea);
+  const isPicked = deliveries.some(({ id }) => id === idea.deliveryId);
+  // A cost kept from a way since taken off the list, until None clears it.
+  const isKept = !isPicked && idea.deliveryCost > 0;
+
+  const add = (label: string, amount: number) => {
+    const changes = addDelivery(idea, label, amount);
     // The first way listed is the one used, until another is picked.
     const added = [
       ...(changes.deliveries ?? []),
@@ -68,8 +136,6 @@ const DeliveryEditor: React.FC<Props> = ({ idea, onChange }) => {
         { ...changes, deliveryId: added.id, deliveryCost: added.amount }
       : changes,
     );
-    setLabel('');
-    setAmount('');
   };
 
   return (
@@ -140,56 +206,7 @@ const DeliveryEditor: React.FC<Props> = ({ idea, onChange }) => {
           </Box>
         ))}
       </RadioGroup>
-      <Box
-        component="form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          add();
-        }}
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) 96px auto',
-          gap: 1,
-          alignItems: 'start',
-          mt: 0.5,
-        }}
-      >
-        <TextField
-          size="small"
-          label={t('label')}
-          placeholder={t('labelPlaceholder')}
-          value={label}
-          onChange={(event) => {
-            setLabel(event.target.value);
-          }}
-          slotProps={{ htmlInput: { 'data-testid': 'delivery-label' } }}
-        />
-        <TextField
-          size="small"
-          label={t('amount')}
-          value={amount}
-          error={parsedAmount === null}
-          onChange={(event) => {
-            setAmount(event.target.value);
-          }}
-          slotProps={{
-            htmlInput: {
-              'data-testid': 'delivery-amount',
-              inputMode: 'decimal',
-            },
-          }}
-        />
-        <Button
-          type="submit"
-          size="small"
-          startIcon={<AddRoundedIcon />}
-          disabled={!canAdd}
-          data-testid="delivery-add"
-          sx={{ mt: 0.5 }}
-        >
-          {t('add')}
-        </Button>
-      </Box>
+      <DeliveryAddForm onAdd={add} />
     </Box>
   );
 };
