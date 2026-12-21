@@ -163,8 +163,9 @@ const fillVariants = (data: Record<string, unknown>) =>
  * Each step turns saved data of the version before into the version it is
  * listed under, up to 7. Version 8 moved the options into a pool of items
  * (`services/pool.ts`), built from the parsed version 7 in `parseGiftData`.
- * Version 9 added `distinctFrom` to items, which version 8 data gets empty
- * from its default.
+ * Versions 9 and 10 added fields with defaults, which older pool data gets
+ * when parsed: `distinctFrom` on items (9), and delivery lists with each
+ * card's pick and its cost (10).
  * Add a step, and raise `GIFT_SCHEMA_VERSION`, whenever the saved shape
  * changes in a way an older page would drop or misread.
  */

@@ -13,6 +13,7 @@ import PeopleOutlineRoundedIcon from '@mui/icons-material/PeopleOutlineRounded';
 import RadioButtonCheckedRoundedIcon from '@mui/icons-material/RadioButtonCheckedRounded';
 import RadioButtonUncheckedRoundedIcon from '@mui/icons-material/RadioButtonUncheckedRounded';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
+import LocalShippingOutlinedIcon from '@mui/icons-material/LocalShippingOutlined';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -385,7 +386,10 @@ const IdeaRow: React.FC<Props> = ({
     : range.min === range.max ? formatMoney(range.min)
     : `${formatMoney(range.min)}–${formatMoney(range.max)}`;
   const priceText =
-    idea.price === 0 ? rangeText : formatMoney(hasChosen ? idea.price : cost);
+    idea.price === 0 ?
+      rangeText
+      // The goods only: delivery shows on its own.
+    : formatMoney(hasChosen ? idea.price : idea.price * idea.qty);
   // The number in "Likely 5/10" is the field; the words around it stay text.
   const [likelyBefore, likelyAfter] = t('idea.likely', {
     likelihood: '\u0000',
@@ -449,6 +453,24 @@ const IdeaRow: React.FC<Props> = ({
       {likelyAfter}
     </span>,
   ];
+  if (idea.deliveryCost > 0) {
+    const deliveryText = t('delivery.cost', {
+      amount: formatMoney(idea.deliveryCost),
+    });
+    metaItems.push(
+      <Box
+        component="span"
+        key="delivery"
+        data-testid="idea-delivery"
+        title={deliveryText}
+        aria-label={deliveryText}
+        sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25 }}
+      >
+        +<LocalShippingOutlinedIcon fontSize="inherit" />
+        {formatMoney(idea.deliveryCost)}
+      </Box>,
+    );
+  }
   // 0 means not rated: nothing to show.
   if (idea.appreciation > 0) {
     metaItems.push(

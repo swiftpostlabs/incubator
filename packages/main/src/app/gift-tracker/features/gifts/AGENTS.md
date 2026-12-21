@@ -9,8 +9,10 @@ The gift tracker's data, rules, and statistics. It adds to `app/gift-tracker/AGE
   each field to its owner: the item (title, category, researched, links, notes, variants'
   descriptions) or the link (tick, chosen variant, price, qty, scores, status, dates, assignees,
   `personNotes`, `labels`). Only link prices count, so editing an item never changes another card's
-  spending. `labels` come from the fixed `labelKeys`, which the AI exchange lists too; a copy starts
-  without them, as without `personNotes`.
+  spending. Delivery works the same way: the item and its variants list ways to get the gift
+  (`deliveries`), and the link copies the picked one's `deliveryId` and `deliveryCost`, which
+  `getCost` adds once. `labels` come from the fixed `labelKeys`, which the AI exchange lists too; a
+  copy starts without them, as without `personNotes`.
   An option keeps its item's `itemId` when copied, duplicated or grouped, so the item is shared; a
   card links an item at most once. Item ids made from older data are named after card and option,
   so two devices upgrading the same data agree.
@@ -22,7 +24,8 @@ The gift tracker's data, rules, and statistics. It adds to `app/gift-tracker/AGE
 - Saved data carries `schemaVersion`. When older pages would drop or misread a change, raise
   `GIFT_SCHEMA_VERSION` and add a step under the new number in `parseGiftData.ts`, with a test that
   data of the version before still loads. Steps up to 7 are in `migrations`; version 8 builds the
-  pool from parsed version 7 data; version 9 data is version 8 with `distinctFrom` on items.
+  pool from parsed version 7 data; versions 9 and 10 add fields with defaults (`distinctFrom`;
+  delivery lists and picks).
   Drive's file version is the same number.
 - `services/` holds pure functions from `GiftData` to new `GiftData`; `hooks/useGifts.ts` only
   exposes them as actions. Never change data in place: Undo and Drive sync keep earlier copies.

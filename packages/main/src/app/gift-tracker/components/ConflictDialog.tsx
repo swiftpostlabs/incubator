@@ -38,6 +38,8 @@ const fieldKeys = [
   'personNotes',
   'itemId',
   'labels',
+  'deliveryId',
+  'deliveryCost',
   'chosenVariant',
   'appreciation',
   'likelihood',
@@ -207,6 +209,20 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onClose }) => {
         return value === null || (value as string[]).length === 0 ?
             t('idea.forEveryone')
           : (value as string[]).join(', ');
+      case 'deliveryCost':
+        return formatMoney(value as number);
+      case 'deliveryId': {
+        const delivery = entries
+          .filter((entry): entry is Idea => Array.isArray(entry.deliveries))
+          .flatMap(({ deliveries, variants }) => [
+            ...deliveries,
+            ...variants.flatMap((variant) => variant.deliveries),
+          ])
+          .find(({ id }) => id === value);
+        return value === '' ?
+            t('drive.merge.empty')
+          : (delivery?.label ?? t('drive.merge.other'));
+      }
       case 'labels':
         return (value as LabelKey[]).length === 0 ?
             t('drive.merge.empty')
