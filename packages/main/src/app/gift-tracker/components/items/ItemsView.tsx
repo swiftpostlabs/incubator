@@ -22,6 +22,7 @@ import { formatMoney } from '../formatMoney';
 import PeopleDialog from '../PeopleDialog';
 import YearNavigation from '../YearNavigation';
 import DuplicatesPanel from './DuplicatesPanel';
+import ItemDetailsDialog from './ItemDetailsDialog';
 
 /** The theme filter's value for items without a theme. */
 const NO_THEME = '\u0000none';
@@ -29,9 +30,10 @@ const NO_THEME = '\u0000none';
 interface RowProps {
   pooled: PoolItem;
   onLink: () => void;
+  onOpen: () => void;
 }
 
-const ItemRow: React.FC<RowProps> = ({ pooled, onLink }) => {
+const ItemRow: React.FC<RowProps> = ({ pooled, onLink, onOpen }) => {
   const t = useTranslations('giftTracker.items');
   const { item, theme, uses } = pooled;
   const facts = [
@@ -46,7 +48,15 @@ const ItemRow: React.FC<RowProps> = ({ pooled, onLink }) => {
       component="li"
       data-testid="item-row"
       data-name={item.title}
+      // The whole card opens the details, except its own links and buttons.
+      onClick={(event) => {
+        if (!(event.target as HTMLElement).closest('a, button')) {
+          onOpen();
+        }
+      }}
       sx={{
+        cursor: 'pointer',
+        '&:hover': { bgcolor: 'action.hover' },
         listStyle: 'none',
         bgcolor: 'background.paper',
         borderRadius: '12px',
@@ -59,11 +69,24 @@ const ItemRow: React.FC<RowProps> = ({ pooled, onLink }) => {
       }}
     >
       <Box sx={{ minWidth: 0 }}>
-        <Text
-          component="h4"
-          sx={{ m: 0, fontWeight: 600, overflowWrap: 'anywhere' }}
-        >
-          {item.title}
+        <Text component="h4" sx={{ m: 0 }}>
+          {/* The keyboard's way to the details the card opens on a click. */}
+          <Box
+            component="button"
+            type="button"
+            onClick={onOpen}
+            aria-label={t('open', { title: item.title })}
+            data-testid="item-open"
+            sx={{
+              all: 'unset',
+              cursor: 'pointer',
+              fontWeight: 600,
+              overflowWrap: 'anywhere',
+              '&:focus-visible': { outline: 2, outlineOffset: 2 },
+            }}
+          >
+            {item.title}
+          </Box>
         </Text>
         {facts.length > 0 && (
           <Text variant="body2" sx={{ color: 'text.secondary' }}>
@@ -121,6 +144,7 @@ const ItemsView: React.FC = () => {
   const [query, setQuery] = useState('');
   const [themeId, setThemeId] = useState('');
   const [linking, setLinking] = useState<PoolItem | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const pooled = getPoolItems(data);
   const duplicates = findDuplicates(data);
@@ -132,6 +156,8 @@ const ItemsView: React.FC = () => {
           entry.theme === undefined
         : entry.item.themeId === themeId)),
   );
+  // Looked up live, so the dialog shows each edit as it is saved.
+  const opened = pooled.find(({ item }) => item.id === openId);
   const themes = [...data.themes].sort((a, b) => a.name.localeCompare(b.name));
 
   return (
@@ -218,10 +244,21 @@ const ItemsView: React.FC = () => {
               onLink={() => {
                 setLinking(entry);
               }}
+              onOpen={() => {
+                setOpenId(entry.item.id);
+              }}
             />
           ))}
         </Stack>
       }
+      {opened !== undefined && (
+        <ItemDetailsDialog
+          pooled={opened}
+          onClose={() => {
+            setOpenId(null);
+          }}
+        />
+      )}
       {linking !== null && (
         <PeopleDialog
           title={t('linkTitle', {

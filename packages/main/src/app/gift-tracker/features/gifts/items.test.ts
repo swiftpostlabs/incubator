@@ -9,7 +9,9 @@ import {
   matchesItem,
   mergeItem,
   replaceWithItem,
+  setItemTheme,
   suggestItems,
+  updateItem,
 } from './services/items.ts';
 import { giftMergeRules } from './services/mergeRules.ts';
 import { parseGiftData } from './services/parseGiftData.ts';
@@ -50,6 +52,18 @@ const pooled = (): GiftData => {
     ],
   };
   return resolveGiftData(storeGiftData(emptyStoredData(), view));
+};
+
+/** The scarf also on Bea's card, as Add to a card does. */
+const linked = (): GiftData => {
+  const data = pooled();
+  const itemId = data.recipients[0]?.ideas[0]?.itemId ?? '';
+  return resolveGiftData(
+    storeGiftData(
+      storeGiftData(emptyStoredData(), data),
+      linkItem(data, itemId, ['bea']),
+    ),
+  );
 };
 
 describe('gift pool page', () => {
@@ -379,6 +393,77 @@ describe('gift pool page', () => {
     assert.deepEqual(
       copied.recipients.find(({ id }) => id === 'bea')?.ideas[0]?.labels,
       [],
+    );
+  });
+});
+
+describe('editing a saved gift', () => {
+  /** Edits as the page does: on the view, then saved and read back. */
+  const save = (before: GiftData, next: GiftData) =>
+    resolveGiftData(
+      storeGiftData(storeGiftData(emptyStoredData(), before), next),
+    );
+
+  test('every card shows the change; its own fields stay', () => {
+    const data = linked();
+    const itemId = data.recipients[0]?.ideas[0]?.itemId ?? '';
+    const next = save(
+      data,
+      updateItem(data, itemId, { title: 'Cashmere scarf', notes: 'Soft' }),
+    );
+    const options = next.recipients.flatMap(({ ideas }) =>
+      ideas.filter((idea) => idea.itemId === itemId),
+    );
+    assert.equal(options.length, 2);
+    for (const option of options) {
+      assert.equal(option.title, 'Cashmere scarf');
+      assert.equal(option.notes, 'Soft');
+    }
+    const own = (view: GiftData) =>
+      view.recipients.flatMap(({ ideas }) =>
+        ideas
+          .filter((idea) => idea.itemId === itemId)
+          .map(({ price, selected, likelihood, personNotes }) => [
+            price,
+            selected,
+            likelihood,
+            personNotes,
+          ]),
+      );
+    assert.deepEqual(own(next), own(data));
+  });
+
+  test('a variant edit shows on the cards that have it', () => {
+    const data = linked();
+    const item = data.items.find(({ title }) => title === 'Wool scarf');
+    assert.ok(item);
+    const next = save(
+      data,
+      updateItem(data, item.id, {
+        variants: item.variants.map((variant) => ({
+          ...variant,
+          title: 'Charcoal',
+        })),
+      }),
+    );
+    assert.equal(next.recipients[0]?.ideas[0]?.variants[0]?.title, 'Charcoal');
+  });
+
+  test('a theme by name: an existing one, or made', () => {
+    const data = pooled();
+    const itemId = data.recipients[0]?.ideas[0]?.itemId ?? '';
+    const same = setItemTheme(data, itemId, 'winter wear');
+    assert.equal(same.themes.length, 1);
+    const made = setItemTheme(data, itemId, 'Scarves');
+    const theme = made.themes.find(({ name }) => name === 'Scarves');
+    assert.equal(
+      made.items.find(({ id }) => id === itemId)?.themeId,
+      theme?.id,
+    );
+    assert.equal(
+      setItemTheme(data, itemId, ' ').items.find(({ id }) => id === itemId)
+        ?.themeId,
+      '',
     );
   });
 });

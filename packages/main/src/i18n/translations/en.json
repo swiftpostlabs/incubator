@@ -426,7 +426,16 @@
       "linkTitle": "Add {title} to a card of {year}",
       "linkConfirm": "Add",
       "noCards": "Every card of {year} has it already, or there are no cards that year.",
-      "linked": "{count, plural, one {Added {title} to # card.} other {Added {title} to # cards.}}"
+      "linked": "{count, plural, one {Added {title} to # card.} other {Added {title} to # cards.}}",
+      "open": "Details of {title}",
+      "details": {
+        "shared": "{count, plural, one {On # card} other {On # cards}}: changes here show on each. Prices, status and notes for a person stay on each card.",
+        "unused": "Not on any card yet.",
+        "researched": "Researched: the information is collected",
+        "deliveriesHint": "Ways to get it, offered on every card that has it. Each card picks one.",
+        "variantNotes": "About this variant",
+        "uses": "Cards"
+      }
     },
     "theme": {
       "summary": "{count, plural, one {# option} other {# options}}",
