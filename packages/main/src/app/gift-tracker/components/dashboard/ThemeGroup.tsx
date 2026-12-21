@@ -91,32 +91,33 @@ const ThemeGroup: React.FC<Props> = ({
           {isOpen ?
             <ExpandLessRoundedIcon fontSize="small" />
           : <ExpandMoreRoundedIcon fontSize="small" />}
-          <Text
-            component="h4"
-            data-testid="theme-name"
-            sx={{
-              m: 0,
-              fontWeight: 600,
-              fontSize: '0.9rem',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {theme.name}
-          </Text>
-          <Text
-            component="span"
-            data-testid="theme-summary"
-            sx={{
-              fontSize: '0.8rem',
-              color: 'text.secondary',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            {summary}
-          </Text>
+          {/* The summary goes under the name, so a narrow card keeps the name readable. */}
+          <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+            <Text
+              component="h4"
+              data-testid="theme-name"
+              sx={{
+                m: 0,
+                fontWeight: 600,
+                fontSize: '0.9rem',
+                lineHeight: 1.3,
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {theme.name}
+            </Text>
+            <Text
+              component="span"
+              data-testid="theme-summary"
+              sx={{
+                fontSize: '0.8rem',
+                lineHeight: 1.3,
+                color: 'text.secondary',
+              }}
+            >
+              {summary}
+            </Text>
+          </Box>
         </Button>
         <IconButton
           size="small"
