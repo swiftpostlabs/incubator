@@ -434,7 +434,10 @@
         "researched": "Researched: the information is collected",
         "deliveriesHint": "Ways to get it, offered on every card that has it. Each card picks one.",
         "variantNotes": "About this variant",
-        "uses": "Cards"
+        "uses": "Cards",
+        "variantsHint": "Similar options, such as brands or models. Each card can choose one.",
+        "variantChosen": "{count, plural, one {Chosen on # card} other {Chosen on # cards}}",
+        "variantRemoved": "Removed the variant {title}."
       }
     },
     "theme": {

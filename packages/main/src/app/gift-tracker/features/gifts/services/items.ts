@@ -393,12 +393,37 @@ export const updateItem = (
   data: GiftData,
   itemId: string,
   changes: Partial<Omit<Item, 'id'>>,
-): GiftData => ({
-  ...data,
-  items: data.items.map((item) =>
-    item.id === itemId ? { ...item, ...changes } : item,
-  ),
-});
+): GiftData => {
+  const next = {
+    ...data,
+    items: data.items.map((item) =>
+      item.id === itemId ? { ...item, ...changes } : item,
+    ),
+  };
+  const { variants } = changes;
+  if (!variants) {
+    return next;
+  }
+  // A card that chose a variant now gone keeps what it shows, with none
+  // chosen; only its pick changes, so nothing is written back to the item.
+  const kept = new Set(variants.map(({ id }) => id));
+  return {
+    ...next,
+    recipients: next.recipients.map((recipient) => ({
+      ...recipient,
+      ideas: recipient.ideas.map((idea) =>
+        idea.itemId !== itemId ?
+          idea
+        : {
+            ...idea,
+            variants: idea.variants.filter(({ id }) => kept.has(id)),
+            chosenVariant:
+              kept.has(idea.chosenVariant) ? idea.chosenVariant : '',
+          },
+      ),
+    })),
+  };
+};
 
 /** Puts a saved gift under the theme of this name, made if new; '' takes it out. */
 export const setItemTheme = (

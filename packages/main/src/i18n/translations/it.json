@@ -434,7 +434,10 @@
         "researched": "Ricercato: le informazioni sono raccolte",
         "deliveriesHint": "Modi per averlo, offerti su ogni scheda che lo ha. Ogni scheda ne sceglie uno.",
         "variantNotes": "Su questa variante",
-        "uses": "Schede"
+        "uses": "Schede",
+        "variantsHint": "Opzioni simili, come marche o modelli. Ogni scheda può sceglierne una.",
+        "variantChosen": "{count, plural, one {Scelta su # scheda} other {Scelta su # schede}}",
+        "variantRemoved": "Variante {title} rimossa."
       }
     },
     "theme": {

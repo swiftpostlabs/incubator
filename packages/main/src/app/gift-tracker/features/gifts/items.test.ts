@@ -449,6 +449,46 @@ describe('editing a saved gift', () => {
     assert.equal(next.recipients[0]?.ideas[0]?.variants[0]?.title, 'Charcoal');
   });
 
+  test('removing a variant: cards that chose it keep their price, none chosen', () => {
+    const plain = linked();
+    // Ada chose the grey one, at its own price.
+    const data = resolveGiftData(
+      storeGiftData(storeGiftData(emptyStoredData(), plain), {
+        ...plain,
+        recipients: plain.recipients.map((recipient, index) =>
+          index === 0 ?
+            {
+              ...recipient,
+              ideas: recipient.ideas.map((idea) => ({
+                ...idea,
+                chosenVariant: 'grey',
+                price: 25,
+                variants: idea.variants.map((v) => ({ ...v, price: 25 })),
+              })),
+            }
+          : recipient,
+        ),
+      }),
+    );
+    const item = data.items.find(({ title }) => title === 'Wool scarf');
+    assert.ok(item);
+    const before = data.recipients[0]?.ideas[0];
+    assert.equal(before?.chosenVariant, 'grey');
+    assert.equal(before?.price, 25);
+    const stored = storeGiftData(
+      storeGiftData(emptyStoredData(), data),
+      updateItem(data, item.id, { variants: [] }),
+    );
+    const link = stored.recipients[0]?.links[0];
+    assert.equal(link?.chosenVariant, '');
+    assert.equal(link?.price, before?.price);
+    assert.deepEqual(link?.variantFields, []);
+    assert.deepEqual(
+      stored.items.find(({ id }) => id === item.id)?.variants,
+      [],
+    );
+  });
+
   test('a theme by name: an existing one, or made', () => {
     const data = pooled();
     const itemId = data.recipients[0]?.ideas[0]?.itemId ?? '';

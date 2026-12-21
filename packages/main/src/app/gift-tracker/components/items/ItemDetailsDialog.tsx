@@ -1,7 +1,11 @@
+import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import Box from '@swiftpost/elysium/ui/base/Box';
+import Button from '@swiftpost/elysium/ui/base/Button';
 import Checkbox from '@swiftpost/elysium/ui/base/Checkbox';
 import Dialog from '@swiftpost/elysium/ui/base/Dialog';
 import DialogContent from '@swiftpost/elysium/ui/base/DialogContent';
@@ -42,7 +46,8 @@ interface Props {
  */
 const ItemDetailsDialog: React.FC<Props> = ({ pooled, onClose }) => {
   const t = useTranslations('giftTracker');
-  const { actions, data, ask } = useGiftTracker();
+  const { actions, data, ask, runUndoable } = useGiftTracker();
+  const [isAddingVariant, setIsAddingVariant] = useState(false);
   const theme = useTheme();
   const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
   const { item, uses } = pooled;
@@ -56,6 +61,48 @@ const ItemDetailsDialog: React.FC<Props> = ({ pooled, onClose }) => {
       variants: item.variants.map((variant) =>
         variant.id === variantId ? { ...variant, ...changes } : variant,
       ),
+    });
+  };
+
+  /** Cards that chose this variant: they go back to the gift itself. */
+  const countChosen = (variantId: string) =>
+    data.recipients.filter(({ ideas }) =>
+      ideas.some(
+        (idea) => idea.itemId === item.id && idea.chosenVariant === variantId,
+      ),
+    ).length;
+
+  const addVariant = (text: string) => {
+    const title = text.trim();
+    if (title === '') {
+      return;
+    }
+    update({
+      variants: [
+        ...item.variants,
+        {
+          id: createId(),
+          title,
+          listPrice: 0,
+          category: item.category,
+          isResearched: false,
+          links: [],
+          notes: '',
+          deliveries: [],
+        },
+      ],
+    });
+  };
+
+  /**
+   * Cards that chose it keep the price they show, without a variant chosen;
+   * Undo brings it back with each card's pick.
+   */
+  const removeVariant = (variantId: string, title: string) => {
+    runUndoable(t('items.details.variantRemoved', { title }), () => {
+      update({
+        variants: item.variants.filter(({ id }) => id !== variantId),
+      });
     });
   };
 
@@ -260,13 +307,18 @@ const ItemDetailsDialog: React.FC<Props> = ({ pooled, onClose }) => {
               }}
             />
           </Section>
-          {item.variants.length > 0 && (
-            <Section title={t('details.variants')}>
-              {item.variants.map((variant) => (
+          <Section
+            title={t('details.variants')}
+            hint={t('items.details.variantsHint')}
+          >
+            {item.variants.map((variant) => {
+              const chosenOn = countChosen(variant.id);
+              return (
                 <Stack
                   key={variant.id}
                   spacing={1}
                   data-testid="item-variant"
+                  data-name={variant.title}
                   sx={{
                     border: 1,
                     borderColor: 'divider',
@@ -274,15 +326,44 @@ const ItemDetailsDialog: React.FC<Props> = ({ pooled, onClose }) => {
                     p: 1.5,
                   }}
                 >
-                  <AutoField
-                    value={variant.title}
-                    onSave={(text) => {
-                      updateVariant(variant.id, { title: text.trim() });
+                  <Box
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: 'minmax(0, 1fr) auto',
+                      gap: 1,
+                      alignItems: 'center',
                     }}
-                    isValid={(text) => text.trim() !== ''}
-                    label={t('details.variantTitle')}
-                    testId="item-variant-title"
-                  />
+                  >
+                    <AutoField
+                      value={variant.title}
+                      onSave={(text) => {
+                        updateVariant(variant.id, { title: text.trim() });
+                      }}
+                      isValid={(text) => text.trim() !== ''}
+                      label={t('details.variantTitle')}
+                      testId="item-variant-title"
+                    />
+                    <IconButton
+                      size="small"
+                      data-testid="item-variant-remove"
+                      aria-label={t('details.removeVariant')}
+                      title={t('details.removeVariant')}
+                      onClick={() => {
+                        removeVariant(variant.id, variant.title);
+                      }}
+                    >
+                      <DeleteOutlineRoundedIcon fontSize="small" />
+                    </IconButton>
+                  </Box>
+                  {chosenOn > 0 && (
+                    <Text
+                      variant="caption"
+                      color="text.secondary"
+                      data-testid="item-variant-chosen"
+                    >
+                      {t('items.details.variantChosen', { count: chosenOn })}
+                    </Text>
+                  )}
                   <AutoField
                     value={variant.notes}
                     onSave={(notes) => {
@@ -293,9 +374,33 @@ const ItemDetailsDialog: React.FC<Props> = ({ pooled, onClose }) => {
                     isMultiline
                   />
                 </Stack>
-              ))}
-            </Section>
-          )}
+              );
+            })}
+            {isAddingVariant ?
+              <AutoField
+                value=""
+                onSave={() => undefined}
+                onEnd={(text) => {
+                  addVariant(text);
+                  setIsAddingVariant(false);
+                }}
+                label={t('details.variantTitle')}
+                testId="item-variant-new"
+                isAutoFocused
+              />
+            : <Button
+                size="small"
+                data-testid="item-variant-add"
+                startIcon={<AddRoundedIcon />}
+                onClick={() => {
+                  setIsAddingVariant(true);
+                }}
+                sx={{ alignSelf: 'flex-start' }}
+              >
+                {t('details.addVariant')}
+              </Button>
+            }
+          </Section>
           {uses.length > 0 && (
             <Section title={t('items.details.uses')}>
               <Stack component="ul" spacing={0.5} sx={{ m: 0, pl: 2.5 }}>
