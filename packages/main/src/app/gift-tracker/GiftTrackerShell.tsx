@@ -22,14 +22,17 @@ import type { AskOptions } from './components/AskDialog';
 import DriveControl from './components/DriveControl';
 import DriveNotice from './components/DriveNotice';
 import {
+  emptyStoredData,
   GIFT_SCHEMA_VERSION,
   getCsvRows,
   getYears,
   giftMergeRules,
   parseGiftData,
+  resolveGiftData,
+  storeGiftData,
   useGifts,
 } from './features/gifts';
-import type { GiftData } from './features/gifts';
+import type { GiftData, StoredGiftData } from './features/gifts';
 import styles from './GiftTracker.module.css';
 import { GiftTrackerContext } from './GiftTrackerContext';
 import { landingPath, yearPaths } from './routes';
@@ -59,7 +62,7 @@ const readStarted = () => {
 /** The page's address without its trailing slash, as the routes spell it. */
 const trimPath = (path: string) => path.replace(/\/$/, '');
 
-const driveFormat: SyncFormat<GiftData> = {
+const driveFormat: SyncFormat<StoredGiftData> = {
   fileName: 'gift-tracker.json',
   // The data's own version, so an older page never reads data it would
   // drop or misread; parseGiftData lists what each one changed.
@@ -71,15 +74,6 @@ const driveFormat: SyncFormat<GiftData> = {
     ),
   merge: giftMergeRules,
 };
-
-const createFreshData = (year: number): GiftData => ({
-  schemaVersion: GIFT_SCHEMA_VERSION,
-  recipients: [],
-  budgetOffsets: {},
-  manualYears: [],
-  household: [],
-  received: [],
-});
 
 interface Props {
   /** Defines the font variable the stylesheet uses. */
@@ -101,7 +95,7 @@ const GiftTrackerShell: React.FC<Props> = ({
   const giftTheme = useMemo(() => createGiftTheme(fontFamily), [fontFamily]);
   const t = useTranslations('giftTracker');
   const [currentYear] = useState(() => new Date().getFullYear());
-  const [freshData] = useState(() => createFreshData(currentYear));
+  const [freshData] = useState(emptyStoredData);
   const { toast, showToast, hideToast } = useUndoToast();
   const { ask, dialog: askDialog } = useAskDialog();
   const confirm = useCallback(
@@ -110,7 +104,7 @@ const GiftTrackerShell: React.FC<Props> = ({
     [ask],
   );
   const {
-    value: data,
+    value: stored,
     setValue,
     isLoaded,
     wasStored,
@@ -123,6 +117,8 @@ const GiftTrackerShell: React.FC<Props> = ({
     // Undo would restore a copy from before the other tab's change.
     onOtherTabChange: hideToast,
   });
+  // The app reads options; the pool of items and links is what is saved.
+  const data = useMemo(() => resolveGiftData(stored), [stored]);
   const [chosenYear, setSelectedYear] = useState(currentYear);
   const years = getYears(data, currentYear);
   // Another tab or device may have deleted the chosen year.
@@ -177,18 +173,28 @@ const GiftTrackerShell: React.FC<Props> = ({
   const setData = useCallback(
     (update: (current: GiftData) => GiftData) => {
       hideToast();
-      return setValue(update);
+      return setValue((current) =>
+        storeGiftData(current, update(resolveGiftData(current))),
+      );
+    },
+    [hideToast, setValue],
+  );
+  /** Replaces the saved data whole: from Drive, a backup, Undo or a reset. */
+  const replaceStored = useCallback(
+    (next: StoredGiftData) => {
+      hideToast();
+      return setValue(() => next);
     },
     [hideToast, setValue],
   );
   const actions = useGifts(setData);
 
   const runUndoable = (message: string, action: () => void) => {
-    const before = data;
+    const before = stored;
     const yearBefore = selectedYear;
     action();
     showToast(message, () => {
-      setData(() => before);
+      replaceStored(before);
       setSelectedYear(yearBefore);
     });
   };
@@ -196,13 +202,13 @@ const GiftTrackerShell: React.FC<Props> = ({
   const drive = useDriveSync({
     clientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
     format: driveFormat,
-    data,
+    data: stored,
     isReady: isLoaded,
     wasStored,
     isSaved: !hasSaveError,
     // No Undo: it would take back other devices' changes in Drive too.
     onRemoteData: (remote) => {
-      const isStored = setData(() => remote);
+      const isStored = replaceStored(remote);
       showToast(t('drive.updated'));
       return isStored;
     },
@@ -231,7 +237,7 @@ const GiftTrackerShell: React.FC<Props> = ({
       )
     ) {
       runUndoable(t('data.restored'), () => {
-        setData(() => restored);
+        replaceStored(restored);
       });
     }
   };
@@ -255,7 +261,7 @@ const GiftTrackerShell: React.FC<Props> = ({
       drive.acceptDeletion();
       discardUnreadable();
       runUndoable(t('data.wiped'), () => {
-        setData(() => freshData);
+        replaceStored(freshData);
         setSelectedYear(currentYear);
       });
     }
@@ -269,7 +275,7 @@ const GiftTrackerShell: React.FC<Props> = ({
       );
     },
     onBackup: () => {
-      downloadJson(data, 'gift_tracker_backup.json');
+      downloadJson(stored, 'gift_tracker_backup.json');
     },
     onRestore: (file: File) => {
       void handleRestore(file);
@@ -334,7 +340,7 @@ const GiftTrackerShell: React.FC<Props> = ({
               {path !== landingPath && (
                 <DriveNotice
                   drive={drive}
-                  hasData={!driveFormat.isEmpty(data)}
+                  hasData={!driveFormat.isEmpty(stored)}
                   onPress={handleDrivePress}
                 />
               )}

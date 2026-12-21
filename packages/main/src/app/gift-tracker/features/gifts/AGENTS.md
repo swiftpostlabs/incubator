@@ -2,14 +2,25 @@
 
 The gift tracker's data, rules, and statistics. It adds to `app/gift-tracker/AGENTS.md`.
 
-- `GiftData` in `types.ts` is everything the page saves. `parseGiftData` is the only way in: it
+- `StoredGiftData` in `types.ts` is everything the page saves: a pool of `items` (never deleted;
+  only an unnamed item no card links is dropped) and cards whose `links` point to items. The app
+  works on `GiftData`, the same data with each card's options built from its links
+  (`resolveGiftData` in `services/pool.ts`), and saves changes with `storeGiftData`, which sends
+  each field to its owner: the item (title, category, researched, links, notes, variants'
+  descriptions) or the link (tick, chosen variant, price, qty, scores, status, dates, assignees,
+  `personNotes`). Only link prices count, so editing an item never changes another card's spending.
+  An option keeps its item's `itemId` when copied, duplicated or grouped, so the item is shared; a
+  card links an item at most once. Item ids made from older data are named after card and option,
+  so two devices upgrading the same data agree.
+- `parseGiftData` is the only way in: it
   accepts the current shape, older saves, and backups of the original app (v43). It returns null when
   a list, name, or id is missing or damaged, or `schemaVersion` is newer than the page, and gives
   details such as a price a default. A new field needs a default there and a test that older data
   still loads.
 - Saved data carries `schemaVersion`. When older pages would drop or misread a change, raise
-  `GIFT_SCHEMA_VERSION` and add a step under the new number in `migrations` in `parseGiftData.ts`,
-  with a test that data of the version before still loads. Drive's file version is the same number.
+  `GIFT_SCHEMA_VERSION` and add a step under the new number in `parseGiftData.ts`, with a test that
+  data of the version before still loads. Steps up to 7 are in `migrations`; version 8 builds the
+  pool from parsed version 7 data. Drive's file version is the same number.
 - `services/` holds pure functions from `GiftData` to new `GiftData`; `hooks/useGifts.ts` only
   exposes them as actions. Never change data in place: Undo and Drive sync keep earlier copies.
 - Given gifts are `ideas` under a recipient, and only selected ones count as spending.
@@ -30,7 +41,9 @@ The gift tracker's data, rules, and statistics. It adds to `app/gift-tracker/AGE
 - Forming or dismissing a group never changes the total spent.
 - A form saves only the fields it changed (`getChanges`), because another tab or device may have
   edited the rest meanwhile.
-- `services/mergeRules.ts` decides how two devices' changes merge. It matches a person or gift that
+- `services/mergeRules.ts` decides how two devices' changes merge. It merges the copies as options
+  (resolved), so a conflict names an option's field, and saves the result into items and links. It
+  matches a person or gift that
   both added separately, and keeps cards that were regrouped on one device and changed on the other
   from one side only, so no gift counts twice. Give entries of a new list an `id`, and list a field
   that is one choice under `whole`.

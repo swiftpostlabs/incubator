@@ -296,7 +296,9 @@
           "label": "Link name",
           "chosenVariant": "Chosen variant",
           "isResearched": "Researched",
-          "rejectionReason": "Status"
+          "rejectionReason": "Status",
+          "personNotes": "Notes for this person",
+          "itemId": "Linked gift"
         },
         "cardSummary": "{name}: {count, plural, one {# option} other {# options}}, {amount}",
         "researched": "Researched",
@@ -385,9 +387,9 @@
       "openLink": "Open link for {title}",
       "copy": "Copy to another person",
       "edit": "Edit",
-      "delete": "Delete",
-      "confirmDelete": "Delete \"{title}\"?",
-      "deleted": "Deleted option.",
+      "delete": "Remove from this card",
+      "confirmDelete": "Remove \"{title}\" from this card? The gift stays saved, for other people and years.",
+      "deleted": "Removed from this card.",
       "menu": "More for {title}",
       "editTitle": "Edit title: {title}",
       "namePlaceholder": "Name the option",
@@ -442,7 +444,9 @@
       "notes": "Notes (e.g., Occasion, thank-you sent...)",
       "missingPeople": "Choose at least one person who received it and one who gave it.",
       "summary": "From {givers} to {receivers}",
-      "deleted": "Deleted gift."
+      "deleted": "Deleted gift.",
+      "delete": "Delete",
+      "confirmDelete": "Delete \"{title}\"?"
     },
     "dialog": {
       "copyTitle": "Copy \"{title}\" to...",
@@ -583,6 +587,10 @@
     "details": {
       "notes": "Notes",
       "notesHint": "Markdown works: **bold**, *italic*, - lists, [text](https://…), tables.",
+      "itemNotes": "About the gift",
+      "personNotes": "Notes for this person",
+      "personNotesHint": "Why it fits them, what they said. Only on this card.",
+      "sharedWith": "Also on {count, plural, one {# other card} other {# other cards}}: its name, category, links, notes and variants change there too. Prices, status and notes for this person stay on each card.",
       "links": "Links",
       "addLink": "Link",
       "linkUrl": "Link (e.g. shop.example/item)",

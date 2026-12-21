@@ -30,6 +30,8 @@ const fieldKeys = [
   'url',
   'label',
   'notes',
+  'personNotes',
+  'itemId',
   'chosenVariant',
   'appreciation',
   'likelihood',

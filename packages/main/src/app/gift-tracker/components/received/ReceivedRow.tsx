@@ -76,8 +76,8 @@ const ReceivedRow: React.FC<Props> = ({ gift, onEdit, onDelete }) => {
           type="button"
           data-testid="received-delete"
           className={`${styles.iconBtn} ${styles.delete}`}
-          aria-label={`${t('idea.delete')}: ${title}`}
-          title={t('idea.delete')}
+          aria-label={`${t('received.delete')}: ${title}`}
+          title={t('received.delete')}
           onClick={onDelete}
         >
           <CloseRoundedIcon fontSize="inherit" />

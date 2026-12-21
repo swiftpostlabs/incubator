@@ -84,6 +84,14 @@ export const IdeaSchema = z.object({
   /** The id of the chosen variant, or ''. Its shared fields are the idea's. */
   chosenVariant: looseText,
   selected: z.boolean().catch(false),
+  /**
+   * The pool item this option shows, or '' for one not saved yet. Options on
+   * several cards can show the same item: its title, links, notes and variants
+   * are shared, the rest is this card's (see `services/pool.ts`).
+   */
+  itemId: looseText,
+  /** Markdown, about this item for this person only. `notes` are the item's. */
+  personNotes: looseText,
 });
 
 export const RecipientSchema = z.object({
@@ -123,11 +131,9 @@ export const ReceivedGiftSchema = z.object({
  * The version of the saved data's shape. `parseGiftData` migrates older data
  * step by step; raise this with each new step.
  */
-export const GIFT_SCHEMA_VERSION = 7;
+export const GIFT_SCHEMA_VERSION = 8;
 
-export const GiftDataSchema = z.object({
-  schemaVersion: z.literal(GIFT_SCHEMA_VERSION),
-  recipients: z.array(RecipientSchema),
+const sharedDataFields = {
   /**
    * Per year, what the user added to or took from the estimate of the cards'
    * budgets (see `getYearBudget`). A year without one uses the estimate.
@@ -137,6 +143,98 @@ export const GiftDataSchema = z.object({
   /** "Us": the people who can receive gifts. */
   household: z.array(z.string()),
   received: z.array(ReceivedGiftSchema),
+};
+
+/** Saved data of version 7, when each card held its options whole. */
+export const GiftDataV7Schema = z.object({
+  schemaVersion: z.literal(7),
+  recipients: z.array(RecipientSchema),
+  ...sharedDataFields,
+});
+
+/** An edition, size or shop of a pool item: what is the same for everyone. */
+export const ItemVariantSchema = z.object({
+  id: z.string(),
+  title: looseText,
+  /** The usual price: a default for a card's own price, never counted. */
+  listPrice: looseNumber(0),
+  category: z.enum(categoryKeys).catch('NONE'),
+  isResearched: z.boolean().catch(false),
+  links: z.array(LinkSchema).catch([]),
+  notes: looseText,
+});
+
+/** A gift in the pool. It is never deleted: cards link to it. */
+export const ItemSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  themeId: looseText,
+  listPrice: looseNumber(0),
+  category: z.enum(categoryKeys).catch('NONE'),
+  isResearched: z.boolean().catch(false),
+  links: z.array(LinkSchema).catch([]),
+  /** Markdown, about the item: reviews, specs, where to buy. */
+  notes: looseText,
+  variants: z.array(ItemVariantSchema).catch([]),
+  /** The item this one was merged into, or ''. */
+  mergedInto: looseText,
+});
+
+export const ThemeSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  notes: looseText,
+  links: z.array(LinkSchema).catch([]),
+});
+
+/** What happened to one variant for this card's people. */
+const personFields = {
+  /** What it costs for this card; the one price totals count. */
+  price: looseNumber(0),
+  qty: looseNumber(1),
+  appreciation: looseNumber(0),
+  likelihood: looseNumber(5),
+  rejectionReason: z.enum(rejectionReasonKeys).catch(''),
+  boughtDate: looseText,
+  deliveryDate: looseText,
+  assignees: z.array(z.string()).nullable().catch(null),
+};
+
+export const personFieldKeys = Object.keys(personFields) as Array<
+  keyof typeof personFields
+>;
+
+export const VariantPersonSchema = z.object({
+  /** The variant's id. */
+  id: z.string(),
+  ...personFields,
+});
+
+/** A pool item on a card: what is about it for this card's people. */
+export const CardLinkSchema = z.object({
+  /** The option's id, kept from before the pool. */
+  id: z.string(),
+  itemId: z.string(),
+  selected: z.boolean().catch(false),
+  chosenVariant: looseText,
+  ...personFields,
+  /** Markdown, about this item for this person. */
+  notes: looseText,
+  labels: z.array(z.string()).catch([]),
+  variantFields: z.array(VariantPersonSchema).catch([]),
+});
+
+export const StoredRecipientSchema = RecipientSchema.omit({
+  ideas: true,
+}).extend({ links: z.array(CardLinkSchema) });
+
+/** The saved shape: a pool of items, and cards that link to them. */
+export const StoredGiftDataSchema = z.object({
+  schemaVersion: z.literal(GIFT_SCHEMA_VERSION),
+  items: z.array(ItemSchema),
+  themes: z.array(ThemeSchema).catch([]),
+  recipients: z.array(StoredRecipientSchema),
+  ...sharedDataFields,
 });
 
 export type Idea = z.infer<typeof IdeaSchema>;
@@ -146,7 +244,20 @@ export type Recipient = z.infer<typeof RecipientSchema>;
 export type ReceivedGift = z.infer<typeof ReceivedGiftSchema>;
 /** A received gift as entered in the form; its date may decide the year. */
 export type ReceivedGiftDraft = Omit<ReceivedGift, 'id' | 'year'>;
-export type GiftData = z.infer<typeof GiftDataSchema>;
+export type Item = z.infer<typeof ItemSchema>;
+export type ItemVariant = z.infer<typeof ItemVariantSchema>;
+export type Theme = z.infer<typeof ThemeSchema>;
+export type CardLink = z.infer<typeof CardLinkSchema>;
+export type StoredRecipient = z.infer<typeof StoredRecipientSchema>;
+export type StoredGiftData = z.infer<typeof StoredGiftDataSchema>;
+/**
+ * The data as the app reads it: each card's options built from its links and
+ * the items they point to (`resolveGiftData`). Changes go back through
+ * `storeGiftData`.
+ */
+export type GiftData = Omit<StoredGiftData, 'recipients'> & {
+  recipients: Recipient[];
+};
 
 /** An idea as entered in the form, before it has an id. */
 export type IdeaDraft = Omit<Idea, 'id' | 'selected'>;

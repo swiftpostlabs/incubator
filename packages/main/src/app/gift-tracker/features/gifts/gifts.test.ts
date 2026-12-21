@@ -3,7 +3,12 @@ import { describe, test } from 'node:test';
 
 import { getCsvRows } from './services/exportCsv.ts';
 import { createGroup, dismissGroup } from './services/groups.ts';
-import { parseGiftData } from './services/parseGiftData.ts';
+import { parseGiftData as parseStored } from './services/parseGiftData.ts';
+import {
+  emptyStoredData,
+  resolveGiftData,
+  storeGiftData,
+} from './services/pool.ts';
 import * as received from './services/received.ts';
 import {
   addIdea,
@@ -45,8 +50,19 @@ const idea = (overrides: Partial<Idea> & { id: string }): Idea =>
 const person = (name: string, ideas: Idea[] = [], year = 2026): Recipient =>
   createRecipient(name, year, { id: `${name}-${year}`, ideas });
 
+/** Saved data of any version, as the app reads it. */
+const parseGiftData = (value: unknown): GiftData | null => {
+  const stored = parseStored(value);
+  return stored && resolveGiftData(stored);
+};
+
+/** The data as the current version saves it. */
+const saved = (data: GiftData) => storeGiftData(emptyStoredData(), data);
+
 const dataOf = (...recipients: Recipient[]): GiftData => ({
   schemaVersion: GIFT_SCHEMA_VERSION,
+  items: [],
+  themes: [],
   recipients,
   budgetOffsets: {},
   manualYears: [],
@@ -177,8 +193,8 @@ describe('parseGiftData', () => {
   });
 
   test('returns its own output unchanged', () => {
-    const data = dataOf(person('Ada', [idea({ id: 'a', price: 3 })]));
-    assert.deepEqual(parseGiftData(JSON.parse(JSON.stringify(data))), data);
+    const data = saved(dataOf(person('Ada', [idea({ id: 'a', price: 3 })])));
+    assert.deepEqual(parseStored(JSON.parse(JSON.stringify(data))), data);
   });
 
   test('marks what it reads with the current schema version', () => {
@@ -191,7 +207,7 @@ describe('parseGiftData', () => {
   test('migrates only data older than the current version', () => {
     const data = dataOf(person('Ada'));
     // A versioned copy is not guessed at: old fields are ignored.
-    const parsed = parseGiftData({ ...data, budgets: { 2026: 400 } });
+    const parsed = parseGiftData({ ...saved(data), budgets: { 2026: 400 } });
     assert.deepEqual(parsed?.budgetOffsets, {});
   });
 
@@ -398,7 +414,7 @@ describe('year budget', () => {
     assert.deepEqual(old?.budgetOffsets, { 2026: 150 });
     assert.equal(old && getYearBudget(old, 2026).limit, 400);
     assert.equal(old && getYearBudget(old, 2025).limit, 70);
-    const current = parseGiftData({ ...data, budgets: { 2026: 400 } });
+    const current = parseGiftData({ ...saved(data), budgets: { 2026: 400 } });
     assert.deepEqual(current?.budgetOffsets, {});
   });
 });
@@ -899,7 +915,7 @@ describe('variant fields', () => {
         VariantSchema.parse({ id: 'grey', title: 'Grey', likelihood: 9 }),
       ],
     });
-    const data = parseGiftData(dataOf(person('Ada', [own])));
+    const data = parseGiftData(saved(dataOf(person('Ada', [own]))));
     assert.equal(data && getScarf(data).variants[0]?.likelihood, 9);
   });
 
@@ -985,7 +1001,7 @@ describe('variant fields', () => {
     const data = copyIdea(dataOf(ada, person('Bruno')), getScarf(dataOf(ada)), [
       'Bruno-2026',
     ]);
-    const copy = parseGiftData(data)?.recipients[1].ideas[0];
+    const copy = parseGiftData(saved(data))?.recipients[1].ideas[0];
     assert.equal(copy?.assignees, null);
   });
 });
