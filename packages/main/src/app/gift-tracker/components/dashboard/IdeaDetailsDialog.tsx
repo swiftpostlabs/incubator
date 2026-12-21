@@ -44,6 +44,7 @@ import type {
 } from '../../features/gifts';
 import { useGiftTracker } from '../../GiftTrackerContext';
 import { LabelPicker } from '../Labels';
+import DeliveryEditor from './DeliveryEditor';
 import { parsePrice } from '../parsePrice';
 
 const priceText = (price: number) => (price === 0 ? '' : String(price));
@@ -735,6 +736,7 @@ const IdeaDetailsDialog: React.FC<Props> = ({
               inputMode="numeric"
             />
           </Box>
+          <DeliveryEditor idea={idea} onChange={update} />
           <ScoreSlider
             value={idea.likelihood}
             min={1}

@@ -23,6 +23,18 @@ export const LinkSchema = z.object({
 });
 
 /**
+ * A way to get the gift and what it costs, such as standard or express
+ * shipping, or picking it up. A list of these describes the gift; the one a
+ * card picks is copied to it (`deliveryId`, `deliveryCost`), so changing the
+ * list never changes what another card spent.
+ */
+export const DeliverySchema = z.object({
+  id: z.string(),
+  label: looseText,
+  amount: looseNumber(0),
+});
+
+/**
  * The fields an idea and each of its variants both have. The chosen variant's
  * values are the idea's; see `applyIdeaChanges`.
  */
@@ -41,6 +53,10 @@ const sharedFields = {
   deliveryDate: looseText,
   /** Members this idea is for; null means everyone on the card. */
   assignees: z.array(z.string()).nullable().catch(null),
+  /** The delivery picked from the list, or ''. */
+  deliveryId: looseText,
+  /** What the delivery costs, once per option; counted with the price. */
+  deliveryCost: looseNumber(0),
   /** Information collected, not just an idea jotted down. */
   isResearched: z.boolean().catch(false),
 };
@@ -69,6 +85,8 @@ export const VariantSchema = z.object({
   title: looseText,
   ...sharedFields,
   links: z.array(LinkSchema).catch([]),
+  /** Ways to get this variant; the item's. */
+  deliveries: z.array(DeliverySchema).catch([]),
   /** Markdown. */
   notes: looseText,
 });
@@ -78,6 +96,8 @@ export const IdeaSchema = z.object({
   title: z.string(),
   ...sharedFields,
   links: z.array(LinkSchema).catch([]),
+  /** Ways to get the gift; the item's. A variant may have its own. */
+  deliveries: z.array(DeliverySchema).catch([]),
   /** Markdown. */
   notes: looseText,
   variants: z.array(VariantSchema).catch([]),
@@ -138,7 +158,7 @@ export const ReceivedGiftSchema = z.object({
  * The version of the saved data's shape. `parseGiftData` migrates older data
  * step by step; raise this with each new step.
  */
-export const GIFT_SCHEMA_VERSION = 9;
+export const GIFT_SCHEMA_VERSION = 10;
 
 const sharedDataFields = {
   /**
@@ -169,6 +189,7 @@ export const ItemVariantSchema = z.object({
   isResearched: z.boolean().catch(false),
   links: z.array(LinkSchema).catch([]),
   notes: looseText,
+  deliveries: z.array(DeliverySchema).catch([]),
 });
 
 /** A gift in the pool. It is never deleted: cards link to it. */
@@ -182,6 +203,7 @@ export const ItemSchema = z.object({
   links: z.array(LinkSchema).catch([]),
   /** Markdown, about the item: reviews, specs, where to buy. */
   notes: looseText,
+  deliveries: z.array(DeliverySchema).catch([]),
   variants: z.array(ItemVariantSchema).catch([]),
   /** The item this one was merged into, or ''. */
   mergedInto: looseText,
@@ -207,6 +229,8 @@ const personFields = {
   boughtDate: looseText,
   deliveryDate: looseText,
   assignees: z.array(z.string()).nullable().catch(null),
+  deliveryId: looseText,
+  deliveryCost: looseNumber(0),
 };
 
 export const personFieldKeys = Object.keys(personFields) as Array<
@@ -248,6 +272,7 @@ export const StoredGiftDataSchema = z.object({
 
 export type Idea = z.infer<typeof IdeaSchema>;
 export type IdeaLink = z.infer<typeof LinkSchema>;
+export type Delivery = z.infer<typeof DeliverySchema>;
 export type Variant = z.infer<typeof VariantSchema>;
 export type Recipient = z.infer<typeof RecipientSchema>;
 export type ReceivedGift = z.infer<typeof ReceivedGiftSchema>;

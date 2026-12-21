@@ -58,8 +58,10 @@ export const getAssignees = (
 export const isBought = (idea: Idea): boolean =>
   idea.selected && idea.rejectionReason === '';
 
-export const getCost = (idea: Pick<Idea, 'price' | 'qty'>): number =>
-  idea.price * idea.qty;
+/** What an option costs: its units, and its delivery once. */
+export const getCost = (
+  idea: Pick<Idea, 'price' | 'qty'> & Partial<Pick<Idea, 'deliveryCost'>>,
+): number => idea.price * idea.qty + (idea.deliveryCost ?? 0);
 
 export const sumCost = (ideas: Idea[]): number =>
   ideas.reduce((sum, idea) => sum + getCost(idea), 0);

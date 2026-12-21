@@ -287,6 +287,8 @@ export const giftMergeRules = {
     ['selected', 'rejectionReason'],
     // The year follows from the date.
     ['date', 'year'],
+    // The cost is the picked delivery's.
+    ['deliveryId', 'deliveryCost'],
   ],
   // Each is one choice: two different answers must not add up to a third.
   whole: ['members', 'assignees', 'receivers', 'givers', 'cards', 'labels'],

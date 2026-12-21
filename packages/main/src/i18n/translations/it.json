@@ -271,6 +271,8 @@
         "other": "Altri dati",
         "card": "{name} ({year})",
         "fields": {
+          "deliveryId": "Consegna",
+          "deliveryCost": "Costo di consegna",
           "labels": "Etichette",
           "entry": "Eliminato su un dispositivo, modificato sull'altro",
           "title": "Nome regalo",
@@ -376,6 +378,19 @@
       "likelihood": "Probabilità",
       "price": "Prezzo ({currency})",
       "score": "Gradimento"
+    },
+    "delivery": {
+      "title": "Consegna",
+      "hint": "I modi per averlo valgono per ogni scheda; quello scelto è di questa scheda, e il suo costo si aggiunge una volta al prezzo.",
+      "none": "Nessuna consegna",
+      "kept": "Consegna {amount}, tenuta da prima",
+      "free": "gratis",
+      "remove": "Togli {label}",
+      "label": "Come averlo",
+      "labelPlaceholder": "Spedizione standard",
+      "amount": "Costo",
+      "add": "Aggiungi",
+      "cost": "Consegna {amount}"
     },
     "labels": {
       "title": "Etichette",

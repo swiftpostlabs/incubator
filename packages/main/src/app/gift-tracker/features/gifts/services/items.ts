@@ -81,6 +81,7 @@ const optionFor = (item: Item, id: string, selected: boolean): Idea => {
     isResearched: item.isResearched,
     links: item.links,
     notes: item.notes,
+    deliveries: item.deliveries,
     variants: item.variants.map((variant) =>
       VariantSchema.parse({
         ...variant,
@@ -285,6 +286,15 @@ const combineItems = (kept: Item, merged: Item, makeId: () => string) => {
       ...merged.links.filter(({ url }) => !urls.has(url.trim())),
     ],
     notes: appendText(kept.notes, merged.notes),
+    deliveries: [
+      ...kept.deliveries,
+      ...merged.deliveries.filter(
+        ({ label }) =>
+          !kept.deliveries.some(
+            (other) => themeKey(other.label) === themeKey(label),
+          ),
+      ),
+    ],
     variants,
     distinctFrom: [
       ...new Set([...kept.distinctFrom, ...merged.distinctFrom]),

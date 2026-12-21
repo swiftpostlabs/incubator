@@ -271,6 +271,8 @@
         "other": "Other data",
         "card": "{name} ({year})",
         "fields": {
+          "deliveryId": "Delivery",
+          "deliveryCost": "Delivery cost",
           "labels": "Labels",
           "entry": "Deleted on one device, changed on the other",
           "title": "Gift name",
@@ -376,6 +378,19 @@
       "likelihood": "Likelihood",
       "price": "Price ({currency})",
       "score": "Enjoyed"
+    },
+    "delivery": {
+      "title": "Delivery",
+      "hint": "Ways to get it are shared by every card; the one picked is this card's, and its cost counts once on top of the price.",
+      "none": "No delivery",
+      "kept": "Delivery {amount}, kept from before",
+      "free": "free",
+      "remove": "Remove {label}",
+      "label": "Way to get it",
+      "labelPlaceholder": "Standard shipping",
+      "amount": "Cost",
+      "add": "Add",
+      "cost": "Delivery {amount}"
     },
     "labels": {
       "title": "Labels",

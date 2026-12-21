@@ -6,7 +6,6 @@ import {
   isSameName,
   mapAssignees,
   roundCents,
-  sumCost,
 } from '../utils/gifts.ts';
 import { createRecipient } from './recipients.ts';
 
@@ -39,7 +38,17 @@ const mergeSameIdea = (ideas: Idea[]): Idea => {
   // Through applyIdeaChanges, so a chosen variant gets the sums too.
   return applyIdeaChanges(first, {
     qty,
-    price: qty > 0 ? roundCents(sumCost(ideas) / qty) : 0,
+    price:
+      qty > 0 ?
+        roundCents(
+          ideas.reduce((sum, idea) => sum + idea.price * idea.qty, 0) / qty,
+        )
+      : 0,
+    // Each copy's delivery was paid once; together they cost the sum.
+    deliveryCost: roundCents(
+      ideas.reduce((sum, idea) => sum + idea.deliveryCost, 0),
+    ),
+    deliveryId: firstFilled(ideas.map((idea) => idea.deliveryId)),
     assignees: [...new Set(ideas.flatMap((idea) => idea.assignees ?? []))],
     appreciation: Math.max(...ideas.map((idea) => idea.appreciation)),
     links: unionById(ideas.flatMap((idea) => idea.links)),
@@ -138,7 +147,10 @@ export const dismissGroup = (data: GiftData, groupId: string): GiftData => {
             ...(assignees.length > 1 && {
               id: `${idea.id}${PART_SEPARATOR}${member}`,
               qty: 1,
+              // Each share holds its part of the delivery too.
               price: shares[index],
+              deliveryCost: 0,
+              deliveryId: '',
             }),
           },
         ),

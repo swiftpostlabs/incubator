@@ -3,6 +3,7 @@ export * from './types.ts';
 export * from './utils/budget.ts';
 export * from './utils/category.ts';
 export * from './utils/gifts.ts';
+export * from './utils/deliveries.ts';
 export { getCsvRows } from './services/exportCsv.ts';
 export { parseGiftData } from './services/parseGiftData.ts';
 export { giftMergeRules } from './services/mergeRules.ts';

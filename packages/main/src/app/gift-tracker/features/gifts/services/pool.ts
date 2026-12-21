@@ -29,13 +29,20 @@ import { withChosenVariant } from '../utils/gifts.ts';
  */
 
 /** Item fields an option shows as its own. */
-const itemFieldKeys = ['title', 'links', 'notes', 'themeId'] as const;
+const itemFieldKeys = [
+  'title',
+  'links',
+  'notes',
+  'themeId',
+  'deliveries',
+] as const;
 /** Item fields a chosen variant replaces on the option. */
 const describedFieldKeys = ['category', 'isResearched'] as const;
 const variantFieldKeys = [
   'title',
   'links',
   'notes',
+  'deliveries',
   'category',
   'isResearched',
 ] as const;
@@ -61,6 +68,7 @@ const toVariant = (variant: ItemVariant, link: CardLink): Variant => {
     isResearched: variant.isResearched,
     links: variant.links,
     notes: variant.notes,
+    deliveries: variant.deliveries,
     ...(own ?
       pick(own, personFieldKeys)
     : {
@@ -74,6 +82,8 @@ const toVariant = (variant: ItemVariant, link: CardLink): Variant => {
         boughtDate: '',
         deliveryDate: '',
         assignees: link.assignees,
+        deliveryId: '',
+        deliveryCost: 0,
       }),
   };
 };
@@ -88,6 +98,7 @@ const toIdea = (link: CardLink, item: Item): Idea =>
     isResearched: item.isResearched,
     links: item.links,
     notes: item.notes,
+    deliveries: item.deliveries,
     personNotes: link.notes,
     themeId: item.themeId,
     labels: labelKeys.filter((key) => link.labels.includes(key)),
@@ -127,6 +138,7 @@ const createItem = (id: string, idea: Idea): Item => ({
   isResearched: idea.isResearched,
   links: idea.links,
   notes: idea.notes,
+  deliveries: idea.deliveries,
   variants: idea.variants.map(toItemVariant),
   mergedInto: '',
   distinctFrom: [],
