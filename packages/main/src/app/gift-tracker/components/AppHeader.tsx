@@ -18,7 +18,7 @@ import type { DataActions } from './SettingsPanel';
 
 // Phones have room for three pages and a More menu; wider screens show all.
 const mainKeys: RouteKey[] = ['dashboard', 'received', 'stats'];
-const moreKeys: RouteKey[] = ['history', 'hallOfFame', 'analytics'];
+const moreKeys: RouteKey[] = ['items', 'history', 'hallOfFame', 'analytics'];
 
 const onPhone = { xs: 'flex', sm: 'none' } as const;
 const fromTablet = { xs: 'none', sm: 'flex' } as const;

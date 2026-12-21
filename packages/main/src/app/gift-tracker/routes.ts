@@ -9,6 +9,7 @@ export const routes = {
   history: '/gift-tracker/history',
   hallOfFame: '/gift-tracker/hall-of-fame',
   analytics: '/gift-tracker/analytics',
+  items: '/gift-tracker/items',
 } as const;
 
 export type RouteKey = keyof typeof routes;
@@ -20,4 +21,5 @@ export const yearPaths: string[] = [
   routes.dashboard,
   routes.received,
   routes.stats,
+  routes.items,
 ];

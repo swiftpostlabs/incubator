@@ -190,6 +190,7 @@
       "history": "Storico",
       "hallOfFame": "Hall of Fame",
       "analytics": "Analisi",
+      "items": "Tutti i regali",
       "showDone": "Mostra completati",
       "showDoneHint": "Mostra le persone segnate come completate"
     },
@@ -374,6 +375,27 @@
       "likelihood": "Probabilità",
       "price": "Prezzo ({currency})",
       "score": "Gradimento"
+    },
+    "items": {
+      "title": "Tutti i regali",
+      "help": "Ogni regalo salvato, su qualsiasi scheda di qualsiasi anno. Aggiungine uno a una scheda dell’anno mostrato.",
+      "search": "Cerca regali",
+      "theme": "Tema",
+      "allThemes": "Tutti i temi",
+      "noTheme": "Nessun tema",
+      "count": "{count, plural, one {# regalo} other {# regali}}",
+      "countFiltered": "{shown} di {total} regali",
+      "empty": "Ancora nessun regalo. Le opzioni aggiunte sulle schede compaiono qui.",
+      "variants": "{count, plural, one {# variante} other {# varianti}}",
+      "unused": "Su nessuna scheda",
+      "usedOn": "Su:",
+      "use": "{name} ({year})",
+      "ticked": "spuntato",
+      "link": "Aggiungi a una scheda",
+      "linkTitle": "Aggiungi {title} a una scheda del {year}",
+      "linkConfirm": "Aggiungi",
+      "noCards": "Ogni scheda del {year} lo ha già, oppure quell’anno non ci sono schede.",
+      "linked": "{count, plural, one {{title} aggiunto a # scheda.} other {{title} aggiunto a # schede.}}"
     },
     "theme": {
       "summary": "{count, plural, one {# opzione} other {# opzioni}}",

@@ -41,12 +41,19 @@ const DashboardView: React.FC = () => {
   } | null>(null);
   // A link may name a gift (?gift=…) that this device does not have yet,
   // such as before Drive brings another device's changes.
-  const [pendingGift, setPendingGift] = useState<string | null>(() =>
-    new URLSearchParams(window.location.search).get('gift'),
+  // Undefined until the address is read: after the first render, not during
+  // it, because arriving by a link inside the app, the address changes only
+  // once the page has rendered.
+  const [pendingGift, setPendingGift] = useState<string | null | undefined>(
+    undefined,
   );
 
   useEffect(() => {
-    if (pendingGift === null) {
+    setPendingGift(new URLSearchParams(window.location.search).get('gift'));
+  }, []);
+
+  useEffect(() => {
+    if (pendingGift === null || pendingGift === undefined) {
       return;
     }
     const owner = data.recipients.find(({ ideas }) =>
@@ -203,7 +210,7 @@ const DashboardView: React.FC = () => {
         />
       </Stack>
 
-      {pendingGift !== null && (
+      {typeof pendingGift === 'string' && (
         <Stack
           data-testid="gift-pending"
           role="status"

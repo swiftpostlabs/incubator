@@ -11,7 +11,11 @@ Plans gifts for others, tracks gifts received, and shows statistics per year. It
 - `/gift-tracker` is the landing page; it sends anyone who has started (stored data, a Drive link,
   or the started flag) to `/gift-tracker/dashboard`. Pages in `yearPaths` keep `?year=` in step
   with the selected year, and the dashboard opens `?gift=<idea id>` in its details. Change the
-  address with `window.history.replaceState`, which Next keeps in step, not by navigating.
+  address with `window.history.replaceState`, which Next keeps in step, not by navigating. Read it
+  in an effect, not while rendering: after a link inside the app, Next changes the address only once
+  the new page has rendered.
+- `/gift-tracker/items` ("All gifts") lists the pool: every item, on which cards it is, and adds one
+  to a card of the year shown.
 - Style with Elysium components and `sx` on the page's theme, `theme.ts`: Elysium's gamut theme
   made dark, with CSS variables prefixed `gift`, so `sx` tokens such as `'primary.main'` resolve to
   them. Colours beyond the palette are in `giftColors`. Check at 390 px first.
