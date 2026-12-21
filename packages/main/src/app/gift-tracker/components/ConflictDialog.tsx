@@ -20,10 +20,18 @@ import { formatDay } from './formatDay';
 import { formatMoney } from './formatMoney';
 import Modal from './Modal';
 
+/** How the dialog names the other copy, when it is not Google Drive. */
+export interface RemoteNames {
+  keep: string;
+  all: string;
+  intro: string;
+}
+
 interface Props {
   conflicts: MergeConflict[];
   onResolve: (answers: MergeAnswers) => void;
   onClose: () => void;
+  remoteNames?: RemoteNames;
 }
 
 const fieldKeys = [
@@ -83,7 +91,12 @@ const getField = ({
 };
 
 /** One choice per thing that two devices changed differently. */
-const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onClose }) => {
+const ConflictDialog: React.FC<Props> = ({
+  conflicts,
+  onResolve,
+  onClose,
+  remoteNames,
+}) => {
   const t = useTranslations('giftTracker');
   const id = useId();
   const [answers, setAnswers] = useState<MergeAnswers>({});
@@ -96,8 +109,8 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onClose }) => {
     },
     {
       side: 'remote',
-      label: t('drive.keepRemote'),
-      all: t('drive.merge.allRemote'),
+      label: remoteNames?.keep ?? t('drive.keepRemote'),
+      all: remoteNames?.all ?? t('drive.merge.allRemote'),
     },
   ];
   // The list may have changed since: only answers to these count.
@@ -253,7 +266,10 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onClose }) => {
   return (
     <Modal
       title={t('drive.merge.title')}
-      description={t('drive.merge.intro', { count: conflicts.length })}
+      description={
+        remoteNames?.intro ??
+        t('drive.merge.intro', { count: conflicts.length })
+      }
       onClose={onClose}
       actions={
         <>

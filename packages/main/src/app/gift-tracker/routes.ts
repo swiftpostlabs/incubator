@@ -1,6 +1,9 @@
 /** What newcomers see first: what this is, and how to start. */
 export const landingPath = '/gift-tracker';
 
+/** Opens a card shared in a link; not in the menu. */
+export const sharePath = '/gift-tracker/share';
+
 /** The pages in menu order, and their paths. */
 export const routes = {
   dashboard: '/gift-tracker/dashboard',

@@ -18,6 +18,11 @@ Plans gifts for others, tracks gifts received, and shows statistics per year. It
   to a card of the year shown. A card opens `ItemDetailsDialog`, which edits the item's own fields
   (`actions.updateItem`), so every card that has it changes; what a card holds for its person stays
   in the dashboard's `IdeaDetailsDialog`. Both build on `components/DetailsFields.tsx`.
+- A card can be shared in a link, without an account (`services/share.ts`): a compact copy,
+  compressed into the address's `#` part, which never reaches the site, read on
+  `/gift-tracker/share`. Personal details are left out unless asked for. The card and option ids
+  stay, so a link that comes back merges into the same card with Drive's merge rules; each device
+  keeps the last copy it sent or received (`utils/shareBase.ts`) as the base.
 - Style with Elysium components and `sx` on the page's theme, `theme.ts`: Elysium's gamut theme
   made dark, with CSS variables prefixed `gift`, so `sx` tokens such as `'primary.main'` resolve to
   them. Colours beyond the palette are in `giftColors`. Check at 390 px first.

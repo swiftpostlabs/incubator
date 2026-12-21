@@ -1,10 +1,14 @@
 import { createContext, useContext } from 'react';
 import type { AskOptions } from './components/AskDialog';
 import type { DataActions } from './components/SettingsPanel';
-import type { GiftActions, GiftData } from './features/gifts';
+import type { GiftActions, GiftData, StoredGiftData } from './features/gifts';
 
 export interface GiftTrackerState {
   data: GiftData;
+  /** The saved form of `data`, for merges that work on it, as Drive's do. */
+  stored: StoredGiftData;
+  /** Replaces the saved data whole, as a merge's result does. */
+  replaceStored: (next: StoredGiftData) => void;
   /** Oldest first. */
   years: number[];
   selectedYear: number;
