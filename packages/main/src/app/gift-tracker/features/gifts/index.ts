@@ -44,3 +44,13 @@ export * from './statistics/analytics.ts';
 export * from './statistics/history.ts';
 export * from './statistics/yearly.ts';
 export { useGifts, type GiftActions } from './hooks/useGifts.ts';
+export {
+  decodeSharedCard,
+  encodeSharedCard,
+  fromSharedCard,
+  mergeSharedCard,
+  sharedCardId,
+  toSharedCard,
+} from './services/share.ts';
+export type { SharedCard, SharedMerge } from './services/share.ts';
+export { readShareBase, saveShareBase } from './utils/shareBase.ts';

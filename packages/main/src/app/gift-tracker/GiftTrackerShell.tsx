@@ -318,6 +318,8 @@ const GiftTrackerShell: React.FC<Props> = ({
             <GiftTrackerContext.Provider
               value={{
                 data,
+                stored,
+                replaceStored,
                 years,
                 selectedYear,
                 currentYear,

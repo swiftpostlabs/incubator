@@ -2,6 +2,7 @@ import CallSplitRoundedIcon from '@mui/icons-material/CallSplitRounded';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
+import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
 import NotesOutlinedIcon from '@mui/icons-material/NotesOutlined';
 import GroupAddOutlinedIcon from '@mui/icons-material/GroupAddOutlined';
@@ -44,6 +45,7 @@ import Markdown from '../Markdown';
 import ResearchChip from '../ResearchChip';
 import AiPromptsDialog from './AiPromptsDialog';
 import IdeaRow from './IdeaRow';
+import ShareCardDialog from './ShareCardDialog';
 import ThemeGroup from './ThemeGroup';
 import ThemeMergeDialog from './ThemeMergeDialog';
 
@@ -150,6 +152,7 @@ const RecipientCard: React.FC<Props> = ({
   const menuButton = useRef<HTMLButtonElement>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAiOpen, setIsAiOpen] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
   const [isEditingNotes, setIsEditingNotes] = useState(false);
   const afterMenu = useRef<(() => void) | null>(null);
@@ -383,6 +386,18 @@ const RecipientCard: React.FC<Props> = ({
               <AutoAwesomeOutlinedIcon fontSize="small" />
             </ListItemIcon>
             <ListItemText>{t('ai.open')}</ListItemText>
+          </MenuItem>
+          <MenuItem
+            data-testid="person-share"
+            onClick={() => {
+              closeMenu();
+              setIsSharing(true);
+            }}
+          >
+            <ListItemIcon>
+              <ShareOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>{t('share.menu')}</ListItemText>
           </MenuItem>
           <MenuItem
             data-testid="person-duplicate"
@@ -667,6 +682,14 @@ const RecipientCard: React.FC<Props> = ({
         )}
       </div>
 
+      {isSharing && (
+        <ShareCardDialog
+          recipient={recipient}
+          onClose={() => {
+            setIsSharing(false);
+          }}
+        />
+      )}
       {isAiOpen && (
         <AiPromptsDialog
           recipient={recipient}
