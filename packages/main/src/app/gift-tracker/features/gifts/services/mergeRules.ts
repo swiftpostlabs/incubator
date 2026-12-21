@@ -1,4 +1,4 @@
-import type { GiftData, Recipient, StoredGiftData } from '../types.ts';
+import type { GiftData, Item, Recipient, StoredGiftData } from '../types.ts';
 import { isSameName, mapAssignees, withChosenVariant } from '../utils/gifts.ts';
 import { getSourceId } from './groups.ts';
 import { emptyStoredData, resolveGiftData, storeGiftData } from './pool.ts';
@@ -333,10 +333,40 @@ export const giftMergeRules = {
   },
 };
 
-/** Every item either side has; an option's changes to it follow in `finish`. */
-const mergeItems = ({ local, remote }: Copies<StoredGiftData>) => {
+const isSameValue = (a: unknown, b: unknown) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Every item either side has, each field from the side that changed it, so a
+ * merge or an edit made on the items page on one device reaches the other.
+ * When both changed a field, this device's stays; changes that came through
+ * an option are merged with the options and follow in `finish`. "Not the same
+ * gift" marks only ever add up.
+ */
+const mergeItems = ({ base, local, remote }: Copies<StoredGiftData>) => {
+  const baseItems = new Map((base?.items ?? []).map((item) => [item.id, item]));
+  const remoteItems = new Map(remote.items.map((item) => [item.id, item]));
+  const merged = local.items.map((item): Item => {
+    const there = remoteItems.get(item.id);
+    if (!there) {
+      return item;
+    }
+    const before = baseItems.get(item.id);
+    const next: Item = { ...item };
+    if (before) {
+      for (const key of Object.keys(item) as (keyof Item)[]) {
+        if (isSameValue(item[key], before[key])) {
+          Object.assign(next, { [key]: there[key] });
+        }
+      }
+    }
+    next.distinctFrom = [
+      ...new Set([...item.distinctFrom, ...there.distinctFrom]),
+    ];
+    return next;
+  });
   const known = new Set(local.items.map(({ id }) => id));
-  return [...local.items, ...remote.items.filter(({ id }) => !known.has(id))];
+  return [...merged, ...remote.items.filter(({ id }) => !known.has(id))];
 };
 
 /**

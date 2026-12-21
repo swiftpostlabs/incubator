@@ -10,13 +10,18 @@ import Stack from '@swiftpost/elysium/ui/base/Stack';
 import Text from '@swiftpost/elysium/ui/base/Text';
 import TextField from '@swiftpost/elysium/ui/base/TextField';
 import Link from '@swiftpost/elysium/ui/Link';
-import { getPoolItems, matchesItem } from '../../features/gifts';
+import {
+  findDuplicates,
+  getPoolItems,
+  matchesItem,
+} from '../../features/gifts';
 import type { PoolItem } from '../../features/gifts';
 import { useGiftTracker } from '../../GiftTrackerContext';
 import { routes } from '../../routes';
 import { formatMoney } from '../formatMoney';
 import PeopleDialog from '../PeopleDialog';
 import YearNavigation from '../YearNavigation';
+import DuplicatesPanel from './DuplicatesPanel';
 
 /** The theme filter's value for items without a theme. */
 const NO_THEME = '\u0000none';
@@ -112,12 +117,13 @@ const ItemRow: React.FC<RowProps> = ({ pooled, onLink }) => {
  */
 const ItemsView: React.FC = () => {
   const t = useTranslations('giftTracker.items');
-  const { data, selectedYear, actions, notify } = useGiftTracker();
+  const { data, selectedYear, actions, notify, runUndoable } = useGiftTracker();
   const [query, setQuery] = useState('');
   const [themeId, setThemeId] = useState('');
   const [linking, setLinking] = useState<PoolItem | null>(null);
 
   const pooled = getPoolItems(data);
+  const duplicates = findDuplicates(data);
   const shown = pooled.filter(
     (entry) =>
       matchesItem(entry, query) &&
@@ -179,6 +185,24 @@ const ItemsView: React.FC = () => {
           ))}
         </TextField>
       </Box>
+      {duplicates.length > 0 && (
+        <DuplicatesPanel
+          pairs={duplicates}
+          onMerge={(merged, kept) => {
+            runUndoable(
+              t('merged', { from: merged.item.title, into: kept.item.title }),
+              () => {
+                actions.mergeItem(merged.item.id, kept.item.id);
+              },
+            );
+          }}
+          onDistinct={({ a, b }) => {
+            runUndoable(t('markedDistinct'), () => {
+              actions.markDistinct(a.item.id, b.item.id);
+            });
+          }}
+        />
+      )}
       <Text variant="body2" data-testid="items-count">
         {shown.length === pooled.length ?
           t('count', { count: pooled.length })

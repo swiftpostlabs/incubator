@@ -163,6 +163,8 @@ const fillVariants = (data: Record<string, unknown>) =>
  * Each step turns saved data of the version before into the version it is
  * listed under, up to 7. Version 8 moved the options into a pool of items
  * (`services/pool.ts`), built from the parsed version 7 in `parseGiftData`.
+ * Version 9 added `distinctFrom` to items, which version 8 data gets empty
+ * from its default.
  * Add a step, and raise `GIFT_SCHEMA_VERSION`, whenever the saved shape
  * changes in a way an older page would drop or misread.
  */
@@ -238,6 +240,9 @@ export const parseGiftData = (value: unknown): StoredGiftData | null => {
   if (saved <= LAST_WHOLE_VERSION) {
     return upgradeToPool(value, saved);
   }
-  const result = StoredGiftDataSchema.safeParse(value);
+  const result = StoredGiftDataSchema.safeParse({
+    ...value,
+    schemaVersion: GIFT_SCHEMA_VERSION,
+  });
   return result.success ? result.data : null;
 };

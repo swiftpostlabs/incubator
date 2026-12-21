@@ -133,7 +133,7 @@ export const ReceivedGiftSchema = z.object({
  * The version of the saved data's shape. `parseGiftData` migrates older data
  * step by step; raise this with each new step.
  */
-export const GIFT_SCHEMA_VERSION = 8;
+export const GIFT_SCHEMA_VERSION = 9;
 
 const sharedDataFields = {
   /**
@@ -180,6 +180,8 @@ export const ItemSchema = z.object({
   variants: z.array(ItemVariantSchema).catch([]),
   /** The item this one was merged into, or ''. */
   mergedInto: looseText,
+  /** Items the user said are not the same gift, however alike their names. */
+  distinctFrom: z.array(z.string()).catch([]),
 });
 
 export const ThemeSchema = z.object({

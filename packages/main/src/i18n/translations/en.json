@@ -377,6 +377,13 @@
       "score": "Enjoyed"
     },
     "items": {
+      "cards": "{count, plural, =0 {on no card} one {on # card} other {on # cards}}",
+      "duplicates": "{count, plural, one {# possible duplicate} other {# possible duplicates}}",
+      "duplicatesHelp": "Names alike may be the same gift. Keep one: the other's links, notes and variants join it, and its cards show the kept one. The other stays saved, and Undo takes the merge back.",
+      "keep": "Keep {title}",
+      "distinct": "Not the same",
+      "merged": "Merged {from} into {into}.",
+      "markedDistinct": "Marked as different gifts.",
       "title": "All gifts",
       "help": "Every gift saved, on any card of any year. Add one to a card of the year shown.",
       "search": "Search gifts",
