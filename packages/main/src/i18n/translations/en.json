@@ -375,6 +375,16 @@
       "price": "Price ({currency})",
       "score": "Enjoyed"
     },
+    "theme": {
+      "summary": "{count, plural, one {# option} other {# options}}",
+      "summarySpent": "{count, plural, one {# option} other {# options}}, {amount} ticked",
+      "rename": "Rename the theme {name}",
+      "add": "Add an option to {name}",
+      "renamePrompt": "A new name for this theme. It changes on every card.",
+      "renameConfirm": "Rename",
+      "nameLabel": "Theme",
+      "nameNeeded": "Give the theme a name."
+    },
     "idea": {
       "copyLink": "Copy link",
       "linkCopied": "Link copied. It opens this gift for anyone using the same Google Drive data.",
@@ -587,6 +597,11 @@
     "details": {
       "notes": "Notes",
       "notesHint": "Markdown works: **bold**, *italic*, - lists, [text](https://…), tables.",
+      "theme": "Theme",
+      "noTheme": "No theme",
+      "newTheme": "New theme…",
+      "newThemePrompt": "Name the new theme, such as \"Books on electronics\". Options with the same theme show under one heading, on every card.",
+      "themeHint": "Groups related gifts under one heading.",
       "itemNotes": "About the gift",
       "personNotes": "Notes for this person",
       "personNotesHint": "Why it fits them, what they said. Only on this card.",

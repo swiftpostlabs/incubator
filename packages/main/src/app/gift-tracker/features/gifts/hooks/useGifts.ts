@@ -3,6 +3,7 @@ import type { GiftData, Idea, IdeaDraft, ReceivedGiftDraft } from '../types.ts';
 import * as groups from '../services/groups.ts';
 import * as received from '../services/received.ts';
 import * as recipients from '../services/recipients.ts';
+import * as themes from '../services/themes.ts';
 import * as years from '../services/years.ts';
 import type { AiPlan } from '../services/aiExchange.ts';
 
@@ -84,6 +85,23 @@ export const useGifts = (setData: SetGiftData) =>
       },
       removeIdea: (recipientId: string, ideaId: string) => {
         setData((data) => recipients.removeIdea(data, recipientId, ideaId));
+      },
+      /** Puts an option under the theme of this name, made if new; '' takes it out. */
+      setIdeaTheme: (recipientId: string, ideaId: string, name: string) => {
+        setData((data) => {
+          if (name.trim() === '') {
+            return recipients.updateIdea(data, recipientId, ideaId, {
+              themeId: '',
+            });
+          }
+          const added = themes.addTheme(data, name);
+          return recipients.updateIdea(added.data, recipientId, ideaId, {
+            themeId: added.themeId,
+          });
+        });
+      },
+      renameTheme: (themeId: string, name: string) => {
+        setData((data) => themes.updateTheme(data, themeId, { name }));
       },
       copyIdea: (idea: Idea, recipientIds: string[]) => {
         setData((data) => recipients.copyIdea(data, idea, recipientIds));

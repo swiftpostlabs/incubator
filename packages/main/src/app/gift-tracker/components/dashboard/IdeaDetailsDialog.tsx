@@ -560,6 +560,9 @@ const VariantFields: React.FC<VariantFieldsProps> = ({
   );
 };
 
+/** The picker's entry that asks for a new theme's name. */
+const NEW_THEME = '\u0000new';
+
 interface Props {
   recipientId: string;
   idea: Idea;
@@ -578,7 +581,7 @@ const IdeaDetailsDialog: React.FC<Props> = ({
   onClose,
 }) => {
   const t = useTranslations('giftTracker');
-  const { actions, data } = useGiftTracker();
+  const { actions, data, ask } = useGiftTracker();
   const theme = useTheme();
   // Other cards showing the same item see its shared fields change too.
   const otherCards = (countLinks(data).get(idea.itemId) ?? 1) - 1;
@@ -760,6 +763,43 @@ const IdeaDetailsDialog: React.FC<Props> = ({
                 {CATEGORIES[key].icon} {t(`categories.${key}`)}
               </option>
             ))}
+          </TextField>
+          <TextField
+            select
+            label={t('details.theme')}
+            helperText={t('details.themeHint')}
+            value={idea.themeId}
+            onChange={(event) => {
+              const { value } = event.target;
+              if (value !== NEW_THEME) {
+                update({ themeId: value });
+                return;
+              }
+              void (async () => {
+                const name = await ask({
+                  message: t('details.newThemePrompt'),
+                  input: { label: t('theme.nameLabel') },
+                });
+                if (name) {
+                  actions.setIdeaTheme(recipientId, idea.id, name);
+                }
+              })();
+            }}
+            slotProps={{
+              select: { native: true },
+              htmlInput: { 'data-testid': 'details-theme' },
+              inputLabel: { shrink: true },
+            }}
+          >
+            <option value="">{t('details.noTheme')}</option>
+            {[...data.themes]
+              .sort((a, b) => a.name.localeCompare(b.name))
+              .map((theme) => (
+                <option key={theme.id} value={theme.id}>
+                  {theme.name}
+                </option>
+              ))}
+            <option value={NEW_THEME}>{t('details.newTheme')}</option>
           </TextField>
           <AutoField
             value={idea.notes}

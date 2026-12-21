@@ -21,6 +21,12 @@ export type {
   ReplacedNotes,
 } from './services/aiExchange.ts';
 export { hasRecipient } from './services/recipients.ts';
+export {
+  findTheme,
+  groupByTheme,
+  themeKey,
+  type IdeaGroup,
+} from './services/themes.ts';
 export { getYears, importYear } from './services/years.ts';
 export * from './statistics/analytics.ts';
 export * from './statistics/history.ts';

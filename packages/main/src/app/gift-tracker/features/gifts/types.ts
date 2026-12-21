@@ -92,6 +92,8 @@ export const IdeaSchema = z.object({
   itemId: looseText,
   /** Markdown, about this item for this person only. `notes` are the item's. */
   personNotes: looseText,
+  /** The item's theme, or ''. Options of one theme show under one heading. */
+  themeId: looseText,
 });
 
 export const RecipientSchema = z.object({
