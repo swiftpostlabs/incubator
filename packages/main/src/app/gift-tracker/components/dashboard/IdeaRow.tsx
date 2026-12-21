@@ -45,6 +45,7 @@ import { giftColors } from '../../theme';
 import { formatDay } from '../formatDay';
 import { formatMoney } from '../formatMoney';
 import InlineText from '../InlineText';
+import Labels from '../Labels';
 import ResearchChip from '../ResearchChip';
 import Markdown from '../Markdown';
 import { parsePrice } from '../parsePrice';
@@ -466,6 +467,9 @@ const IdeaRow: React.FC<Props> = ({
         {formatDay(idea.deliveryDate)}
       </Box>,
     );
+  }
+  if (idea.labels.length > 0) {
+    metaItems.push(<Labels key="labels" labels={idea.labels} />);
   }
   if (otherCards > 0) {
     const sharedText = t('idea.shared', { count: otherCards });

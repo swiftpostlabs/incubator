@@ -34,6 +34,20 @@ export const CATEGORIES: Record<CategoryKey, { icon: string; color: string }> =
     OTHER: { icon: '📦', color: '#94a3b8' },
   };
 
+/**
+ * Marks for an option among the others, set by the user or an AI. A fixed
+ * set, so an AI's answer and the card agree on what each means.
+ */
+export const labelKeys = [
+  'recommended',
+  'bestValue',
+  'safeBet',
+  'premium',
+  'original',
+] as const;
+
+export type LabelKey = (typeof labelKeys)[number];
+
 /** '' means the idea is still active. */
 export const rejectionReasonKeys = [
   '',

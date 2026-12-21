@@ -289,7 +289,7 @@ export const giftMergeRules = {
     ['date', 'year'],
   ],
   // Each is one choice: two different answers must not add up to a third.
-  whole: ['members', 'assignees', 'receivers', 'givers', 'cards'],
+  whole: ['members', 'assignees', 'receivers', 'givers', 'cards', 'labels'],
   // The copies are merged as the app shows them, option by option, so a
   // conflict names an option's field; the result is saved back into items
   // and links.

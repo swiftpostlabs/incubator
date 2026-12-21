@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { CURRENCY, categoryKeys, rejectionReasonKeys } from '../constants.ts';
+import {
+  CURRENCY,
+  categoryKeys,
+  labelKeys,
+  rejectionReasonKeys,
+} from '../constants.ts';
 import { createIdeaDraft } from '../types.ts';
 import type {
   Idea,
@@ -14,6 +19,7 @@ import { createId, createVariant } from '../utils/gifts.ts';
 import { findTheme } from './themes.ts';
 
 const STATUS_VALUES = rejectionReasonKeys.map((key) => `"${key}"`).join(' | ');
+const LABEL_VALUES = labelKeys.map((key) => `"${key}"`).join(' | ');
 
 /**
  * The shape gift options take on their way to and from an AI chat. It never
@@ -39,6 +45,8 @@ export const AI_FORMAT = `{
     "status": ${STATUS_VALUES},
                               // "" when still open; otherwise why it is ruled out
     "theme": string,          // a theme's id, or a name for a new one; "" for none
+    "labels": (${LABEL_VALUES})[],
+                              // marks among the options, such as the one you recommend
     "notes": string,          // Markdown, about the gift itself: shared by everyone it is listed for
     "personNotes": string,    // Markdown, why it does or does not suit this person; may be absent
     "links": string[],        // web addresses, such as shops or reviews
@@ -69,9 +77,12 @@ How an answer is applied:
   Leave it out to keep the option's theme.
 - about: added after the notes about the person.
 - status: set it to rule an option or variant out, or "" to open it again.
+- labels: replace the option's labels, so send them whole; [] takes them all away. Leave them
+  out to keep them.
 - links: new addresses are added; none are removed.
 - "budget" and "chosen" are read-only: answers do not change them.
-- Do not pick the gift, in "chosen" or in notes: rank options and variants by likelihood only.`;
+- Do not pick the gift, in "chosen" or in notes: rank options and variants by likelihood, and
+  mark the one you recommend with the "recommended" label.`;
 
 /** No price is stored as 0, which in the exchange is null. */
 const toPrice = (price: number) => (price > 0 ? price : null);
@@ -122,6 +133,7 @@ export const toAiData = (
       category: idea.category,
       status: idea.rejectionReason,
       theme: themes.some(({ id }) => id === idea.themeId) ? idea.themeId : '',
+      labels: idea.labels,
       notes: idea.notes,
       ...(isAboutIncluded && idea.personNotes !== '' ?
         { personNotes: idea.personNotes }
@@ -202,6 +214,15 @@ const AiOptionSchema = z.object({
   price: price.optional(),
   ...describing,
   theme: z.string().optional().catch(undefined),
+  labels: z
+    .array(z.unknown())
+    .optional()
+    .catch(undefined)
+    .transform((list) =>
+      list === undefined ? undefined : (
+        labelKeys.filter((key) => list.includes(key))
+      ),
+    ),
   notes: text.optional(),
   personNotes: text.optional(),
   links: urls.optional(),
@@ -298,6 +319,7 @@ const toDraft = (
     rejectionReason: option.status ?? '',
     notes: option.notes ?? '',
     personNotes: option.personNotes ?? '',
+    labels: option.labels ?? [],
     links: toLinks(option.links),
   };
   return {
@@ -339,6 +361,9 @@ const mergePrice = (current: number, incoming: number | null | undefined) =>
   incoming !== null && incoming !== undefined && incoming > 0 ?
     incoming
   : current;
+
+const isSame = (a: unknown, b: unknown) =>
+  JSON.stringify(a) === JSON.stringify(b);
 
 const sameTitle = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -402,6 +427,7 @@ export const aiFields = [
   'likelihood',
   'category',
   'rejectionReason',
+  'labels',
   'themeId',
   'notes',
   'personNotes',
@@ -490,6 +516,11 @@ const planUpdate = (
     category: option.category ?? idea.category,
     rejectionReason: option.status ?? idea.rejectionReason,
     themeId: themeId ?? idea.themeId,
+    // The same labels in another order are no change.
+    labels:
+      option.labels === undefined || isSame(option.labels, idea.labels) ?
+        idea.labels
+      : option.labels,
     notes: replaceNotes(idea.notes, option.notes),
     personNotes: replaceNotes(idea.personNotes, option.personNotes),
     links: mergeLinks(idea.links, option.links),

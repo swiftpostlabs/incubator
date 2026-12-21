@@ -18,7 +18,7 @@ import {
   resolveGiftData,
   storeGiftData,
 } from './services/pool.ts';
-import { createRecipient } from './services/recipients.ts';
+import { copyIdea, createRecipient } from './services/recipients.ts';
 import { IdeaSchema } from './types.ts';
 import { GIFT_SCHEMA_VERSION } from './types.ts';
 import type { GiftData, StoredGiftData } from './types.ts';
@@ -350,6 +350,35 @@ describe('gift pool page', () => {
         ?.ideas.map(({ id }) => id),
       ['draft'],
       'a gift the card has already is not added twice',
+    );
+  });
+
+  test('labels are saved on the card link, and a copy starts without them', () => {
+    const data = pooled();
+    const scarf = data.recipients[0]?.ideas[0];
+    assert.ok(scarf);
+    const labelled: GiftData = {
+      ...data,
+      recipients: data.recipients.map((recipient) =>
+        recipient.id === 'ada' ?
+          {
+            ...recipient,
+            ideas: [{ ...scarf, labels: ['recommended'] }],
+          }
+        : recipient,
+      ),
+    };
+    const stored = storeGiftData(
+      storeGiftData(emptyStoredData(), data),
+      labelled,
+    );
+    assert.deepEqual(stored.recipients[0]?.links[0]?.labels, ['recommended']);
+    const loaded = resolveGiftData(parseGiftData(stored) ?? stored);
+    assert.deepEqual(loaded.recipients[0]?.ideas[0]?.labels, ['recommended']);
+    const copied = copyIdea(loaded, loaded.recipients[0].ideas[0], ['bea']);
+    assert.deepEqual(
+      copied.recipients.find(({ id }) => id === 'bea')?.ideas[0]?.labels,
+      [],
     );
   });
 });

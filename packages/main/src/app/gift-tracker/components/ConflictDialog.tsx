@@ -10,7 +10,12 @@ import type {
   SyncSide,
 } from '@/features/google-drive-sync';
 import { getBoughtIdeas, sumCost } from '../features/gifts';
-import type { Idea, ReceivedGift, Recipient } from '../features/gifts';
+import type {
+  Idea,
+  LabelKey,
+  ReceivedGift,
+  Recipient,
+} from '../features/gifts';
 import { formatDay } from './formatDay';
 import { formatMoney } from './formatMoney';
 import Modal from './Modal';
@@ -32,6 +37,7 @@ const fieldKeys = [
   'notes',
   'personNotes',
   'itemId',
+  'labels',
   'chosenVariant',
   'appreciation',
   'likelihood',
@@ -201,6 +207,10 @@ const ConflictDialog: React.FC<Props> = ({ conflicts, onResolve, onClose }) => {
         return value === null || (value as string[]).length === 0 ?
             t('idea.forEveryone')
           : (value as string[]).join(', ');
+      case 'labels':
+        return (value as LabelKey[]).length === 0 ?
+            t('drive.merge.empty')
+          : (value as LabelKey[]).map((key) => t(`labels.${key}`)).join(', ');
       case 'cards':
         return (value as Recipient[])
           .map((card) =>
