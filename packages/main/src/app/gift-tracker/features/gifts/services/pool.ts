@@ -127,6 +127,7 @@ const createItem = (id: string, idea: Idea): Item => ({
   notes: idea.notes,
   variants: idea.variants.map(toItemVariant),
   mergedInto: '',
+  distinctFrom: [],
 });
 
 /** The item with what this option changed in it since `before`. */

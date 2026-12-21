@@ -123,6 +123,12 @@ export const useGifts = (setData: SetGiftData) =>
       linkItem: (itemId: string, recipientIds: string[]) => {
         setData((data) => items.linkItem(data, itemId, recipientIds));
       },
+      mergeItem: (mergedId: string, keptId: string) => {
+        setData((data) => items.mergeItem(data, mergedId, keptId));
+      },
+      markDistinct: (aId: string, bId: string) => {
+        setData((data) => items.markDistinct(data, aId, bId));
+      },
       copyIdea: (idea: Idea, recipientIds: string[]) => {
         setData((data) => recipients.copyIdea(data, idea, recipientIds));
       },

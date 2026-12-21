@@ -140,7 +140,8 @@ const pickVariantFields = ({ id: _id, title: _title, ...fields }: Variant) =>
   fields;
 
 /** Nothing happened to it for this person yet: it can go without a loss. */
-const isUntouched = (idea: Idea) =>
+/** Nothing happened to the option on its card: dropping it loses nothing. */
+export const isUntouched = (idea: Idea) =>
   !idea.selected &&
   idea.boughtDate === '' &&
   idea.deliveryDate === '' &&

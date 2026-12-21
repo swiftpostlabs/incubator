@@ -377,6 +377,13 @@
       "score": "Gradimento"
     },
     "items": {
+      "cards": "{count, plural, =0 {su nessuna scheda} one {su # scheda} other {su # schede}}",
+      "duplicates": "{count, plural, one {# possibile doppione} other {# possibili doppioni}}",
+      "duplicatesHelp": "Nomi simili possono indicare lo stesso regalo. Tienine uno: link, note e varianti dell’altro si uniscono a esso, e le sue schede mostrano quello tenuto. L’altro resta salvato, e Annulla disfa l’unione.",
+      "keep": "Tieni {title}",
+      "distinct": "Non sono uguali",
+      "merged": "{from} unito a {into}.",
+      "markedDistinct": "Segnati come regali diversi.",
       "title": "Tutti i regali",
       "help": "Ogni regalo salvato, su qualsiasi scheda di qualsiasi anno. Aggiungine uno a una scheda dell’anno mostrato.",
       "search": "Cerca regali",

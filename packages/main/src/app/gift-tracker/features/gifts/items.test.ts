@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { getPoolItems, linkItem, matchesItem } from './services/items.ts';
+import { mergeData } from '../../../../features/google-drive-sync/services/mergeData.ts';
+import {
+  findDuplicates,
+  getPoolItems,
+  linkItem,
+  markDistinct,
+  matchesItem,
+  mergeItem,
+} from './services/items.ts';
+import { giftMergeRules } from './services/mergeRules.ts';
+import { parseGiftData } from './services/parseGiftData.ts';
 import {
   emptyStoredData,
   resolveGiftData,
@@ -8,7 +18,8 @@ import {
 } from './services/pool.ts';
 import { createRecipient } from './services/recipients.ts';
 import { IdeaSchema } from './types.ts';
-import type { GiftData } from './types.ts';
+import { GIFT_SCHEMA_VERSION } from './types.ts';
+import type { GiftData, StoredGiftData } from './types.ts';
 
 /** Two cards, the scarf on the first; then saved, so items exist. */
 const pooled = (): GiftData => {
@@ -106,5 +117,171 @@ describe('gift pool page', () => {
       stored.recipients.find(({ id }) => id === 'bea')?.links[0]?.itemId,
       scarfItem.id,
     );
+  });
+
+  test('merging items and marking them apart', () => {
+    const view: GiftData = {
+      ...resolveGiftData(emptyStoredData()),
+      recipients: [
+        createRecipient('Ada', 2026, {
+          id: 'ada',
+          ideas: [
+            IdeaSchema.parse({
+              id: 'a1',
+              title: 'Wool scarf',
+              notes: 'Soft',
+              links: [{ id: 'x', label: '', url: 'shop.example/a' }],
+              variants: [{ id: 'grey', title: 'Grey', price: 30 }],
+            }),
+            IdeaSchema.parse({
+              id: 'a2',
+              title: 'Grey wool scarf',
+              selected: true,
+              personNotes: 'Her colour',
+              notes: 'Warm',
+              links: [{ id: 'y', label: '', url: 'shop.example/b' }],
+              chosenVariant: 'g2',
+              variants: [
+                { id: 'g2', title: 'grey', price: 28 },
+                { id: 'red', title: 'Red', price: 25 },
+              ],
+            }),
+          ],
+        }),
+        createRecipient('Bea', 2026, {
+          id: 'bea',
+          ideas: [
+            IdeaSchema.parse({
+              id: 'b1',
+              title: 'Grey wool scarf',
+              // Shares Ada's second item, as a copy does.
+              itemId: 'it~ada~a2',
+              chosenVariant: 'red',
+              variants: [
+                { id: 'g2', title: 'grey', price: 28 },
+                { id: 'red', title: 'Red', price: 22 },
+              ],
+            }),
+          ],
+        }),
+        createRecipient('Cy', 2026, {
+          id: 'cy',
+          ideas: [IdeaSchema.parse({ id: 'c1', title: 'Wooden scarf rack' })],
+        }),
+      ],
+    };
+    const stored = storeGiftData(emptyStoredData(), view);
+    const second = 'it~ada~a2';
+    const pool = resolveGiftData(stored);
+    const first = stored.recipients[0]?.links[0]?.itemId ?? '';
+
+    const pairs = findDuplicates(pool);
+    assert.deepEqual(
+      pairs.map(({ a, b }) => [a.item.title, b.item.title]),
+      [['Grey wool scarf', 'Wool scarf']],
+      'one word apart is alike; "scarf" alone is too little',
+    );
+    assert.equal(
+      findDuplicates(markDistinct(pool, first, second)).length,
+      0,
+      'marked apart, never offered again',
+    );
+
+    const merged = mergeItem(pool, second, first, () => 'new');
+    const kept = merged.items.find(({ id }) => id === first);
+    assert.equal(
+      merged.items.find(({ id }) => id === second)?.mergedInto,
+      first,
+      'the other stays in the pool, marked',
+    );
+    assert.deepEqual(
+      kept?.variants.map(({ title }) => title),
+      ['Grey', 'Red'],
+      'variants of the same name become one',
+    );
+    assert.equal(kept?.notes, 'Soft\n\nWarm');
+    assert.equal(kept?.links.length, 2);
+    const ada = merged.recipients.find(({ id }) => id === 'ada')?.ideas ?? [];
+    assert.equal(ada.length, 1, 'a card with both keeps one option');
+    assert.equal(ada[0]?.id, 'a2', 'the ticked one');
+    assert.equal(ada[0]?.itemId, first);
+    assert.equal(ada[0]?.chosenVariant, 'grey', 'its chosen variant follows');
+    const bea = merged.recipients.find(({ id }) => id === 'bea')?.ideas ?? [];
+    assert.equal(bea[0]?.itemId, first);
+    assert.equal(bea[0]?.chosenVariant, 'red');
+    assert.equal(bea[0]?.price, 22, "the price is the card's");
+
+    // Saved and loaded again, the cards show the kept item.
+    const saved = storeGiftData(stored, merged);
+    const reloaded = resolveGiftData(parseGiftData(saved) ?? saved);
+    const beaAgain = reloaded.recipients.find(({ id }) => id === 'bea');
+    assert.equal(beaAgain?.ideas[0]?.title, 'Wool scarf');
+    assert.equal(beaAgain?.ideas[0]?.price, 22);
+    assert.equal(getPoolItems(reloaded).length, 2, 'scarf and rack');
+  });
+
+  test('a merge on one device reaches the other', () => {
+    const view: GiftData = {
+      ...resolveGiftData(emptyStoredData()),
+      recipients: [
+        createRecipient('Ada', 2026, {
+          id: 'ada',
+          ideas: [IdeaSchema.parse({ id: 'a1', title: 'Wool scarf' })],
+        }),
+        createRecipient('Bea', 2026, {
+          id: 'bea',
+          ideas: [IdeaSchema.parse({ id: 'b1', title: 'Wool scarf' })],
+        }),
+      ],
+    };
+    const before = storeGiftData(emptyStoredData(), view);
+    const [keptId, mergedId] = before.items.map(({ id }) => id);
+    assert.ok(keptId && mergedId);
+    const remote = storeGiftData(
+      before,
+      mergeItem(resolveGiftData(before), mergedId, keptId),
+    );
+    const local = storeGiftData(
+      before,
+      markDistinct(resolveGiftData(before), keptId, 'elsewhere'),
+    );
+    const { linked, whole, prepare } = giftMergeRules;
+    const { finish, ...copies } = prepare({ base: before, local, remote });
+    const { data } = mergeData({ ...copies, linked, whole });
+    const merged: StoredGiftData | null = parseGiftData(finish(data));
+    assert.ok(merged);
+    assert.equal(
+      merged.items.find(({ id }) => id === mergedId)?.mergedInto,
+      keptId,
+    );
+    assert.ok(
+      merged.items
+        .find(({ id }) => id === keptId)
+        ?.distinctFrom.includes('elsewhere'),
+      'and what this device marked stays',
+    );
+    assert.equal(merged.recipients[1]?.links[0]?.itemId, keptId);
+    assert.equal(getPoolItems(resolveGiftData(merged)).length, 1);
+  });
+
+  test('version 8 data loads, with nothing marked apart', () => {
+    const stored = storeGiftData(emptyStoredData(), {
+      ...resolveGiftData(emptyStoredData()),
+      recipients: [
+        createRecipient('Ada', 2026, {
+          id: 'ada',
+          ideas: [IdeaSchema.parse({ id: 'a1', title: 'Atlas' })],
+        }),
+      ],
+    });
+    const v8 = JSON.parse(JSON.stringify(stored)) as Record<string, unknown>;
+    v8.schemaVersion = 8;
+    v8.items = (v8.items as Record<string, unknown>[]).map(
+      ({ distinctFrom: _distinct, ...item }) => item,
+    );
+    const loaded = parseGiftData(v8);
+    assert.equal(loaded?.schemaVersion, GIFT_SCHEMA_VERSION);
+    assert.deepEqual(loaded?.items[0]?.distinctFrom, []);
+    assert.equal(loaded?.items[0]?.title, 'Atlas');
   });
 });

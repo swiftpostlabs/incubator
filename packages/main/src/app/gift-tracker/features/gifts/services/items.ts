@@ -1,7 +1,7 @@
 import { VariantSchema, createIdeaDraft } from '../types.ts';
-import type { GiftData, Item, Theme } from '../types.ts';
-import { createId } from '../utils/gifts.ts';
-import { themeKey } from './themes.ts';
+import type { GiftData, Idea, Item, Theme, Variant } from '../types.ts';
+import { createId, withChosenVariant } from '../utils/gifts.ts';
+import { isUntouched, themeKey } from './themes.ts';
 
 /** A card an item is on, to say where it is used. */
 export interface ItemUse {
@@ -118,6 +118,194 @@ export const linkItem = (
             selected: recipient.ideas.length === 0,
           },
         ],
+      };
+    }),
+  };
+};
+
+/** Two items that may be the same gift. */
+export interface DuplicatePair {
+  a: PoolItem;
+  b: PoolItem;
+}
+
+/**
+ * Names alike enough to be the same gift: the same words, or every word of a
+ * name of two words or more found in the other ("Wool scarf", "Grey wool
+ * scarf").
+ */
+const isAlike = (a: string, b: string) => {
+  const [wordsA, wordsB] = [a, b].map(
+    (title) => new Set(themeKey(title).split(' ').filter(Boolean)),
+  );
+  if (wordsA.size === 0 || wordsB.size === 0) {
+    return false;
+  }
+  const [fewer, more] =
+    wordsA.size <= wordsB.size ? [wordsA, wordsB] : [wordsB, wordsA];
+  const isContained = [...fewer].every((word) => more.has(word));
+  return isContained && (fewer.size === more.size || fewer.size >= 2);
+};
+
+/** Pairs of items that may be the same gift, unless the user said they are not. */
+export const findDuplicates = (data: GiftData): DuplicatePair[] => {
+  const pooled = getPoolItems(data);
+  const pairs: DuplicatePair[] = [];
+  pooled.forEach((a, index) => {
+    for (const b of pooled.slice(index + 1)) {
+      if (
+        !a.item.distinctFrom.includes(b.item.id) &&
+        !b.item.distinctFrom.includes(a.item.id) &&
+        isAlike(a.item.title, b.item.title)
+      ) {
+        pairs.push({ a, b });
+      }
+    }
+  });
+  return pairs;
+};
+
+/** Remembers that two items are not the same gift. */
+export const markDistinct = (
+  data: GiftData,
+  aId: string,
+  bId: string,
+): GiftData => ({
+  ...data,
+  items: data.items.map((item) => {
+    const other =
+      item.id === aId ? bId
+      : item.id === bId ? aId
+      : null;
+    return other === null || item.distinctFrom.includes(other) ?
+        item
+      : { ...item, distinctFrom: [...item.distinctFrom, other] };
+  }),
+});
+
+const appendText = (current: string, added: string) =>
+  added.trim() === '' || current.includes(added.trim()) ? current
+  : current.trim() === '' ? added
+  : `${current.trimEnd()}\n\n${added.trim()}`;
+
+/**
+ * One item made of two: the kept one, with what only the other had (links,
+ * notes, variants by name, theme, price, category). Returns it with how the
+ * other's variant ids map onto its own.
+ */
+const combineItems = (kept: Item, merged: Item, makeId: () => string) => {
+  const variantIds = new Map<string, string>();
+  const variants = [...kept.variants];
+  for (const variant of merged.variants) {
+    const same = variants.find(
+      ({ title }) => themeKey(title) === themeKey(variant.title),
+    );
+    if (same) {
+      variantIds.set(variant.id, same.id);
+      continue;
+    }
+    const id =
+      variants.some((other) => other.id === variant.id) ? makeId() : variant.id;
+    variantIds.set(variant.id, id);
+    variants.push({ ...variant, id });
+  }
+  const urls = new Set(kept.links.map(({ url }) => url.trim()));
+  const item: Item = {
+    ...kept,
+    themeId: kept.themeId || merged.themeId,
+    listPrice: kept.listPrice || merged.listPrice,
+    category: kept.category === 'NONE' ? merged.category : kept.category,
+    isResearched: kept.isResearched || merged.isResearched,
+    links: [
+      ...kept.links,
+      ...merged.links.filter(({ url }) => !urls.has(url.trim())),
+    ],
+    notes: appendText(kept.notes, merged.notes),
+    variants,
+    distinctFrom: [
+      ...new Set([...kept.distinctFrom, ...merged.distinctFrom]),
+    ].filter((id) => id !== kept.id && id !== merged.id),
+  };
+  return { item, variantIds };
+};
+
+/** The option shown for another item, its variants renamed to match. */
+const repoint = (
+  idea: Idea,
+  item: Item,
+  variantIds: Map<string, string>,
+): Idea => {
+  const variants: Variant[] = idea.variants.map((variant) => ({
+    ...variant,
+    id: variantIds.get(variant.id) ?? variant.id,
+  }));
+  return withChosenVariant({
+    ...idea,
+    itemId: item.id,
+    variants: variants.filter(
+      // Two variants that became one keep the first's person fields.
+      (variant, index) =>
+        variants.findIndex(({ id }) => id === variant.id) === index,
+    ),
+    chosenVariant: variantIds.get(idea.chosenVariant) ?? idea.chosenVariant,
+  });
+};
+
+/**
+ * Merges one item into another: the other stays in the pool, marked as
+ * merged, and cards that had it show the kept one. A card that had both keeps
+ * one option: the ticked one, else one something happened to, else the kept
+ * item's, with both people's notes.
+ */
+export const mergeItem = (
+  data: GiftData,
+  mergedId: string,
+  keptId: string,
+  makeId: () => string = createId,
+): GiftData => {
+  const kept = data.items.find(({ id }) => id === keptId);
+  const merged = data.items.find(({ id }) => id === mergedId);
+  if (!kept || !merged || keptId === mergedId) {
+    return data;
+  }
+  const { item, variantIds } = combineItems(kept, merged, makeId);
+  return {
+    ...data,
+    items: data.items.map((other) =>
+      other.id === keptId ? item
+      : other.id === mergedId ? { ...other, mergedInto: keptId }
+      : other,
+    ),
+    recipients: data.recipients.map((recipient) => {
+      const from = recipient.ideas.find(({ itemId }) => itemId === mergedId);
+      if (!from) {
+        return recipient;
+      }
+      const moved = repoint(from, item, variantIds);
+      const into = recipient.ideas.find(({ itemId }) => itemId === keptId);
+      if (!into) {
+        return {
+          ...recipient,
+          ideas: recipient.ideas.map((idea) =>
+            idea.id === from.id ? moved : idea,
+          ),
+        };
+      }
+      const isMovedKept =
+        (from.selected && !into.selected) ||
+        (!into.selected && isUntouched(into) && !isUntouched(from));
+      const [keep, drop] = isMovedKept ? [moved, into] : [into, moved];
+      const result = {
+        ...keep,
+        personNotes: appendText(keep.personNotes, drop.personNotes),
+      };
+      return {
+        ...recipient,
+        ideas: recipient.ideas.flatMap((idea) =>
+          idea.id === drop.id ? []
+          : idea.id === keep.id ? [result]
+          : [idea],
+        ),
       };
     }),
   };

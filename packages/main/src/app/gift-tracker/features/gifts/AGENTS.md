@@ -20,7 +20,8 @@ The gift tracker's data, rules, and statistics. It adds to `app/gift-tracker/AGE
 - Saved data carries `schemaVersion`. When older pages would drop or misread a change, raise
   `GIFT_SCHEMA_VERSION` and add a step under the new number in `parseGiftData.ts`, with a test that
   data of the version before still loads. Steps up to 7 are in `migrations`; version 8 builds the
-  pool from parsed version 7 data. Drive's file version is the same number.
+  pool from parsed version 7 data; version 9 data is version 8 with `distinctFrom` on items.
+  Drive's file version is the same number.
 - `services/` holds pure functions from `GiftData` to new `GiftData`; `hooks/useGifts.ts` only
   exposes them as actions. Never change data in place: Undo and Drive sync keep earlier copies.
 - Given gifts are `ideas` under a recipient, and only selected ones count as spending.
@@ -42,8 +43,9 @@ The gift tracker's data, rules, and statistics. It adds to `app/gift-tracker/AGE
 - A form saves only the fields it changed (`getChanges`), because another tab or device may have
   edited the rest meanwhile.
 - `services/mergeRules.ts` decides how two devices' changes merge. It merges the copies as options
-  (resolved), so a conflict names an option's field, and saves the result into items and links. It
-  matches a person or gift that
+  (resolved), so a conflict names an option's field, and saves the result into items and links.
+  Items themselves merge field by field from the side that changed them (both changed: this
+  device's), so a merge on the items page reaches every device. It matches a person or gift that
   both added separately, and keeps cards that were regrouped on one device and changed on the other
   from one side only, so no gift counts twice. Give entries of a new list an `id`, and list a field
   that is one choice under `whole`.
