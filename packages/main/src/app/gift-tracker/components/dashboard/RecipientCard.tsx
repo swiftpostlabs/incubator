@@ -23,6 +23,7 @@ import Tooltip from '@swiftpost/elysium/ui/base/Tooltip';
 import {
   CURRENCY,
   createId,
+  countLinks,
   createIdeaDraft,
   getBoughtIdeas,
   groupByTheme,
@@ -174,6 +175,7 @@ const RecipientCard: React.FC<Props> = ({
     .concat(ideas.filter((idea) => idea.id === newIdeaId));
   const archiveLabel = t(isArchived ? 'card.markNotDone' : 'card.markDone');
 
+  const linkCounts = countLinks(data);
   const renderRow = (idea: Idea) => (
     <IdeaRow
       key={idea.id}
@@ -198,6 +200,7 @@ const RecipientCard: React.FC<Props> = ({
       onCopy={() => {
         onCopyIdea(idea);
       }}
+      otherCards={(linkCounts.get(idea.itemId) ?? 1) - 1}
       onMakeTheme={() => {
         runUndoable(t('theme.made', { name: idea.title }), () => {
           actions.optionToTheme(id, idea.id);

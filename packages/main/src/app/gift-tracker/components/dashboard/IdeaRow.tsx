@@ -3,6 +3,7 @@ import AddLinkOutlinedIcon from '@mui/icons-material/AddLinkOutlined';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
+import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
 import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
@@ -145,6 +146,8 @@ interface Props {
   onShare: () => void;
   /** Makes a theme of the option, its variants options in it. */
   onMakeTheme: () => void;
+  /** Other cards the gift is on: its own fields change there too. */
+  otherCards?: number;
   /** Just added: the name is being typed, and leaving it empty takes it away. */
   isNew?: boolean;
   /** Called once the new option's first name edit ends. */
@@ -166,6 +169,7 @@ const IdeaRow: React.FC<Props> = ({
   onCopy,
   onShare,
   onMakeTheme,
+  otherCards = 0,
   isNew = false,
   onNewDone,
 }) => {
@@ -437,6 +441,22 @@ const IdeaRow: React.FC<Props> = ({
       >
         <EventOutlinedIcon fontSize="inherit" />
         {formatDay(idea.deliveryDate)}
+      </Box>,
+    );
+  }
+  if (otherCards > 0) {
+    const sharedText = t('idea.shared', { count: otherCards });
+    metaItems.push(
+      <Box
+        component="span"
+        key="shared"
+        data-testid="idea-shared"
+        title={sharedText}
+        aria-label={sharedText}
+        sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25 }}
+      >
+        <PeopleAltOutlinedIcon fontSize="inherit" />
+        {otherCards + 1}
       </Box>,
     );
   }

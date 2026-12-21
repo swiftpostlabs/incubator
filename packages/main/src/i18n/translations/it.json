@@ -399,6 +399,7 @@
       "made": "{name} ora è un tema."
     },
     "idea": {
+      "shared": "{count, plural, one {Anche su # altra scheda: nome, note, link e varianti sono condivisi} other {Anche su # altre schede: nome, note, link e varianti sono condivisi}}",
       "copyLink": "Copia link",
       "linkCopied": "Link copiato. Apre questo regalo per chi usa gli stessi dati su Google Drive.",
       "copyLinkManually": "Copia questo link:",
