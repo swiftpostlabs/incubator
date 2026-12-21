@@ -43,6 +43,7 @@ import ResearchChip from '../ResearchChip';
 import AiPromptsDialog from './AiPromptsDialog';
 import IdeaRow from './IdeaRow';
 import ThemeGroup from './ThemeGroup';
+import ThemeMergeDialog from './ThemeMergeDialog';
 
 // Likelihood first: the likeliest options are the ones to look at.
 const sortOrders = {
@@ -132,7 +133,10 @@ const RecipientCard: React.FC<Props> = ({
   onToggleArchived,
 }) => {
   const t = useTranslations('giftTracker');
-  const { confirm, ask, data } = useGiftTracker();
+  const { confirm, ask, data, runUndoable } = useGiftTracker();
+  // The theme being joined to another, by id.
+  const [mergingThemeId, setMergingThemeId] = useState<string | null>(null);
+  const mergingTheme = data.themes.find(({ id }) => id === mergingThemeId);
   // Themes folded on this card, by id.
   const [closedThemes, setClosedThemes] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -193,6 +197,11 @@ const RecipientCard: React.FC<Props> = ({
       }}
       onCopy={() => {
         onCopyIdea(idea);
+      }}
+      onMakeTheme={() => {
+        runUndoable(t('theme.made', { name: idea.title }), () => {
+          actions.optionToTheme(id, idea.id);
+        });
       }}
       isNew={idea.id === newIdeaId}
       onNewDone={(title) => {
@@ -636,6 +645,13 @@ const RecipientCard: React.FC<Props> = ({
                     }
                   })();
                 }}
+                onMerge={
+                  data.themes.length > 1 ?
+                    () => {
+                      setMergingThemeId(theme.id);
+                    }
+                  : undefined
+                }
               >
                 {inTheme.map(renderRow)}
               </ThemeGroup>,
@@ -650,6 +666,24 @@ const RecipientCard: React.FC<Props> = ({
           }}
           onClose={() => {
             setIsAiOpen(false);
+          }}
+        />
+      )}
+
+      {mergingTheme !== undefined && (
+        <ThemeMergeDialog
+          theme={mergingTheme}
+          others={data.themes.filter(
+            ({ id: other }) => other !== mergingTheme.id,
+          )}
+          onMerge={(intoId, themeName) => {
+            setMergingThemeId(null);
+            runUndoable(t('theme.merged', { name: themeName }), () => {
+              actions.mergeThemes(mergingTheme.id, intoId, themeName);
+            });
+          }}
+          onClose={() => {
+            setMergingThemeId(null);
           }}
         />
       )}

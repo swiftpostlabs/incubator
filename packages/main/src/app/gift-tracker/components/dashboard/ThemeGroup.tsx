@@ -1,11 +1,18 @@
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import CallMergeRoundedIcon from '@mui/icons-material/CallMergeRounded';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import ExpandLessRoundedIcon from '@mui/icons-material/ExpandLessRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
+import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
+import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import Box from '@swiftpost/elysium/ui/base/Box';
 import Button from '@swiftpost/elysium/ui/base/Button';
 import IconButton from '@swiftpost/elysium/ui/base/IconButton';
+import ListItemIcon from '@swiftpost/elysium/ui/base/ListItemIcon';
+import ListItemText from '@swiftpost/elysium/ui/base/ListItemText';
+import Menu from '@swiftpost/elysium/ui/base/Menu';
+import MenuItem from '@swiftpost/elysium/ui/base/MenuItem';
 import Stack from '@swiftpost/elysium/ui/base/Stack';
 import Text from '@swiftpost/elysium/ui/base/Text';
 import type { Theme } from '../../features/gifts';
@@ -20,6 +27,8 @@ interface Props {
   onToggleOpen: () => void;
   onAdd: () => void;
   onRename: () => void;
+  /** Joins this theme to another; left out when there is no other. */
+  onMerge?: () => void;
   children: React.ReactNode;
 }
 
@@ -35,9 +44,16 @@ const ThemeGroup: React.FC<Props> = ({
   onToggleOpen,
   onAdd,
   onRename,
+  onMerge,
   children,
 }) => {
   const t = useTranslations('giftTracker');
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const pick = (action: () => void) => () => {
+    setIsMenuOpen(false);
+    action();
+  };
   const summary =
     spent > 0 ?
       t('theme.summarySpent', { count, amount: formatMoney(spent) })
@@ -104,15 +120,6 @@ const ThemeGroup: React.FC<Props> = ({
         </Button>
         <IconButton
           size="small"
-          onClick={onRename}
-          aria-label={t('theme.rename', { name: theme.name })}
-          title={t('theme.rename', { name: theme.name })}
-          data-testid="theme-rename"
-        >
-          <EditOutlinedIcon fontSize="small" />
-        </IconButton>
-        <IconButton
-          size="small"
           onClick={onAdd}
           aria-label={t('theme.add', { name: theme.name })}
           title={t('theme.add', { name: theme.name })}
@@ -120,6 +127,42 @@ const ThemeGroup: React.FC<Props> = ({
         >
           <AddRoundedIcon fontSize="small" />
         </IconButton>
+        <IconButton
+          ref={menuButton}
+          size="small"
+          onClick={() => {
+            setIsMenuOpen(true);
+          }}
+          aria-label={t('theme.menu', { name: theme.name })}
+          aria-haspopup="menu"
+          aria-expanded={isMenuOpen}
+          title={t('theme.menu', { name: theme.name })}
+          data-testid="theme-menu"
+        >
+          <MoreVertRoundedIcon fontSize="small" />
+        </IconButton>
+        <Menu
+          anchorEl={menuButton.current}
+          open={isMenuOpen}
+          onClose={() => {
+            setIsMenuOpen(false);
+          }}
+        >
+          <MenuItem onClick={pick(onRename)} data-testid="theme-rename">
+            <ListItemIcon>
+              <EditOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>{t('theme.renameItem')}</ListItemText>
+          </MenuItem>
+          {onMerge && (
+            <MenuItem onClick={pick(onMerge)} data-testid="theme-merge">
+              <ListItemIcon>
+                <CallMergeRoundedIcon fontSize="small" />
+              </ListItemIcon>
+              <ListItemText>{t('theme.mergeItem')}</ListItemText>
+            </MenuItem>
+          )}
+        </Menu>
       </Stack>
       {isOpen && children}
     </Box>

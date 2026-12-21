@@ -103,6 +103,12 @@ export const useGifts = (setData: SetGiftData) =>
       renameTheme: (themeId: string, name: string) => {
         setData((data) => themes.updateTheme(data, themeId, { name }));
       },
+      optionToTheme: (recipientId: string, ideaId: string) => {
+        setData((data) => themes.optionToTheme(data, recipientId, ideaId));
+      },
+      mergeThemes: (fromId: string, intoId: string, name: string) => {
+        setData((data) => themes.mergeThemes(data, fromId, intoId, name));
+      },
       copyIdea: (idea: Idea, recipientIds: string[]) => {
         setData((data) => recipients.copyIdea(data, idea, recipientIds));
       },

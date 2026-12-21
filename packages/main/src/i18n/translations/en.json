@@ -383,7 +383,20 @@
       "renamePrompt": "A new name for this theme. It changes on every card.",
       "renameConfirm": "Rename",
       "nameLabel": "Theme",
-      "nameNeeded": "Give the theme a name."
+      "nameNeeded": "Give the theme a name.",
+      "menu": "More for the theme {name}",
+      "renameItem": "Rename",
+      "mergeItem": "Merge into another theme",
+      "mergeTitle": "Merge {name}",
+      "mergeHelp": "Every gift of this theme moves to the theme you pick, on every card. An untouched option that is there twice by the same name shows once; ticked ones all stay.",
+      "mergeInto": "Into",
+      "mergeName": "Name of the merged theme",
+      "mergeNameHint": "Keep the name shown, or use \"{name}\" or another.",
+      "merge": "Merge",
+      "cancel": "Cancel",
+      "merged": "Merged into {name}.",
+      "make": "Make a theme of its variants",
+      "made": "{name} is now a theme."
     },
     "idea": {
       "copyLink": "Copy link",
