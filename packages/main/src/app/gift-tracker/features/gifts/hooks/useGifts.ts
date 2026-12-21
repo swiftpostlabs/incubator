@@ -126,6 +126,15 @@ export const useGifts = (setData: SetGiftData) =>
       mergeItem: (mergedId: string, keptId: string) => {
         setData((data) => items.mergeItem(data, mergedId, keptId));
       },
+      replaceWithItem: (
+        recipientId: string,
+        ideaId: string,
+        itemId: string,
+      ) => {
+        setData((data) =>
+          items.replaceWithItem(data, recipientId, ideaId, itemId),
+        );
+      },
       markDistinct: (aId: string, bId: string) => {
         setData((data) => items.markDistinct(data, aId, bId));
       },

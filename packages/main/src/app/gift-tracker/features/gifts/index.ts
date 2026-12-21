@@ -12,7 +12,12 @@ export {
   resolveGiftData,
   storeGiftData,
 } from './services/pool.ts';
-export { findDuplicates, getPoolItems, matchesItem } from './services/items.ts';
+export {
+  findDuplicates,
+  getPoolItems,
+  matchesItem,
+  suggestItems,
+} from './services/items.ts';
 export type { DuplicatePair, ItemUse, PoolItem } from './services/items.ts';
 export { getKnownGivers, getReceived } from './services/received.ts';
 export {

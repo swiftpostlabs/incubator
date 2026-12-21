@@ -12,10 +12,12 @@ import NotesOutlinedIcon from '@mui/icons-material/NotesOutlined';
 import PeopleOutlineRoundedIcon from '@mui/icons-material/PeopleOutlineRounded';
 import RadioButtonCheckedRoundedIcon from '@mui/icons-material/RadioButtonCheckedRounded';
 import RadioButtonUncheckedRoundedIcon from '@mui/icons-material/RadioButtonUncheckedRounded';
+import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import Box from '@swiftpost/elysium/ui/base/Box';
+import Button from '@swiftpost/elysium/ui/base/Button';
 import Checkbox from '@swiftpost/elysium/ui/base/Checkbox';
 import IconButton from '@swiftpost/elysium/ui/base/IconButton';
 import ListItemIcon from '@swiftpost/elysium/ui/base/ListItemIcon';
@@ -38,7 +40,7 @@ import {
   guessCategory,
   toSafeUrl,
 } from '../../features/gifts';
-import type { Idea, IdeaLink, Variant } from '../../features/gifts';
+import type { Idea, IdeaLink, PoolItem, Variant } from '../../features/gifts';
 import { giftColors } from '../../theme';
 import { formatDay } from '../formatDay';
 import { formatMoney } from '../formatMoney';
@@ -152,6 +154,10 @@ interface Props {
   isNew?: boolean;
   /** Called once the new option's first name edit ends. */
   onNewDone?: (title: string) => void;
+  /** Saved gifts a new option's name so far may mean. */
+  getSuggestions?: (text: string) => PoolItem[];
+  /** The new option becomes this saved gift. */
+  onPickItem?: (itemId: string) => void;
 }
 
 /**
@@ -172,9 +178,26 @@ const IdeaRow: React.FC<Props> = ({
   otherCards = 0,
   isNew = false,
   onNewDone,
+  getSuggestions,
+  onPickItem,
 }) => {
   const t = useTranslations('giftTracker');
   const [editing, setEditing] = useState<Editing>(isNew ? 'title' : null);
+  // The name typed so far, for suggestions while a new option is named.
+  const [typed, setTyped] = useState('');
+  // A picked gift replaces the option: the name field, closing as it goes,
+  // must not save the name typed so far over the gift's own.
+  const isPicked = useRef(false);
+  useEffect(() => {
+    isPicked.current = false;
+  }, [idea.itemId]);
+  const pickItem = (itemId: string) => {
+    isPicked.current = true;
+    setEditing(null);
+    onPickItem?.(itemId);
+  };
+  const suggestions =
+    isNew && editing === 'title' ? (getSuggestions?.(typed) ?? []) : [];
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   // An edit in the row waits for the menu to close: closing gives the focus
   // back to the menu button, which would end an edit started any sooner.
@@ -547,7 +570,7 @@ const IdeaRow: React.FC<Props> = ({
           <InlineText
             value={idea.title}
             onSave={(title) => {
-              if (title !== '') {
+              if (title !== '' && !isPicked.current) {
                 // A new option's category is guessed from its first name.
                 onChange(
                   isNew && idea.category === 'NONE' ?
@@ -561,10 +584,11 @@ const IdeaRow: React.FC<Props> = ({
               setEditing(isEditing ? 'title' : null);
             }}
             onClose={(title) => {
-              if (isNew) {
+              if (isNew && !isPicked.current) {
                 onNewDone?.(title);
               }
             }}
+            onInput={setTyped}
             placeholder={t('idea.namePlaceholder')}
             label={t('idea.editTitle', { title: idea.title })}
             testId="idea-row-title"
@@ -574,6 +598,51 @@ const IdeaRow: React.FC<Props> = ({
             <StatusBadge reason={idea.rejectionReason} />
           )}
         </Box>
+
+        {suggestions.length > 0 && (
+          <Box
+            role="group"
+            aria-label={t('idea.suggestions')}
+            data-testid="idea-suggestions"
+            sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}
+          >
+            {suggestions.map(({ item, uses }) => (
+              <Button
+                key={item.id}
+                size="small"
+                variant="outlined"
+                startIcon={<Inventory2OutlinedIcon />}
+                data-testid="idea-suggestion"
+                data-name={item.title}
+                title={t('idea.suggestionHint', { count: uses.length })}
+                // Before the name field loses focus, which would save the
+                // name typed so far.
+                onPointerDown={(event) => {
+                  event.preventDefault();
+                  pickItem(item.id);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    pickItem(item.id);
+                  }
+                }}
+                sx={{ textTransform: 'none', maxWidth: '100%' }}
+              >
+                <Box
+                  component="span"
+                  sx={{
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {item.title}
+                </Box>
+              </Button>
+            ))}
+          </Box>
+        )}
 
         <Box
           sx={{

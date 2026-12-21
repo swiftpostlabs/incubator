@@ -9,6 +9,8 @@ interface Props {
   onSave: (value: string) => void;
   /** Called after every edit ends, with the text it ended with. */
   onClose?: (value: string, nextFocus: Element | null) => void;
+  /** Called on every keystroke, with the text so far. */
+  onInput?: (text: string) => void;
   isEditing: boolean;
   onEditingChange: (isEditing: boolean) => void;
   /** Names the field for screen readers, both shown and while editing. */
@@ -37,6 +39,7 @@ const InlineText: React.FC<Props> = ({
   value,
   onSave,
   onClose,
+  onInput,
   isEditing,
   onEditingChange,
   label,
@@ -79,6 +82,9 @@ const InlineText: React.FC<Props> = ({
           }
           // The cursor goes to the end, ready to add to the text.
           event.target.setSelectionRange(length, length);
+        }}
+        onChange={(event) => {
+          onInput?.(event.target.value);
         }}
         onBlur={(event) => {
           finish(event.target.value, event.relatedTarget);

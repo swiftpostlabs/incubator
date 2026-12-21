@@ -428,6 +428,8 @@
       "made": "{name} ora è un tema."
     },
     "idea": {
+      "suggestions": "Regali salvati con questo nome",
+      "suggestionHint": "{count, plural, =0 {Un regalo salvato, ancora su nessuna scheda} one {Un regalo salvato, su # scheda} other {Un regalo salvato, su # schede}}",
       "shared": "{count, plural, one {Anche su # altra scheda: nome, note, link e varianti sono condivisi} other {Anche su # altre schede: nome, note, link e varianti sono condivisi}}",
       "copyLink": "Copia link",
       "linkCopied": "Link copiato. Apre questo regalo per chi usa gli stessi dati su Google Drive.",
