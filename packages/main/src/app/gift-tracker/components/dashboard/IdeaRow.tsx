@@ -1,3 +1,4 @@
+import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
 import AddLinkOutlinedIcon from '@mui/icons-material/AddLinkOutlined';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
@@ -142,6 +143,8 @@ interface Props {
   onCopy: () => void;
   /** Copies a link that opens this gift's details. */
   onShare: () => void;
+  /** Makes a theme of the option, its variants options in it. */
+  onMakeTheme: () => void;
   /** Just added: the name is being typed, and leaving it empty takes it away. */
   isNew?: boolean;
   /** Called once the new option's first name edit ends. */
@@ -162,6 +165,7 @@ const IdeaRow: React.FC<Props> = ({
   onDelete,
   onCopy,
   onShare,
+  onMakeTheme,
   isNew = false,
   onNewDone,
 }) => {
@@ -246,6 +250,17 @@ const IdeaRow: React.FC<Props> = ({
       icon: <LinkRoundedIcon fontSize="small" />,
       onClick: onShare,
     },
+    // Only variants can become options of their own.
+    ...(idea.variants.length > 0 ?
+      [
+        {
+          key: 'make-theme',
+          label: t('theme.make'),
+          icon: <AccountTreeOutlinedIcon fontSize="small" />,
+          onClick: onMakeTheme,
+        },
+      ]
+    : []),
     {
       key: 'delete',
       label: t('idea.delete'),

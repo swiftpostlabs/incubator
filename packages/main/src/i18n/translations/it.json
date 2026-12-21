@@ -383,7 +383,20 @@
       "renamePrompt": "Un nuovo nome per questo tema. Cambia su ogni scheda.",
       "renameConfirm": "Rinomina",
       "nameLabel": "Tema",
-      "nameNeeded": "Dai un nome al tema."
+      "nameNeeded": "Dai un nome al tema.",
+      "menu": "Altro per il tema {name}",
+      "renameItem": "Rinomina",
+      "mergeItem": "Unisci a un altro tema",
+      "mergeTitle": "Unisci {name}",
+      "mergeHelp": "Ogni regalo di questo tema passa al tema scelto, su ogni scheda. Un'opzione non toccata che compare due volte con lo stesso nome resta una sola; quelle scelte restano tutte.",
+      "mergeInto": "In",
+      "mergeName": "Nome del tema unito",
+      "mergeNameHint": "Tieni il nome mostrato, o usa \"{name}\" o un altro.",
+      "merge": "Unisci",
+      "cancel": "Annulla",
+      "merged": "Unito in {name}.",
+      "make": "Fai un tema delle sue varianti",
+      "made": "{name} ora è un tema."
     },
     "idea": {
       "copyLink": "Copia link",
