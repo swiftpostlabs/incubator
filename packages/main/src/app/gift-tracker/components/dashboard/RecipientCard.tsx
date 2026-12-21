@@ -25,6 +25,7 @@ import {
   createId,
   createIdeaDraft,
   getBoughtIdeas,
+  groupByTheme,
   isGroup,
   sumCost,
   getMainLink,
@@ -41,6 +42,7 @@ import Markdown from '../Markdown';
 import ResearchChip from '../ResearchChip';
 import AiPromptsDialog from './AiPromptsDialog';
 import IdeaRow from './IdeaRow';
+import ThemeGroup from './ThemeGroup';
 
 // Likelihood first: the likeliest options are the ones to look at.
 const sortOrders = {
@@ -130,7 +132,11 @@ const RecipientCard: React.FC<Props> = ({
   onToggleArchived,
 }) => {
   const t = useTranslations('giftTracker');
-  const { confirm } = useGiftTracker();
+  const { confirm, ask, data } = useGiftTracker();
+  // Themes folded on this card, by id.
+  const [closedThemes, setClosedThemes] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   // The option just added, whose name is being typed in its row.
   const [newIdeaId, setNewIdeaId] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('likelihood');
@@ -163,6 +169,41 @@ const RecipientCard: React.FC<Props> = ({
     .filter((idea) => idea.id !== newIdeaId)
     .concat(ideas.filter((idea) => idea.id === newIdeaId));
   const archiveLabel = t(isArchived ? 'card.markNotDone' : 'card.markDone');
+
+  const renderRow = (idea: Idea) => (
+    <IdeaRow
+      key={idea.id}
+      idea={idea}
+      members={members}
+      targetBudget={targetBudget}
+      onToggle={() => {
+        actions.toggleIdea(id, idea.id);
+      }}
+      onChange={(changes) => {
+        actions.updateIdea(id, idea.id, changes);
+      }}
+      onOpenDetails={() => {
+        onDetailsIdChange(idea.id);
+      }}
+      onShare={() => {
+        onShareIdea(idea);
+      }}
+      onDelete={() => {
+        onDeleteIdea(idea);
+      }}
+      onCopy={() => {
+        onCopyIdea(idea);
+      }}
+      isNew={idea.id === newIdeaId}
+      onNewDone={(title) => {
+        // Left without a name: it was never wanted.
+        if (title === '') {
+          actions.removeIdea(id, idea.id);
+        }
+        setNewIdeaId(null);
+      }}
+    />
+  );
 
   return (
     <article
@@ -543,40 +584,62 @@ const RecipientCard: React.FC<Props> = ({
             </Select>
           )}
         </Stack>
-        {sortedIdeas.map((idea) => (
-          <IdeaRow
-            key={idea.id}
-            idea={idea}
-            members={members}
-            targetBudget={targetBudget}
-            onToggle={() => {
-              actions.toggleIdea(id, idea.id);
-            }}
-            onChange={(changes) => {
-              actions.updateIdea(id, idea.id, changes);
-            }}
-            onOpenDetails={() => {
-              onDetailsIdChange(idea.id);
-            }}
-            onShare={() => {
-              onShareIdea(idea);
-            }}
-            onDelete={() => {
-              onDeleteIdea(idea);
-            }}
-            onCopy={() => {
-              onCopyIdea(idea);
-            }}
-            isNew={idea.id === newIdeaId}
-            onNewDone={(title) => {
-              // Left without a name: it was never wanted.
-              if (title === '') {
-                actions.removeIdea(id, idea.id);
-              }
-              setNewIdeaId(null);
-            }}
-          />
-        ))}
+        {groupByTheme(sortedIdeas, data.themes).map(
+          ({ theme, ideas: inTheme }) =>
+            theme === null ?
+              renderRow(inTheme[0])
+            : <ThemeGroup
+                key={theme.id}
+                theme={theme}
+                count={inTheme.length}
+                spent={sumCost(
+                  getBoughtIdeas({ ...recipient, ideas: inTheme }),
+                )}
+                isOpen={!closedThemes.has(theme.id)}
+                onToggleOpen={() => {
+                  setClosedThemes((closed) => {
+                    const next = new Set(closed);
+                    if (!next.delete(theme.id)) {
+                      next.add(theme.id);
+                    }
+                    return next;
+                  });
+                }}
+                onAdd={() => {
+                  const ideaId = createId();
+                  actions.addIdea(
+                    id,
+                    { ...createIdeaDraft(), themeId: theme.id },
+                    ideaId,
+                  );
+                  setNewIdeaId(ideaId);
+                  setClosedThemes((closed) => {
+                    const next = new Set(closed);
+                    next.delete(theme.id);
+                    return next;
+                  });
+                }}
+                onRename={() => {
+                  void (async () => {
+                    const answer = await ask({
+                      message: t('theme.renamePrompt'),
+                      confirmLabel: t('theme.renameConfirm'),
+                      input: {
+                        label: t('theme.nameLabel'),
+                        defaultValue: theme.name,
+                        validate: (text) =>
+                          text === '' ? t('theme.nameNeeded') : null,
+                      },
+                    });
+                    if (answer) {
+                      actions.renameTheme(theme.id, answer);
+                    }
+                  })();
+                }}
+              >
+                {inTheme.map(renderRow)}
+              </ThemeGroup>,
+        )}
       </div>
 
       {isAiOpen && (

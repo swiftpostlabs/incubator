@@ -375,6 +375,16 @@
       "price": "Prezzo ({currency})",
       "score": "Gradimento"
     },
+    "theme": {
+      "summary": "{count, plural, one {# opzione} other {# opzioni}}",
+      "summarySpent": "{count, plural, one {# opzione} other {# opzioni}}, {amount} scelti",
+      "rename": "Rinomina il tema {name}",
+      "add": "Aggiungi un'opzione a {name}",
+      "renamePrompt": "Un nuovo nome per questo tema. Cambia su ogni scheda.",
+      "renameConfirm": "Rinomina",
+      "nameLabel": "Tema",
+      "nameNeeded": "Dai un nome al tema."
+    },
     "idea": {
       "copyLink": "Copia link",
       "linkCopied": "Link copiato. Apre questo regalo per chi usa gli stessi dati su Google Drive.",
@@ -587,6 +597,11 @@
     "details": {
       "notes": "Note",
       "notesHint": "Funziona il Markdown: **grassetto**, *corsivo*, - elenchi, [testo](https://…), tabelle.",
+      "theme": "Tema",
+      "noTheme": "Nessun tema",
+      "newTheme": "Nuovo tema…",
+      "newThemePrompt": "Dai un nome al nuovo tema, per esempio \"Libri di elettronica\". Le opzioni con lo stesso tema stanno sotto un titolo, su ogni scheda.",
+      "themeHint": "Raggruppa regali simili sotto un titolo.",
       "itemNotes": "Sul regalo",
       "personNotes": "Note per questa persona",
       "personNotesHint": "Perché fa per lei o lui, cosa ha detto. Solo su questa scheda.",

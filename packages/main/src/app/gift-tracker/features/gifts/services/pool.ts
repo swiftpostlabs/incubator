@@ -18,7 +18,7 @@ import { withChosenVariant } from '../utils/gifts.ts';
  * them) and every change goes back through `storeGiftData`, which sends each
  * field to its owner:
  *
- * - the item: title, links, notes, variants' titles, links and notes, and the
+ * - the item: title, theme, links, notes, variants' titles, links and notes, and the
  *   category and researched mark, which describe the gift;
  * - the link: the tick, the chosen variant, price, qty, scores, status, dates,
  *   assignees and the person's notes, for the option and each variant.
@@ -28,7 +28,7 @@ import { withChosenVariant } from '../utils/gifts.ts';
  */
 
 /** Item fields an option shows as its own. */
-const itemFieldKeys = ['title', 'links', 'notes'] as const;
+const itemFieldKeys = ['title', 'links', 'notes', 'themeId'] as const;
 /** Item fields a chosen variant replaces on the option. */
 const describedFieldKeys = ['category', 'isResearched'] as const;
 const variantFieldKeys = [
@@ -88,6 +88,7 @@ const toIdea = (link: CardLink, item: Item): Idea =>
     links: item.links,
     notes: item.notes,
     personNotes: link.notes,
+    themeId: item.themeId,
     variants: item.variants.map((variant) => toVariant(variant, link)),
     chosenVariant: link.chosenVariant,
     selected: link.selected,
@@ -118,7 +119,7 @@ const toItemVariant = (variant: Variant): ItemVariant => ({
 const createItem = (id: string, idea: Idea): Item => ({
   id,
   title: idea.title,
-  themeId: '',
+  themeId: idea.themeId,
   listPrice: idea.chosenVariant === '' ? idea.price : 0,
   category: idea.category,
   isResearched: idea.isResearched,
