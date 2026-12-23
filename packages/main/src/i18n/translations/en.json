@@ -406,8 +406,8 @@
       "intro": "Send a link or a file. Anyone who opens it sees what is ticked and can add it to their own gift tracker, without an account. No server keeps it. When they send theirs back, opening it updates your cards.",
       "personal": "Include personal details: notes about them, budget, dates and who each gift is for",
       "link": "Link",
-      "copy": "Copy link",
-      "copied": "Link copied.",
+      "copy": "{count, plural, =0 {Copy link} one {Copy link} other {Copy # links}}",
+      "copied": "{count, plural, one {Link copied.} other {# links copied, each under its gift’s name.}}",
       "copyFailed": "Could not copy: select the link and copy it.",
       "length": "{count, plural, one {# character} other {# characters}}",
       "long": "A long link: some chat apps cut long links. The file has no such limit.",
@@ -440,7 +440,9 @@
       "open": "Open shared gifts…",
       "openHelp": "Got a file with someone’s gifts? Open it here to look at them and add them to your gift tracker. A link opens by itself.",
       "invalidFile": "This is not a file of shared gifts. A backup of all your data goes in Settings instead.",
-      "done": "Done"
+      "done": "Done",
+      "split": "A separate link for each gift",
+      "lengths": "{links, number} links, up to {count, number} characters each"
     },
     "items": {
       "cards": "{count, plural, =0 {on no card} one {on # card} other {on # cards}}",

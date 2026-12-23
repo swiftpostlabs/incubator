@@ -8,6 +8,7 @@ import {
 } from './services/pool.ts';
 import { createRecipient } from './services/recipients.ts';
 import {
+  addVersion,
   decodeSharedCards,
   encodeSharedCards,
   expandId,
@@ -96,13 +97,19 @@ const change = (id: string, changes: Partial<Idea>) => (ideas: Idea[]) =>
 interface ShareOptions {
   cardIds?: string[];
   ideaIds?: string[];
+  variantIds?: string[];
   isPersonal?: boolean;
 }
 
 /** The link for these cards and options; all of Ada's card by default. */
 const share = (
   data: StoredGiftData,
-  { cardIds = [CARD], ideaIds, isPersonal = false }: ShareOptions = {},
+  {
+    cardIds = [CARD],
+    ideaIds,
+    variantIds,
+    isPersonal = false,
+  }: ShareOptions = {},
   versions: KnownVersions = {},
 ) => {
   const shown = resolveGiftData(data);
@@ -111,7 +118,7 @@ const share = (
   );
   return toSharedCards(
     shown,
-    { cardIds, ideaIds: ideaIds ?? all, isPersonal },
+    { cardIds, ideaIds: ideaIds ?? all, variantIds, isPersonal },
     versions,
   );
 };
@@ -138,7 +145,7 @@ class Device {
 
   send(options?: ShareOptions) {
     const cards = share(this.data, options, { [CARD]: this.versions });
-    this.versions = [...cards, ...this.versions];
+    this.remember(cards);
     return cards;
   }
 
@@ -157,7 +164,11 @@ class Device {
       cards,
       versions: { [CARD]: this.versions },
     });
-    this.versions = [...cards, ...this.versions];
+    this.remember(cards);
+  }
+
+  remember(cards: SharedCard[]) {
+    this.versions = cards.reduce(addVersion, this.versions);
   }
 
   edit(changeIdeas: (ideas: Idea[]) => Idea[]) {
@@ -427,5 +438,41 @@ describe('a link that comes back', () => {
     assert.equal(optionOf(mine.data, BOOK)?.title, 'Atlas');
     theirs.receive(mine.send());
     assert.equal(optionOf(theirs.data, BOOK)?.title, 'Atlas');
+  });
+
+  test('gifts sent one by one merge each on its own, asking nothing', () => {
+    const { mine, theirs } = pair();
+    // Many single links must not push out the copy of the other gift.
+    for (let likelihood = 1; likelihood < 10; likelihood++) {
+      mine.edit(change(BOOK, { likelihood }));
+      theirs.receive(mine.send({ ideaIds: [BOOK] }));
+    }
+    theirs.edit(change(SCARF, { labels: ['safeBet'] }));
+    mine.edit(change(SCARF, { notes: 'Very soft' }));
+    mine.receive(theirs.send({ ideaIds: [SCARF] }));
+    theirs.receive(mine.send({ ideaIds: [SCARF] }));
+    for (const { data } of [mine, theirs]) {
+      assert.equal(optionOf(data, BOOK)?.likelihood, 9);
+      assert.deepEqual(optionOf(data, SCARF)?.labels, ['safeBet']);
+      assert.equal(optionOf(data, SCARF)?.notes, 'Very soft');
+    }
+  });
+
+  test('a variant left out stays; the chosen one always goes along', () => {
+    const { mine, theirs } = pair({ variantIds: [] });
+    const titles = ({ data }: Device) =>
+      optionOf(data, SCARF)?.variants.map(({ title }) => title);
+    assert.deepEqual(titles(theirs), ['Grey']);
+    theirs.edit(change(SCARF, { notes: 'Softer' }));
+    mine.receive(theirs.send({ variantIds: [] }));
+    assert.equal(optionOf(mine.data, SCARF)?.notes, 'Softer');
+    assert.deepEqual(titles(mine), ['Grey', 'Navy']);
+    assert.equal(optionOf(mine.data, SCARF)?.chosenVariant, 'grey');
+    theirs.receive(mine.send());
+    assert.deepEqual(titles(theirs), ['Grey', 'Navy']);
+    mine.edit(change(SCARF, { notes: 'Softest' }));
+    theirs.receive(mine.send({ ideaIds: [SCARF], variantIds: [] }));
+    assert.equal(optionOf(theirs.data, SCARF)?.notes, 'Softest');
+    assert.deepEqual(titles(theirs), ['Grey', 'Navy']);
   });
 });

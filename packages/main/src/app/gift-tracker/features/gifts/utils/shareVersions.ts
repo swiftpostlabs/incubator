@@ -1,9 +1,8 @@
 import { z } from 'zod';
 import {
-  KEPT_VERSIONS,
   SharedCardSchema,
+  addVersion,
   sharedCardId,
-  versionOf,
 } from '../services/shareLink.ts';
 import type { KnownVersions, SharedCard } from '../services/shareLink.ts';
 
@@ -33,12 +32,9 @@ export const readShareVersions = (): KnownVersions => {
 
 export const saveShareVersions = (cards: SharedCard[]) => {
   const versions = readShareVersions();
-  for (const { b: _named, ...card } of cards) {
+  for (const card of cards) {
     const id = sharedCardId(card);
-    const others = (versions[id] ?? []).filter(
-      (other) => versionOf(other) !== versionOf(card),
-    );
-    versions[id] = [card, ...others].slice(0, KEPT_VERSIONS);
+    versions[id] = addVersion(versions[id] ?? [], card);
   }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(versions));

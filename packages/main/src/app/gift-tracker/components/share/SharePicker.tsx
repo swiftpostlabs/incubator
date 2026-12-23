@@ -2,21 +2,30 @@ import { useTranslations } from 'next-intl';
 import Box from '@swiftpost/elysium/ui/base/Box';
 import Checkbox from '@swiftpost/elysium/ui/base/Checkbox';
 import FormControlLabel from '@swiftpost/elysium/ui/base/FormControlLabel';
-import type { Recipient, SharePick } from '../../features/gifts';
+import type { Recipient, Theme } from '../../features/gifts';
+import OptionTree from '../OptionTree';
+import type { OptionPick } from '../OptionTree';
 
-type Picked = Pick<SharePick, 'cardIds' | 'ideaIds'>;
+export interface CardPick extends OptionPick {
+  cardIds: string[];
+}
 
-/** Whole cards, with every option. */
-export const pickCards = (cards: Recipient[]): Picked => ({
-  cardIds: cards.map(({ id }) => id),
-  ideaIds: cards.flatMap(({ ideas }) => ideas.map(({ id }) => id)),
-});
+/** Whole cards, with every option and variant. */
+export const pickCards = (cards: Recipient[]): CardPick => {
+  const ideas = cards.flatMap((card) => card.ideas);
+  return {
+    cardIds: cards.map(({ id }) => id),
+    ideaIds: ideas.map(({ id }) => id),
+    variantIds: ideas.flatMap(({ variants }) => variants.map(({ id }) => id)),
+  };
+};
 
 interface Props {
   /** The person's cards, one a year. */
   cards: Recipient[];
-  value: Picked;
-  onChange: (value: Picked) => void;
+  themes: Theme[];
+  value: CardPick;
+  onChange: (value: CardPick) => void;
 }
 
 const inputProps = (testId: string, name?: string) => ({
@@ -27,27 +36,37 @@ const inputProps = (testId: string, name?: string) => ({
 });
 
 /**
- * A tree of checkboxes for what goes into a link: the person whole, a year's
- * card, or single options. A card goes along with any of its options.
+ * A tree of checkboxes for what is shared: the person whole, a year's card, or
+ * single options and variants. A card goes along with any of its options.
  */
-const SharePicker: React.FC<Props> = ({ cards, value, onChange }) => {
+const SharePicker: React.FC<Props> = ({ cards, themes, value, onChange }) => {
   const t = useTranslations('giftTracker.share');
-  const all = pickCards(cards);
-  const count = value.cardIds.length + value.ideaIds.length;
-  const isAll = count === all.cardIds.length + all.ideaIds.length;
 
-  const without = (card: Recipient): Picked => ({
-    cardIds: value.cardIds.filter((id) => id !== card.id),
-    ideaIds: value.ideaIds.filter(
-      (id) => !card.ideas.some((idea) => idea.id === id),
-    ),
-  });
+  const isIn = (card: Recipient) => value.cardIds.includes(card.id);
+  const isWhole = (card: Recipient) =>
+    isIn(card) &&
+    card.ideas.every(
+      (idea) =>
+        value.ideaIds.includes(idea.id) &&
+        idea.variants.every(
+          ({ id }) =>
+            id === idea.chosenVariant || value.variantIds.includes(id),
+        ),
+    );
+  const isAll = cards.every(isWhole);
 
-  const setIdeas = (card: Recipient, ideaIds: string[], isCardIn: boolean) => {
-    const rest = without(card);
+  /** Ticks these cards whole, or takes them out. */
+  const setCards = (changed: Recipient[], isOn: boolean) => {
+    const whole = pickCards(changed);
+    const apply = (list: string[], ids: string[]) => [
+      ...list.filter((id) => !ids.includes(id)),
+      ...(isOn ? ids : []),
+    ];
     onChange({
-      cardIds: isCardIn ? [...rest.cardIds, card.id] : rest.cardIds,
-      ideaIds: [...rest.ideaIds, ...ideaIds],
+      cardIds: apply(value.cardIds, whole.cardIds),
+      ideaIds: apply(value.ideaIds, whole.ideaIds),
+      // Left ticked, so an option ticked again comes with all of them.
+      variantIds: [...new Set([...value.variantIds, ...whole.variantIds])],
     });
   };
 
@@ -64,6 +83,7 @@ const SharePicker: React.FC<Props> = ({ cards, value, onChange }) => {
         py: 1,
         maxHeight: 280,
         overflowY: 'auto',
+        overflowWrap: 'anywhere',
       }}
     >
       {cards.length > 1 && (
@@ -73,69 +93,53 @@ const SharePicker: React.FC<Props> = ({ cards, value, onChange }) => {
             <Checkbox
               size="small"
               checked={isAll}
-              indeterminate={count > 0 && !isAll}
+              indeterminate={!isAll && value.cardIds.length > 0}
               slotProps={inputProps('share-pick-all')}
               onChange={() => {
-                onChange(isAll ? { cardIds: [], ideaIds: [] } : all);
+                setCards(cards, !isAll);
               }}
             />
           }
         />
       )}
-      {cards.map((card) => {
-        const picked = card.ideas
-          .map(({ id }) => id)
-          .filter((id) => value.ideaIds.includes(id));
-        const isIn = value.cardIds.includes(card.id);
-        const isWhole = isIn && picked.length === card.ideas.length;
-        return (
-          <Box key={card.id} sx={{ pl: cards.length > 1 ? 3 : 0 }}>
-            <FormControlLabel
-              label={t('pickCard', {
-                year: String(card.year),
-                count: card.ideas.length,
-              })}
-              control={
-                <Checkbox
-                  size="small"
-                  checked={isWhole}
-                  indeterminate={isIn && !isWhole}
-                  slotProps={inputProps('share-pick-card', String(card.year))}
-                  onChange={() => {
-                    setIdeas(
-                      card,
-                      isWhole ? [] : card.ideas.map(({ id }) => id),
-                      !isWhole,
-                    );
-                  }}
-                />
-              }
-            />
-            {card.ideas.map((idea) => (
-              <Box key={idea.id} sx={{ pl: 3 }}>
-                <FormControlLabel
-                  label={idea.title}
-                  sx={{ overflowWrap: 'anywhere' }}
-                  control={
-                    <Checkbox
-                      size="small"
-                      checked={picked.includes(idea.id)}
-                      slotProps={inputProps('share-pick-idea', idea.title)}
-                      onChange={(event) => {
-                        const ideaIds =
-                          event.target.checked ?
-                            [...picked, idea.id]
-                          : picked.filter((id) => id !== idea.id);
-                        setIdeas(card, ideaIds, ideaIds.length > 0);
-                      }}
-                    />
-                  }
-                />
-              </Box>
-            ))}
-          </Box>
-        );
-      })}
+      {cards.map((card) => (
+        <Box key={card.id} sx={{ pl: cards.length > 1 ? 3 : 0 }}>
+          <FormControlLabel
+            label={t('pickCard', {
+              year: String(card.year),
+              count: card.ideas.length,
+            })}
+            control={
+              <Checkbox
+                size="small"
+                checked={isWhole(card)}
+                indeterminate={isIn(card) && !isWhole(card)}
+                slotProps={inputProps('share-pick-card', String(card.year))}
+                onChange={() => {
+                  setCards([card], !isWhole(card));
+                }}
+              />
+            }
+          />
+          <OptionTree
+            ideas={card.ideas}
+            themes={themes}
+            value={value}
+            testId="share-option-pick"
+            isChosenKept
+            onChange={(pick) => {
+              const others = value.cardIds.filter((id) => id !== card.id);
+              const hasAny = card.ideas.some(({ id }) =>
+                pick.ideaIds.includes(id),
+              );
+              onChange({
+                ...pick,
+                cardIds: hasAny ? [...others, card.id] : others,
+              });
+            }}
+          />
+        </Box>
+      ))}
     </Box>
   );
 };

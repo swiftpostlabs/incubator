@@ -15,9 +15,10 @@ import type { Delivery, GiftData, Idea, IdeaLink, Variant } from '../types.ts';
 const SHARE_PREFIX = 'c2=';
 const SINGLE_CARD_PREFIX = 'c1=';
 
-/** Versions of a card a device remembers, and how many of them a link names. */
-export const KEPT_VERSIONS = 12;
+/** How many versions a link names of each card. */
 const NAMED_VERSIONS = 6;
+/** How many versions a device keeps of each option, however it was sent. */
+const KEPT_VERSIONS = 4;
 
 const SharedDeliveriesSchema = z.array(z.tuple([z.string(), z.number()]));
 
@@ -45,6 +46,8 @@ const SharedOptionSchema = z.object({
   m: z.string().optional(),
   l: z.array(z.string()).optional(),
   v: z.array(SharedVariantSchema).optional(),
+  /** 1 when variants were left out, so a missing one was not deleted. */
+  u: z.literal(1).optional(),
   /** The chosen variant's place in `v`. */
   w: z.number().int().optional(),
   d: SharedDeliveriesSchema.optional(),
@@ -93,6 +96,8 @@ export type SharedOption = z.infer<typeof SharedOptionSchema>;
 export interface SharePick {
   cardIds: string[];
   ideaIds: string[];
+  /** Every variant when left out. A chosen one always goes along. */
+  variantIds?: string[];
   isPersonal: boolean;
 }
 
@@ -172,6 +177,27 @@ export const stampOf = (text: string) => {
 export const versionOf = (shared: SharedCard) =>
   stampOf(JSON.stringify({ ...SharedCardSchema.parse(shared), b: undefined }));
 
+/**
+ * Puts a version first in a card's list, newest first. Older ones go once
+ * enough newer ones hold every option they do: gifts sent one by one must not
+ * push out the only version of another.
+ */
+export const addVersion = (known: SharedCard[], added: SharedCard) => {
+  const { b: _named, ...version } = added;
+  const stamp = versionOf(version);
+  const counts = new Map<string, number>();
+  return [
+    version,
+    ...known.filter((other) => versionOf(other) !== stamp),
+  ].filter(({ o }, index) => {
+    const isNeeded = o.some(({ i }) => (counts.get(i) ?? 0) < KEPT_VERSIONS);
+    for (const { i } of o) {
+      counts.set(i, (counts.get(i) ?? 0) + 1);
+    }
+    return isNeeded || index < KEPT_VERSIONS;
+  });
+};
+
 /** Leaves a value out when it is the default, so the link stays short. */
 const unless = <TValue>(value: TValue, fallback: TValue) =>
   JSON.stringify(value) === JSON.stringify(fallback) ? undefined : value;
@@ -199,13 +225,15 @@ const toSharedOption = (
   data: GiftData,
   isPersonal: boolean,
   isRepeated: boolean,
+  variantIds: string[] | undefined,
 ): SharedOption => {
-  const chosenIndex = idea.variants.findIndex(
-    ({ id }) => id === idea.chosenVariant,
+  const variants = idea.variants.filter(
+    ({ id }) => id === idea.chosenVariant || (variantIds?.includes(id) ?? true),
   );
+  const chosenIndex = variants.findIndex(({ id }) => id === idea.chosenVariant);
   const deliveryIndex = getPickable(
     idea.deliveries,
-    idea.variants[chosenIndex],
+    variants[chosenIndex],
   ).findIndex(({ id }) => id === idea.deliveryId);
   const theme = data.themes.find(({ id }) => id === idea.themeId);
   return {
@@ -222,7 +250,7 @@ const toSharedOption = (
     m: unless(idea.notes, ''),
     l: urls(idea.links),
     v: unless(
-      idea.variants.map((variant) => ({
+      variants.map((variant) => ({
         t: variant.title,
         $: unless(variant.price, 0),
         c: unless(variant.category, 'NONE'),
@@ -232,6 +260,7 @@ const toSharedOption = (
       })),
       [],
     ),
+    u: variants.length < idea.variants.length ? 1 : undefined,
     w: chosenIndex < 0 ? undefined : chosenIndex,
     d: pairs(idea.deliveries),
     e: deliveryIndex < 0 ? undefined : deliveryIndex,
@@ -255,7 +284,7 @@ const toSharedOption = (
  */
 export const toSharedCards = (
   data: GiftData,
-  { cardIds, ideaIds, isPersonal }: SharePick,
+  { cardIds, ideaIds, variantIds, isPersonal }: SharePick,
   versions: KnownVersions = {},
 ): SharedCard[] => {
   const cards = data.recipients
@@ -284,11 +313,19 @@ export const toSharedCards = (
           isPersonal,
           idea.itemId !== '' &&
             itemIds.filter((id) => id === idea.itemId).length > 1,
+          variantIds,
         ),
       ),
       z: picked.length < card.ideas.length ? 1 : undefined,
       b: unless(
-        (versions[card.id] ?? []).slice(0, NAMED_VERSIONS).map(versionOf),
+        (versions[card.id] ?? [])
+          .filter((version) =>
+            version.o.some(({ i }) =>
+              picked.some(({ id }) => shortenId(id) === i),
+            ),
+          )
+          .slice(0, NAMED_VERSIONS)
+          .map(versionOf),
         [],
       ),
     };

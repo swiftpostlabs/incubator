@@ -81,6 +81,9 @@ const toDeliveries = (
 const pickKeys = (idea: Idea, keys: readonly (keyof Idea)[]) =>
   Object.fromEntries(keys.map((key) => [key, idea[key]]));
 
+/** Whether personal details are the link's, this side's, or blank. */
+type Personal = 'link' | 'mine' | 'blank';
+
 /** Where an option's names are looked up on this side. */
 interface Names {
   /** The option itself, when its card is here with it. */
@@ -159,13 +162,14 @@ const getNaming = (data: GiftData, cards: SharedCard[]) => {
 /**
  * The link's cards as this side shows them, with the themes they name added.
  * Where this side has the card, entries of the same names keep their ids, and
- * what the link left out as personal stays as it is here, or is blank on the
- * cards of `blankPersonal`.
+ * what the link left out as personal stays as it is here. `getPersonal` can
+ * say otherwise, for an option, or for the card when it gets none.
  */
 export const fromSharedCards = (
   data: GiftData,
   cards: SharedCard[],
-  blankPersonal: ReadonlySet<string> = new Set(),
+  getPersonal: (shared: SharedCard, optionId?: string) => Personal = ({ x }) =>
+    x === 1 ? 'link' : 'mine',
 ): { data: GiftData; cards: Recipient[] } => {
   let next = data;
   const themeIdOf = (name: string | undefined) => {
@@ -178,16 +182,12 @@ export const fromSharedCards = (
   };
   const getNames = getNaming(data, cards);
 
-  const toIdea = (
-    option: SharedOption,
-    isPersonal: boolean,
-    isBlank: boolean,
-  ): Idea => {
+  const toIdea = (option: SharedOption, personal: Personal): Idea => {
     const id = expandId(option.i);
     const names = getNames(id);
     const { before, sameItem, seed } = names;
     const known = before ?? sameItem;
-    const own = isBlank ? undefined : before;
+    const own = personal === 'mine' ? before : undefined;
     const idea = IdeaSchema.parse({
       id,
       itemId: names.itemId,
@@ -206,7 +206,7 @@ export const fromSharedCards = (
       deliveryCost: option.f ?? 0,
       appreciation: option.a ?? 0,
       rejectionReason: option.x ?? '',
-      ...(isPersonal ?
+      ...(personal === 'link' ?
         {
           personNotes: option.pn ?? '',
           boughtDate: option.bd ?? '',
@@ -246,19 +246,21 @@ export const fromSharedCards = (
   const shown = cards.map((shared): Recipient => {
     const id = sharedCardId(shared);
     const known = data.recipients.find((card) => card.id === id);
-    const isPersonal = shared.x === 1;
-    const isBlank = blankPersonal.has(id);
-    const own = isBlank ? undefined : known;
+    const personal = getPersonal(shared);
+    const own = personal === 'mine' ? known : undefined;
     return {
       id,
       name: shared.n,
       members: shared.p.length > 0 ? shared.p : [shared.n],
       year: shared.y,
-      ideas: shared.o.map((option) => toIdea(option, isPersonal, isBlank)),
+      ideas: shared.o.map((option) =>
+        toIdea(option, getPersonal(shared, option.i)),
+      ),
       isArchived: known?.isArchived ?? false,
       isResearched: shared.r === 1,
-      notes: isPersonal ? (shared.m ?? '') : (own?.notes ?? ''),
-      targetBudget: isPersonal ? (shared.g ?? 0) : (own?.targetBudget ?? 0),
+      notes: personal === 'link' ? (shared.m ?? '') : (own?.notes ?? ''),
+      targetBudget:
+        personal === 'link' ? (shared.g ?? 0) : (own?.targetBudget ?? 0),
     };
   });
   return { data: next, cards: shown };
@@ -274,17 +276,65 @@ export const findTwin = (data: GiftData, shared: SharedCard) => {
   return data.recipients.find((card) => getPeopleKey(card) === key);
 };
 
-/** Options in this side's order, then the new ones. */
-const inOrder = (ideas: Idea[], known: Idea[]) => [
-  ...known.flatMap(({ id }) => ideas.find((idea) => idea.id === id) ?? []),
-  ...ideas.filter(({ id }) => !known.some((idea) => idea.id === id)),
+/** Entries in this side's order, then the new ones. */
+const inOrder = <TEntry extends { id: string }>(
+  entries: TEntry[],
+  known: TEntry[],
+) => [
+  ...known.flatMap(({ id }) => entries.find((entry) => entry.id === id) ?? []),
+  ...entries.filter(({ id }) => !known.some((entry) => entry.id === id)),
 ];
 
-/** The newest version of a link's card that both sides know. */
-const findAgreed = (shared: SharedCard, known: SharedCard[]) =>
-  (shared.b ?? [])
-    .map((stamp) => known.find((version) => versionOf(version) === stamp))
-    .find((version) => version !== undefined);
+/** The entries, where what a partial link left out is this side's. */
+const withLeftOut = <TEntry extends { id: string }>(
+  entries: TEntry[],
+  known: TEntry[],
+  sent: { id: string }[],
+  isPartial: boolean,
+) => {
+  const isSent = ({ id }: TEntry) => sent.some((entry) => entry.id === id);
+  return inOrder(
+    isPartial ?
+      [...entries.filter(isSent), ...known.filter((entry) => !isSent(entry))]
+    : entries,
+    known,
+  );
+};
+
+interface Agreed {
+  card: SharedCard;
+  /** Options whose version held the personal details. */
+  personal: Set<string>;
+}
+
+/**
+ * The copy both sides started from: of each option, the newest version both
+ * know that holds it. Gifts may have been sent one by one, so no single
+ * version need hold them all. A whole card ends the search: an option it
+ * lacks was gone by then.
+ */
+const findAgreed = (shared: SharedCard, known: SharedCard[]): Agreed | null => {
+  const versions = (shared.b ?? []).flatMap(
+    (stamp) => known.find((version) => versionOf(version) === stamp) ?? [],
+  );
+  if (versions.length === 0) {
+    return null;
+  }
+  const whole = versions.findIndex(({ z }) => z !== 1);
+  const options = new Map<string, SharedOption>();
+  const personal = new Set<string>();
+  for (const { o, x } of whole < 0 ? versions : versions.slice(0, whole + 1)) {
+    for (const option of o) {
+      if (!options.has(option.i)) {
+        options.set(option.i, option);
+        if (x === 1) {
+          personal.add(option.i);
+        }
+      }
+    }
+  }
+  return { card: { ...versions[0], o: [...options.values()] }, personal };
+};
 
 export type SharedMerge =
   | { kind: 'merged'; data: StoredGiftData }
@@ -318,27 +368,26 @@ export const mergeSharedCards = ({
   const twins = new Set(cards.map((shared) => findTwin(view, shared)?.id));
   const others = view.recipients.filter(({ id }) => !twins.has(id));
 
-  /** Options a partial link left out are the same on every side. */
+  const incoming = fromSharedCards(view, cards);
+  /** Fills in what the link left out, on its copy and on the agreed one. */
   const complete = (card: Recipient): Recipient => {
     const known = others.find(({ id }) => id === card.id)?.ideas ?? [];
+    const sent = incoming.cards.find(({ id }) => id === card.id)?.ideas ?? [];
     const shared = linked.get(card.id);
-    if (shared?.z !== 1) {
-      return { ...card, ideas: inOrder(card.ideas, known) };
-    }
-    const sent = new Set(shared.o.map(({ i }) => expandId(i)));
-    return {
-      ...card,
-      ideas: inOrder(
-        [
-          ...card.ideas.filter(({ id }) => sent.has(id)),
-          ...known.filter(({ id }) => !sent.has(id)),
-        ],
-        known,
-      ),
-    };
+    const ideas = card.ideas.map(
+      (idea): Idea => ({
+        ...idea,
+        variants: withLeftOut(
+          idea.variants,
+          known.find(({ id }) => id === idea.id)?.variants ?? [],
+          sent.find(({ id }) => id === idea.id)?.variants ?? [],
+          shared?.o.find(({ i }) => expandId(i) === idea.id)?.u === 1,
+        ),
+      }),
+    );
+    return { ...card, ideas: withLeftOut(ideas, known, sent, shared?.z === 1) };
   };
 
-  const incoming = fromSharedCards(view, cards);
   const theirs = new Map(
     incoming.cards.map((card) => [card.id, complete(card)]),
   );
@@ -352,16 +401,28 @@ export const mergeSharedCards = ({
     ],
   });
 
-  const agreed = cards.flatMap((shared) => {
-    const version = findAgreed(shared, versions[sharedCardId(shared)] ?? []);
-    return version ? [version] : [];
-  });
-  // Left out then and sent now: the other side wrote it over nothing.
-  const newlyPersonal = agreed
-    .filter(({ x }) => x !== 1)
-    .map(sharedCardId)
-    .filter((id) => linked.get(id)?.x === 1);
-  const before = fromSharedCards(view, agreed, new Set(newlyPersonal));
+  const agreed = new Map(
+    cards.flatMap((shared) => {
+      const known = versions[sharedCardId(shared)] ?? [];
+      const found = findAgreed(shared, known);
+      return found ? [[shared.i, found] as const] : [];
+    }),
+  );
+  const before = fromSharedCards(
+    view,
+    [...agreed.values()].map(({ card }) => card),
+    ({ i, x }, optionId) => {
+      const wasSent =
+        optionId === undefined ?
+          x === 1
+        : agreed.get(i)?.personal.has(optionId);
+      if (wasSent) {
+        return 'link';
+      }
+      // Left out then and sent now: the other side wrote it over nothing.
+      return linked.get(expandId(i))?.x === 1 ? 'blank' : 'mine';
+    },
+  );
   const started = new Map(
     before.cards.map((card) => [card.id, complete(card)]),
   );
