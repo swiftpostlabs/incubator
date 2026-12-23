@@ -1,18 +1,22 @@
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
+import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import Box from '@swiftpost/elysium/ui/base/Box';
 import Button from '@swiftpost/elysium/ui/base/Button';
 import Checkbox from '@swiftpost/elysium/ui/base/Checkbox';
 import FormControlLabel from '@swiftpost/elysium/ui/base/FormControlLabel';
 import Stack from '@swiftpost/elysium/ui/base/Stack';
 import Text from '@swiftpost/elysium/ui/base/Text';
 import TextField from '@swiftpost/elysium/ui/base/TextField';
+import { downloadJson } from '@/features/file-transfer';
 import {
   encodeSharedCards,
   getPersonCards,
   readShareVersions,
   saveShareVersions,
   toSharedCards,
+  toSharedFile,
 } from '../../features/gifts';
 import type { Recipient, SharedCard } from '../../features/gifts';
 import { useGiftTracker } from '../../GiftTrackerContext';
@@ -97,6 +101,15 @@ const ShareDialog: React.FC<Props> = ({ recipient, ideaId, onClose }) => {
     }
   };
 
+  const download = () => {
+    if (!link) {
+      return;
+    }
+    const name = recipient.name.replace(/[^\p{L}\p{N}]+/gu, '_');
+    downloadJson(toSharedFile(link.cards), `gifts_${name}.json`);
+    remember();
+  };
+
   const isLong = link !== null && link.url.length > LONG_LINK;
   return (
     <Modal
@@ -104,20 +117,9 @@ const ShareDialog: React.FC<Props> = ({ recipient, ideaId, onClose }) => {
       description={t('intro')}
       onClose={onClose}
       actions={
-        <>
-          <Button onClick={onClose}>{t('close')}</Button>
-          <Button
-            variant="contained"
-            startIcon={<ContentCopyRoundedIcon />}
-            disabled={!link}
-            onClick={() => {
-              void copy();
-            }}
-            data-testid="share-copy"
-          >
-            {t('copy')}
-          </Button>
-        </>
+        <Button onClick={onClose} data-testid="share-done">
+          {t('done')}
+        </Button>
       }
     >
       <Stack spacing={1.5} data-testid="share-dialog">
@@ -168,6 +170,34 @@ const ShareDialog: React.FC<Props> = ({ recipient, ideaId, onClose }) => {
             `${t('length', { count: link.url.length })}${isLong ? ` · ${t('long')}` : ''}`
           : t('nothing')}
         </Text>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+            gap: 1,
+          }}
+        >
+          <Button
+            variant={isLong ? 'contained' : 'outlined'}
+            startIcon={<FileDownloadOutlinedIcon />}
+            disabled={!link}
+            onClick={download}
+            data-testid="share-download"
+          >
+            {t('download')}
+          </Button>
+          <Button
+            variant={isLong ? 'outlined' : 'contained'}
+            startIcon={<ContentCopyRoundedIcon />}
+            disabled={!link}
+            onClick={() => {
+              void copy();
+            }}
+            data-testid="share-copy"
+          >
+            {t('copy')}
+          </Button>
+        </Box>
       </Stack>
     </Modal>
   );

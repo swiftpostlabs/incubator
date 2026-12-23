@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { parseGiftData } from './services/parseGiftData.ts';
 import {
   emptyStoredData,
   resolveGiftData,
@@ -10,8 +11,10 @@ import {
   decodeSharedCards,
   encodeSharedCards,
   expandId,
+  parseSharedFile,
   shortenId,
   toSharedCards,
+  toSharedFile,
 } from './services/shareLink.ts';
 import type { KnownVersions, SharedCard } from './services/shareLink.ts';
 import { mergeSharedCards } from './services/shareMerge.ts';
@@ -185,6 +188,14 @@ describe('sharing cards in a link', () => {
     assert.deepEqual(await decodeSharedCards(`#${hash}`), cards);
     assert.equal(await decodeSharedCards('#c2=not-a-card'), null);
     assert.equal(await decodeSharedCards('#something'), null);
+  });
+
+  test('round trip through a file, never taken for a backup', () => {
+    const cards = share(saved(), { isPersonal: true });
+    const file: unknown = JSON.parse(JSON.stringify(toSharedFile(cards)));
+    assert.deepEqual(parseSharedFile(file), cards);
+    assert.equal(parseGiftData(file), null);
+    assert.equal(parseSharedFile(saved()), null);
   });
 
   test('a link of the first form still opens', async () => {
