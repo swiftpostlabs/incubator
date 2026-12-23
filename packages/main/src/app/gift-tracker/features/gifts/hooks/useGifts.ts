@@ -13,7 +13,6 @@ import * as recipients from '../services/recipients.ts';
 import * as themes from '../services/themes.ts';
 import * as years from '../services/years.ts';
 import type { AiPlan } from '../services/aiExchange.ts';
-import * as share from '../services/share.ts';
 
 type SetGiftData = (update: (data: GiftData) => GiftData) => void;
 
@@ -147,9 +146,6 @@ export const useGifts = (setData: SetGiftData) =>
       },
       setItemTheme: (itemId: string, name: string) => {
         setData((data) => items.setItemTheme(data, itemId, name));
-      },
-      addSharedCard: (shared: share.SharedCard) => {
-        setData((data) => share.addSharedCard(data, shared));
       },
       markDistinct: (aId: string, bId: string) => {
         setData((data) => items.markDistinct(data, aId, bId));

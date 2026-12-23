@@ -90,27 +90,6 @@ const DashboardView: React.FC = () => {
     window.history.replaceState(null, '', `?${params.toString()}`);
   }, [details, pendingGift]);
 
-  const shareIdea = (idea: Idea, recipientYear: number) => {
-    const url = new URL(window.location.href);
-    url.search = new URLSearchParams({
-      year: String(recipientYear),
-      gift: idea.id,
-    }).toString();
-    navigator.clipboard.writeText(url.toString()).then(
-      () => {
-        notify(t('idea.linkCopied'));
-      },
-      () => {
-        // Copying was refused: the link is shown, selected, to copy by hand.
-        void ask({
-          message: t('idea.copyLinkManually'),
-          input: { label: t('idea.link'), defaultValue: url.toString() },
-          isNotice: true,
-          confirmLabel: t('close'),
-        });
-      },
-    );
-  };
   const [search, setSearch] = useState('');
   const [isAdding, setIsAdding] = useState(false);
   // The card whose ⋮ asked to group it with others.
@@ -300,9 +279,6 @@ const DashboardView: React.FC = () => {
                 setDetails(
                   ideaId === null ? null : { recipientId: id, ideaId },
                 );
-              }}
-              onShareIdea={(idea) => {
-                shareIdea(idea, recipient.year);
               }}
               onDuplicate={() => {
                 void (async () => {
