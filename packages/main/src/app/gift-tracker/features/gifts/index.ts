@@ -45,12 +45,15 @@ export * from './statistics/history.ts';
 export * from './statistics/yearly.ts';
 export { useGifts, type GiftActions } from './hooks/useGifts.ts';
 export {
-  decodeSharedCard,
-  encodeSharedCard,
-  fromSharedCard,
-  mergeSharedCard,
+  decodeSharedCards,
+  encodeSharedCards,
   sharedCardId,
-  toSharedCard,
-} from './services/share.ts';
-export type { SharedCard, SharedMerge } from './services/share.ts';
-export { readShareBase, saveShareBase } from './utils/shareBase.ts';
+  toSharedCards,
+} from './services/shareLink.ts';
+export type { SharedCard, SharePick } from './services/shareLink.ts';
+export {
+  findTwin,
+  fromSharedCards,
+  mergeSharedCards,
+} from './services/shareMerge.ts';
+export { readShareVersions, saveShareVersions } from './utils/shareVersions.ts';

@@ -55,7 +55,10 @@ const findSameName = (names: string[], name: string): string =>
   names.find((other) => isSameName(name, other)) ?? name;
 
 /** The people on a card and its year, however the names are written. */
-const getPeopleKey = ({ year, members }: Recipient): string =>
+export const getPeopleKey = ({
+  year,
+  members,
+}: Pick<Recipient, 'year' | 'members'>): string =>
   JSON.stringify([
     year,
     ...members.map((name) => name.trim().toLowerCase()).sort(),

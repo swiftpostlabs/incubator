@@ -8,14 +8,17 @@ import Stack from '@swiftpost/elysium/ui/base/Stack';
 import Text from '@swiftpost/elysium/ui/base/Text';
 import TextField from '@swiftpost/elysium/ui/base/TextField';
 import {
-  encodeSharedCard,
-  saveShareBase,
-  toSharedCard,
+  encodeSharedCards,
+  getPersonCards,
+  readShareVersions,
+  saveShareVersions,
+  toSharedCards,
 } from '../../features/gifts';
 import type { Recipient, SharedCard } from '../../features/gifts';
 import { useGiftTracker } from '../../GiftTrackerContext';
 import { sharePath } from '../../routes';
 import Modal from '../Modal';
+import SharePicker, { pickCards } from './SharePicker';
 
 /** Above this, some chat apps cut a link short. */
 const LONG_LINK = 2000;
@@ -29,37 +32,57 @@ const siteRoot = () => {
 
 interface Props {
   recipient: Recipient;
+  /** Starts with this option alone; without it, with the whole card. */
+  ideaId?: string;
   onClose: () => void;
 }
 
 /**
- * A link that carries the card, so it can be shared without an account.
+ * A link that carries what is ticked, so it can be shared without an account.
  * Copying it remembers what was sent, so a link that comes back merges three
  * ways.
  */
-const ShareCardDialog: React.FC<Props> = ({ recipient, onClose }) => {
+const ShareDialog: React.FC<Props> = ({ recipient, ideaId, onClose }) => {
   const t = useTranslations('giftTracker.share');
   const { data, notify } = useGiftTracker();
-  const [isPersonal, setIsPersonal] = useState(false);
-  const [link, setLink] = useState<{ url: string; shared: SharedCard } | null>(
-    null,
+  const [picked, setPicked] = useState(() =>
+    ideaId === undefined ?
+      pickCards([recipient])
+    : { cardIds: [recipient.id], ideaIds: [ideaId] },
   );
+  const [isPersonal, setIsPersonal] = useState(false);
+  const [link, setLink] = useState<{
+    url: string;
+    cards: SharedCard[];
+  } | null>(null);
 
   useEffect(() => {
-    const shared = toSharedCard(data, recipient.id, isPersonal);
-    if (!shared) {
+    // Never the link of an earlier choice, which may hold more than ticked.
+    setLink(null);
+    const cards = toSharedCards(
+      data,
+      { ...picked, isPersonal },
+      readShareVersions(),
+    );
+    if (cards.length === 0) {
       return;
     }
     let isCurrent = true;
-    void encodeSharedCard(shared).then((hash) => {
+    void encodeSharedCards(cards).then((hash) => {
       if (isCurrent) {
-        setLink({ url: `${siteRoot()}${sharePath}/#${hash}`, shared });
+        setLink({ url: `${siteRoot()}${sharePath}/#${hash}`, cards });
       }
     });
     return () => {
       isCurrent = false;
     };
-  }, [data, recipient.id, isPersonal]);
+  }, [data, picked, isPersonal]);
+
+  const remember = () => {
+    if (link) {
+      saveShareVersions(link.cards);
+    }
+  };
 
   const copy = async () => {
     if (!link) {
@@ -67,13 +90,14 @@ const ShareCardDialog: React.FC<Props> = ({ recipient, onClose }) => {
     }
     try {
       await navigator.clipboard.writeText(link.url);
-      saveShareBase(link.shared);
+      remember();
       notify(t('copied'));
     } catch {
       notify(t('copyFailed'));
     }
   };
 
+  const isLong = link !== null && link.url.length > LONG_LINK;
   return (
     <Modal
       title={t('title', { name: recipient.name })}
@@ -97,6 +121,11 @@ const ShareCardDialog: React.FC<Props> = ({ recipient, onClose }) => {
       }
     >
       <Stack spacing={1.5} data-testid="share-dialog">
+        <SharePicker
+          cards={getPersonCards(data, recipient)}
+          value={picked}
+          onChange={setPicked}
+        />
         <FormControlLabel
           control={
             <Checkbox
@@ -119,32 +148,30 @@ const ShareCardDialog: React.FC<Props> = ({ recipient, onClose }) => {
           value={link?.url ?? ''}
           fullWidth
           multiline
-          maxRows={4}
+          maxRows={3}
           onFocus={(event) => {
             // One tap selects it all, for copying by hand.
             event.target.select();
           }}
+          onCopy={remember}
           slotProps={{
             htmlInput: { readOnly: true, 'data-testid': 'share-link' },
             inputLabel: { shrink: true },
           }}
         />
-        {link && (
-          <Text
-            variant="caption"
-            color={
-              link.url.length > LONG_LINK ? 'warning.main' : 'text.secondary'
-            }
-            data-testid="share-length"
-          >
-            {t('length', { count: link.url.length })}
-            {link.url.length > LONG_LINK && ` · ${t('long')}`}
-          </Text>
-        )}
+        <Text
+          variant="caption"
+          color={isLong ? 'warning.main' : 'text.secondary'}
+          data-testid="share-length"
+        >
+          {link ?
+            `${t('length', { count: link.url.length })}${isLong ? ` · ${t('long')}` : ''}`
+          : t('nothing')}
+        </Text>
       </Stack>
     </Modal>
   );
 };
 
-export type ShareCardDialogProps = Props;
-export default ShareCardDialog;
+export type ShareDialogProps = Props;
+export default ShareDialog;

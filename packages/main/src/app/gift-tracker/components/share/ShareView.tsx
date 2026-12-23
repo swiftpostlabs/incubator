@@ -1,6 +1,5 @@
 'use client';
 
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -8,55 +7,57 @@ import Box from '@swiftpost/elysium/ui/base/Box';
 import Button from '@swiftpost/elysium/ui/base/Button';
 import Stack from '@swiftpost/elysium/ui/base/Stack';
 import Text from '@swiftpost/elysium/ui/base/Text';
+import type { MergeAnswers, MergeConflict } from '@/features/google-drive-sync';
 import {
-  CATEGORIES,
-  decodeSharedCard,
-  fromSharedCard,
-  getCost,
-  mergeSharedCard,
-  readShareBase,
-  saveShareBase,
+  decodeSharedCards,
+  emptyStoredData,
+  findTwin,
+  fromSharedCards,
+  mergeSharedCards,
+  readShareVersions,
+  resolveGiftData,
+  saveShareVersions,
   sharedCardId,
   sumCost,
 } from '../../features/gifts';
 import type { SharedCard } from '../../features/gifts';
-import type { MergeAnswers, MergeConflict } from '@/features/google-drive-sync';
 import { useGiftTracker } from '../../GiftTrackerContext';
 import { routes } from '../../routes';
 import ConflictDialog from '../ConflictDialog';
 import { formatMoney } from '../formatMoney';
-import Labels from '../Labels';
+import Markdown from '../Markdown';
+import SharedOptionRow from './SharedOptionRow';
 
 /**
- * A card someone shared in a link, read from the address's `#` part, which
- * never reaches the site. It can be added to this browser's tracker, or, for a
- * card already here, merged into it.
+ * Cards someone shared in a link, read from the address's `#` part, which
+ * never reaches the site. They can be added to this browser's tracker; the
+ * ones already here are merged with it.
  */
 const ShareView: React.FC = () => {
   const t = useTranslations('giftTracker');
   const router = useRouter();
-  const {
-    data,
-    stored,
-    replaceStored,
-    actions,
-    runUndoable,
-    notify,
-    setSelectedYear,
-  } = useGiftTracker();
+  const { data, stored, replaceStored, runUndoable, notify, setSelectedYear } =
+    useGiftTracker();
   // undefined while reading, null when the address holds no card.
-  const [shared, setShared] = useState<SharedCard | null | undefined>();
+  const [shared, setShared] = useState<SharedCard[] | null | undefined>();
   const [conflicts, setConflicts] = useState<MergeConflict[] | null>(null);
 
   useEffect(() => {
     let isCurrent = true;
-    void decodeSharedCard(window.location.hash).then((card) => {
-      if (isCurrent) {
-        setShared(card);
-      }
-    });
+    const read = () => {
+      void decodeSharedCards(window.location.hash).then((cards) => {
+        if (isCurrent) {
+          setConflicts(null);
+          setShared(cards);
+        }
+      });
+    };
+    read();
+    // Another link opened over this one changes only the `#` part.
+    window.addEventListener('hashchange', read);
     return () => {
       isCurrent = false;
+      window.removeEventListener('hashchange', read);
     };
   }, []);
 
@@ -71,26 +72,33 @@ const ShareView: React.FC = () => {
     );
   }
 
-  const { card } = fromSharedCard(data, shared);
-  const isHere = data.recipients.some(({ id }) => id === sharedCardId(shared));
+  // As the link says it, without anything this browser knows about them.
+  const cards = fromSharedCards(
+    resolveGiftData(emptyStoredData()),
+    shared,
+  ).cards.sort((a, b) => b.year - a.year);
+  const isHere = (card: SharedCard) =>
+    data.recipients.some(({ id }) => id === sharedCardId(card)) ||
+    findTwin(data, card) !== undefined;
+  const hereCount = shared.filter(isHere).length;
+  const [newest] = cards;
+  const names = [...new Set(cards.map(({ name }) => name))].join(', ');
 
-  const openCard = () => {
-    setSelectedYear(card.year);
-    router.push(`${routes.dashboard}?year=${card.year}`);
+  const openCards = () => {
+    setSelectedYear(newest.year);
+    const params = new URLSearchParams({ year: String(newest.year) });
+    // A link to one gift ends on that gift.
+    if (cards.length === 1 && newest.ideas.length === 1) {
+      params.set('gift', newest.ideas[0].id);
+    }
+    router.push(`${routes.dashboard}?${params.toString()}`);
   };
 
-  const add = () => {
-    actions.addSharedCard(shared);
-    saveShareBase(shared);
-    notify(t('share.added', { name: card.name }));
-    openCard();
-  };
-
-  const update = (answers?: MergeAnswers) => {
-    const result = mergeSharedCard({
+  const save = (answers?: MergeAnswers) => {
+    const result = mergeSharedCards({
       stored,
-      shared,
-      base: readShareBase(sharedCardId(shared)),
+      cards: shared,
+      versions: readShareVersions(),
       answers,
     });
     if (result.kind === 'conflict') {
@@ -98,15 +106,18 @@ const ShareView: React.FC = () => {
       return;
     }
     setConflicts(null);
-    saveShareBase(shared);
+    saveShareVersions(shared);
     if (JSON.stringify(result.data) === JSON.stringify(stored)) {
       notify(t('share.unchanged'));
     } else {
-      runUndoable(t('share.updated', { name: card.name }), () => {
-        replaceStored(result.data);
-      });
+      runUndoable(
+        t(hereCount > 0 ? 'share.updated' : 'share.added', { name: names }),
+        () => {
+          replaceStored(result.data);
+        },
+      );
     }
-    openCard();
+    openCards();
   };
 
   return (
@@ -121,117 +132,59 @@ const ShareView: React.FC = () => {
           sx={{ m: 0 }}
           data-testid="share-name"
         >
-          {t('share.heading', { name: card.name, year: card.year })}
+          {names}
         </Text>
         <Text variant="body2" sx={{ color: 'text.secondary' }}>
-          {shared.x === 1 ? t('share.personalIn') : t('share.personalOut')}
+          {shared.some(({ x }) => x === 1) ?
+            t('share.personalIn')
+          : t('share.personalOut')}
         </Text>
       </Box>
-      {card.ideas.length === 0 ?
-        <Text sx={{ color: 'text.secondary' }}>{t('share.empty')}</Text>
-      : <Stack component="ul" spacing={1} sx={{ m: 0, p: 0 }}>
-          {card.ideas.map((idea) => {
-            const chosen = idea.variants.find(
-              ({ id }) => id === idea.chosenVariant,
-            );
-            return (
-              <Box
-                component="li"
-                key={idea.id}
-                data-testid="share-option"
-                data-name={idea.title}
-                sx={{
-                  listStyle: 'none',
-                  bgcolor: 'background.paper',
-                  borderRadius: '12px',
-                  px: 2,
-                  py: 1.5,
-                  display: 'grid',
-                  gridTemplateColumns: 'auto minmax(0, 1fr) auto',
-                  gap: 1,
-                  alignItems: 'start',
-                }}
-              >
-                <Box
-                  component="span"
-                  role="img"
-                  aria-label={t(`categories.${idea.category}`)}
-                >
-                  {CATEGORIES[idea.category].icon}
-                </Box>
-                <Box sx={{ minWidth: 0 }}>
-                  <Text
-                    component="h3"
-                    sx={{ m: 0, fontWeight: 600, overflowWrap: 'anywhere' }}
-                  >
-                    {idea.title}
-                    {idea.selected && (
-                      <CheckRoundedIcon
-                        fontSize="inherit"
-                        aria-label={t('share.ticked')}
-                        data-testid="share-ticked"
-                        sx={{
-                          ml: 0.5,
-                          verticalAlign: 'middle',
-                          color: 'success.light',
-                        }}
-                      />
-                    )}
-                  </Text>
-                  {chosen && (
-                    <Text variant="body2" sx={{ color: 'text.secondary' }}>
-                      {chosen.title}
-                    </Text>
-                  )}
-                  <Labels labels={idea.labels} />
-                </Box>
-                <Text variant="body2" sx={{ whiteSpace: 'nowrap' }}>
-                  {idea.price > 0 ? formatMoney(getCost(idea)) : ''}
-                </Text>
-              </Box>
-            );
-          })}
-        </Stack>
-      }
-      {card.ideas.some(({ selected }) => selected) && (
-        <Text variant="body2" data-testid="share-total">
-          {t('share.total', {
-            amount: formatMoney(
-              sumCost(card.ideas.filter(({ selected }) => selected)),
-            ),
-          })}
+      {cards.map((card) => {
+        const ticked = card.ideas.filter(({ selected }) => selected);
+        return (
+          <Stack
+            key={card.id}
+            component="section"
+            spacing={1}
+            data-testid="share-card"
+            data-name={String(card.year)}
+          >
+            <Text component="h3" variant="h6" sx={{ m: 0 }}>
+              {t('share.heading', { name: card.name, year: String(card.year) })}
+            </Text>
+            {card.notes !== '' && <Markdown text={card.notes} />}
+            {card.ideas.length === 0 ?
+              <Text sx={{ color: 'text.secondary' }}>{t('share.empty')}</Text>
+            : <Stack component="ul" spacing={1} sx={{ m: 0, p: 0 }}>
+                {card.ideas.map((idea) => (
+                  <SharedOptionRow key={idea.id} idea={idea} />
+                ))}
+              </Stack>
+            }
+            {ticked.length > 0 && (
+              <Text variant="body2" data-testid="share-total">
+                {t('share.total', { amount: formatMoney(sumCost(ticked)) })}
+              </Text>
+            )}
+          </Stack>
+        );
+      })}
+      <Stack spacing={1}>
+        <Text variant="body2" sx={{ color: 'text.secondary' }}>
+          {hereCount > 0 ? t('share.haveIt') : t('share.addHint')}
         </Text>
-      )}
-      {isHere ?
-        <Stack spacing={1}>
-          <Text variant="body2" sx={{ color: 'text.secondary' }}>
-            {t('share.haveIt')}
-          </Text>
-          <Button
-            variant="contained"
-            onClick={() => {
-              update();
-            }}
-            data-testid="share-update"
-            sx={{ alignSelf: 'flex-start' }}
-          >
-            {t('share.update')}
-          </Button>
-        </Stack>
-      : <Stack spacing={1}>
-          <Text variant="body2" sx={{ color: 'text.secondary' }}>
-            {t('share.addHint')}
-          </Text>
-          <Button
-            variant="contained"
-            onClick={add}
-            data-testid="share-add"
-            sx={{ alignSelf: 'flex-start' }}
-          >
-            {t('share.add')}
-          </Button>
-        </Stack>
-      }
+        <Button
+          variant="contained"
+          onClick={() => {
+            save();
+          }}
+          data-testid={hereCount > 0 ? 'share-update' : 'share-add'}
+          sx={{ alignSelf: 'flex-start' }}
+        >
+          {hereCount > 0 ? t('share.update') : t('share.add')}
+        </Button>
+      </Stack>
       {conflicts && (
         <ConflictDialog
           conflicts={conflicts}
@@ -243,9 +196,7 @@ const ShareView: React.FC = () => {
           onClose={() => {
             setConflicts(null);
           }}
-          onResolve={(answers) => {
-            update(answers);
-          }}
+          onResolve={save}
         />
       )}
     </Stack>

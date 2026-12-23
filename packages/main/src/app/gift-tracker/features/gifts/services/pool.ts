@@ -197,7 +197,7 @@ const toLink = (idea: Idea, itemId: string): CardLink => ({
 });
 
 /** An id named after the card and option, so two devices agree on it. */
-const newItemId = (
+export const newItemId = (
   items: Map<string, Item>,
   cardId: string,
   ideaId: string,

@@ -3,7 +3,7 @@ import {
   sharedFieldKeys,
   VariantSchema,
 } from '../types.ts';
-import type { Idea, Recipient, Variant } from '../types.ts';
+import type { GiftData, Idea, Recipient, Variant } from '../types.ts';
 
 /** Splits "Ada & Bruno", "Ada, Bruno", "Ada and Bruno" or "Ada e Bruno". */
 export const splitNames = (name: string): string[] =>
@@ -210,4 +210,16 @@ export const getVariantPriceRange = (
     return null;
   }
   return { min: Math.min(...prices), max: Math.max(...prices) };
+};
+
+/** A person's cards of every year, latest first; for a group, the group's. */
+export const getPersonCards = (
+  { recipients }: Pick<GiftData, 'recipients'>,
+  person: Recipient,
+): Recipient[] => {
+  const toKey = ({ members }: Recipient) =>
+    JSON.stringify(members.map((name) => name.trim().toLowerCase()).sort());
+  return recipients
+    .filter((card) => toKey(card) === toKey(person))
+    .sort((a, b) => b.year - a.year);
 };

@@ -1,0 +1,347 @@
+import { z } from 'zod';
+import { categoryKeys, labelKeys, rejectionReasonKeys } from '../constants.ts';
+import type { Delivery, GiftData, Idea, IdeaLink, Variant } from '../types.ts';
+
+/**
+ * Cards in a link, so they can be shared without sharing an account: one
+ * option, a card, or a person's cards of every year. Short keys, defaults left
+ * out, and ids shortened, then compressed into the part of the address after
+ * `#`, which browsers never send to the site. The ids of cards and options
+ * stay, so a link that comes back merges into the same cards
+ * (`shareMerge.ts`). Variants, links and deliveries are matched by name.
+ */
+
+/** The version in the address, `#c2=…`: `c1` held a single card. */
+const SHARE_PREFIX = 'c2=';
+const SINGLE_CARD_PREFIX = 'c1=';
+
+/** Versions of a card a device remembers, and how many of them a link names. */
+export const KEPT_VERSIONS = 12;
+const NAMED_VERSIONS = 6;
+
+const SharedDeliveriesSchema = z.array(z.tuple([z.string(), z.number()]));
+
+const SharedVariantSchema = z.object({
+  t: z.string(),
+  $: z.number().optional(),
+  c: z.enum(categoryKeys).optional(),
+  m: z.string().optional(),
+  l: z.array(z.string()).optional(),
+  d: SharedDeliveriesSchema.optional(),
+});
+
+const SharedOptionSchema = z.object({
+  i: z.string(),
+  t: z.string(),
+  $: z.number().optional(),
+  q: z.number().optional(),
+  k: z.number().optional(),
+  s: z.literal(1).optional(),
+  c: z.enum(categoryKeys).optional(),
+  r: z.literal(1).optional(),
+  /** The theme's name: themes are matched by name on the other side. */
+  h: z.string().optional(),
+  b: z.array(z.enum(labelKeys)).optional(),
+  m: z.string().optional(),
+  l: z.array(z.string()).optional(),
+  v: z.array(SharedVariantSchema).optional(),
+  /** The chosen variant's place in `v`. */
+  w: z.number().int().optional(),
+  d: SharedDeliveriesSchema.optional(),
+  /** The picked delivery's place in `d`, then in the chosen variant's. */
+  e: z.number().int().optional(),
+  /** What the picked delivery cost this card. */
+  f: z.number().optional(),
+  a: z.number().optional(),
+  x: z.enum(rejectionReasonKeys).optional(),
+  /** The same on options of the link that show the same saved gift. */
+  j: z.string().optional(),
+  // Personal, only when the link includes it.
+  pn: z.string().optional(),
+  bd: z.string().optional(),
+  gd: z.string().optional(),
+  as: z.array(z.string()).optional(),
+});
+
+export const SharedCardSchema = z.object({
+  i: z.string(),
+  n: z.string(),
+  y: z.number().int(),
+  p: z.array(z.string()),
+  r: z.literal(1).optional(),
+  /** 1 when the link carries the personal details below and in each option. */
+  x: z.literal(1).optional(),
+  m: z.string().optional(),
+  g: z.number().optional(),
+  o: z.array(SharedOptionSchema),
+  /** 1 when options were left out, so a missing one was not deleted. */
+  z: z.literal(1).optional(),
+  /**
+   * Stamps of the versions of this card the sender passed on or took in,
+   * newest first. The first one the receiver knows too is the copy both
+   * started from.
+   */
+  b: z.array(z.string()).optional(),
+});
+
+const SharedLinkSchema = z.object({ k: z.array(SharedCardSchema).min(1) });
+
+export type SharedCard = z.infer<typeof SharedCardSchema>;
+export type SharedOption = z.infer<typeof SharedOptionSchema>;
+
+/** What goes into a link. */
+export interface SharePick {
+  cardIds: string[];
+  ideaIds: string[];
+  isPersonal: boolean;
+}
+
+/** The versions this device passed on or took in, newest first, by card id. */
+export type KnownVersions = Record<string, SharedCard[] | undefined>;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SHORT_UUID = /^[A-Za-z0-9_-]{22}$/;
+/** Marks an id kept as it is, so it is never read as a shortened one. */
+const RAW = '!';
+
+const toBase64Url = (bytes: Uint8Array) =>
+  // Byte by byte: a long link has more than a call takes as arguments.
+  btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+
+const fromBase64Url = (text: string) => {
+  const base64 = text.replace(/-/g, '+').replace(/_/g, '/');
+  const binary = atob(base64 + '='.repeat((4 - (base64.length % 4)) % 4));
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+};
+
+/** A UUID's 16 bytes in 22 characters instead of 36; any other id as it is. */
+export const shortenId = (id: string) => {
+  if (!UUID.test(id)) {
+    return RAW + id;
+  }
+  const hex = id.replace(/-/g, '');
+  const bytes = Uint8Array.from({ length: 16 }, (_, index) =>
+    parseInt(hex.slice(index * 2, index * 2 + 2), 16),
+  );
+  return toBase64Url(bytes);
+};
+
+export const expandId = (short: string) => {
+  if (short.startsWith(RAW)) {
+    return short.slice(RAW.length);
+  }
+  if (!SHORT_UUID.test(short)) {
+    return short;
+  }
+  const hex = [...fromBase64Url(short)]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join('-');
+};
+
+/** The card's id in a link. */
+export const sharedCardId = (shared: SharedCard) => expandId(shared.i);
+
+/** A short fingerprint of a text: tells versions and names apart, no secret. */
+export const stampOf = (text: string) => {
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (const char of text) {
+    const code = char.codePointAt(0) ?? 0;
+    a = Math.imul(a ^ code, 2654435761);
+    b = Math.imul(b ^ code, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ (b >>> 13);
+  b = Math.imul(b ^ (b >>> 16), 3266489909) ^ (a >>> 13);
+  return ((b >>> 0) * 2 ** 20 + (a >>> 12)).toString(36).slice(-8);
+};
+
+/**
+ * Names a version by its content, in the schema's key order, so both sides
+ * give a card the same stamp.
+ */
+export const versionOf = (shared: SharedCard) =>
+  stampOf(JSON.stringify({ ...SharedCardSchema.parse(shared), b: undefined }));
+
+/** Leaves a value out when it is the default, so the link stays short. */
+const unless = <TValue>(value: TValue, fallback: TValue) =>
+  JSON.stringify(value) === JSON.stringify(fallback) ? undefined : value;
+
+const urls = (links: IdeaLink[]) =>
+  unless(
+    links.map(({ url }) => url).filter((url) => url !== ''),
+    [],
+  );
+
+const pairs = (deliveries: Delivery[]) =>
+  unless(
+    deliveries.map(({ label, amount }): [string, number] => [label, amount]),
+    [],
+  );
+
+/** The deliveries an option can pick, in the order a link counts them. */
+export const getPickable = (own: Delivery[], chosen: Variant | undefined) => [
+  ...own,
+  ...(chosen?.deliveries ?? []),
+];
+
+const toSharedOption = (
+  idea: Idea,
+  data: GiftData,
+  isPersonal: boolean,
+  isRepeated: boolean,
+): SharedOption => {
+  const chosenIndex = idea.variants.findIndex(
+    ({ id }) => id === idea.chosenVariant,
+  );
+  const deliveryIndex = getPickable(
+    idea.deliveries,
+    idea.variants[chosenIndex],
+  ).findIndex(({ id }) => id === idea.deliveryId);
+  const theme = data.themes.find(({ id }) => id === idea.themeId);
+  return {
+    i: shortenId(idea.id),
+    t: idea.title,
+    $: unless(idea.price, 0),
+    q: unless(idea.qty, 1),
+    k: unless(idea.likelihood, 5),
+    s: idea.selected ? 1 : undefined,
+    c: unless(idea.category, 'NONE'),
+    r: idea.isResearched ? 1 : undefined,
+    h: theme?.name,
+    b: unless(idea.labels, []),
+    m: unless(idea.notes, ''),
+    l: urls(idea.links),
+    v: unless(
+      idea.variants.map((variant) => ({
+        t: variant.title,
+        $: unless(variant.price, 0),
+        c: unless(variant.category, 'NONE'),
+        m: unless(variant.notes, ''),
+        l: urls(variant.links),
+        d: pairs(variant.deliveries),
+      })),
+      [],
+    ),
+    w: chosenIndex < 0 ? undefined : chosenIndex,
+    d: pairs(idea.deliveries),
+    e: deliveryIndex < 0 ? undefined : deliveryIndex,
+    f: unless(idea.deliveryCost, 0),
+    a: unless(idea.appreciation, 0),
+    x: unless(idea.rejectionReason, ''),
+    j: isRepeated ? stampOf(idea.itemId) : undefined,
+    ...(isPersonal && {
+      pn: unless(idea.personNotes, ''),
+      bd: unless(idea.boughtDate, ''),
+      gd: unless(idea.deliveryDate, ''),
+      as: idea.assignees ?? undefined,
+    }),
+  };
+};
+
+/**
+ * The picked cards as a link carries them. Without `isPersonal`, what is noted
+ * about the people is left out: the cards' and options' notes for them, the
+ * budget, dates and who an option is for.
+ */
+export const toSharedCards = (
+  data: GiftData,
+  { cardIds, ideaIds, isPersonal }: SharePick,
+  versions: KnownVersions = {},
+): SharedCard[] => {
+  const cards = data.recipients
+    .filter(({ id }) => cardIds.includes(id))
+    .map((card) => ({
+      card,
+      picked: card.ideas.filter(({ id }) => ideaIds.includes(id)),
+    }));
+  const itemIds = cards.flatMap(({ picked }) =>
+    picked.map(({ itemId }) => itemId),
+  );
+  return cards.map(({ card, picked }) => {
+    const shared: SharedCard = {
+      i: shortenId(card.id),
+      n: card.name,
+      y: card.year,
+      p: card.members,
+      r: card.isResearched ? 1 : undefined,
+      x: isPersonal ? 1 : undefined,
+      m: isPersonal ? unless(card.notes, '') : undefined,
+      g: isPersonal ? unless(card.targetBudget, 0) : undefined,
+      o: picked.map((idea) =>
+        toSharedOption(
+          idea,
+          data,
+          isPersonal,
+          idea.itemId !== '' &&
+            itemIds.filter((id) => id === idea.itemId).length > 1,
+        ),
+      ),
+      z: picked.length < card.ideas.length ? 1 : undefined,
+      b: unless(
+        (versions[card.id] ?? []).slice(0, NAMED_VERSIONS).map(versionOf),
+        [],
+      ),
+    };
+    // Drops the undefined ones, as the link does.
+    return JSON.parse(JSON.stringify(shared)) as SharedCard;
+  });
+};
+
+const pipeText = async (
+  bytes: Uint8Array,
+  stream: CompressionStream | DecompressionStream,
+) =>
+  new Uint8Array(
+    await new Response(
+      new Blob([bytes as BlobPart]).stream().pipeThrough(stream),
+    ).arrayBuffer(),
+  );
+
+/** The cards compressed into address-safe text, after the version prefix. */
+export const encodeSharedCards = async (cards: SharedCard[]) =>
+  SHARE_PREFIX +
+  toBase64Url(
+    await pipeText(
+      new TextEncoder().encode(JSON.stringify({ k: cards })),
+      new CompressionStream('deflate-raw'),
+    ),
+  );
+
+/** The cards in an address's `#` part, or null when it holds none. */
+export const decodeSharedCards = async (
+  hash: string,
+): Promise<SharedCard[] | null> => {
+  const text = hash.replace(/^#/, '');
+  const prefix = [SHARE_PREFIX, SINGLE_CARD_PREFIX].find((start) =>
+    text.startsWith(start),
+  );
+  if (prefix === undefined) {
+    return null;
+  }
+  try {
+    const json: unknown = JSON.parse(
+      new TextDecoder().decode(
+        await pipeText(
+          fromBase64Url(text.slice(prefix.length)),
+          new DecompressionStream('deflate-raw'),
+        ),
+      ),
+    );
+    const parsed = SharedLinkSchema.safeParse(
+      prefix === SINGLE_CARD_PREFIX ? { k: [json] } : json,
+    );
+    return parsed.success ? parsed.data.k : null;
+  } catch {
+    return null;
+  }
+};

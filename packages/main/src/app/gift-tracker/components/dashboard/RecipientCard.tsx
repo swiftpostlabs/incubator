@@ -39,13 +39,13 @@ import AddButton from '../AddButton';
 import InlineText from '../InlineText';
 import { parsePrice } from '../parsePrice';
 import styles from '../../GiftTracker.module.css';
+import ShareDialog from '../share/ShareDialog';
 import IdeaDetailsDialog from './IdeaDetailsDialog';
 import { useGiftTracker } from '../../GiftTrackerContext';
 import Markdown from '../Markdown';
 import ResearchChip from '../ResearchChip';
 import AiPromptsDialog from './AiPromptsDialog';
 import IdeaRow from './IdeaRow';
-import ShareCardDialog from './ShareCardDialog';
 import ThemeGroup from './ThemeGroup';
 import ThemeMergeDialog from './ThemeMergeDialog';
 
@@ -116,7 +116,6 @@ interface Props {
   /** The idea whose details are open, if one on this card. */
   detailsId: string | null;
   onDetailsIdChange: (ideaId: string | null) => void;
-  onShareIdea: (idea: Idea) => void;
   onRemove: () => void;
   onToggleArchived: () => void;
 }
@@ -132,7 +131,6 @@ const RecipientCard: React.FC<Props> = ({
   onDuplicate,
   detailsId,
   onDetailsIdChange,
-  onShareIdea,
   onRemove,
   onToggleArchived,
 }) => {
@@ -152,7 +150,8 @@ const RecipientCard: React.FC<Props> = ({
   const menuButton = useRef<HTMLButtonElement>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAiOpen, setIsAiOpen] = useState(false);
-  const [isSharing, setIsSharing] = useState(false);
+  /** What the share dialog starts with: an option, or the card; null closed. */
+  const [sharing, setSharing] = useState<{ ideaId?: string } | null>(null);
   const [isEditingName, setIsEditingName] = useState(false);
   const [isEditingNotes, setIsEditingNotes] = useState(false);
   const afterMenu = useRef<(() => void) | null>(null);
@@ -196,7 +195,7 @@ const RecipientCard: React.FC<Props> = ({
         onDetailsIdChange(idea.id);
       }}
       onShare={() => {
-        onShareIdea(idea);
+        setSharing({ ideaId: idea.id });
       }}
       onDelete={() => {
         onDeleteIdea(idea);
@@ -391,7 +390,7 @@ const RecipientCard: React.FC<Props> = ({
             data-testid="person-share"
             onClick={() => {
               closeMenu();
-              setIsSharing(true);
+              setSharing({});
             }}
           >
             <ListItemIcon>
@@ -682,11 +681,12 @@ const RecipientCard: React.FC<Props> = ({
         )}
       </div>
 
-      {isSharing && (
-        <ShareCardDialog
+      {sharing && (
+        <ShareDialog
           recipient={recipient}
+          ideaId={sharing.ideaId}
           onClose={() => {
-            setIsSharing(false);
+            setSharing(null);
           }}
         />
       )}

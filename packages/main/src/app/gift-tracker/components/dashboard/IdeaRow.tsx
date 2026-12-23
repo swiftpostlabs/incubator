@@ -146,7 +146,7 @@ interface Props {
   onOpenDetails: () => void;
   onDelete: () => void;
   onCopy: () => void;
-  /** Copies a link that opens this gift's details. */
+  /** Opens the dialog for a link that carries this gift. */
   onShare: () => void;
   /** Makes a theme of the option, its variants options in it. */
   onMakeTheme: () => void;
@@ -275,7 +275,7 @@ const IdeaRow: React.FC<Props> = ({
     },
     {
       key: 'share',
-      label: t('idea.copyLink'),
+      label: t('share.menu'),
       icon: <LinkRoundedIcon fontSize="small" />,
       onClick: onShare,
     },
