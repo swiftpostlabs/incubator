@@ -406,8 +406,8 @@
       "intro": "Invia un link o un file. Chi lo apre vede ciò che è spuntato e può aggiungerlo al proprio gift tracker, senza account. Nessun server lo conserva. Quando ti rimanda il suo, aprirlo aggiorna le tue schede.",
       "personal": "Includi i dettagli personali: note sulla persona, budget, date e per chi è ogni regalo",
       "link": "Link",
-      "copy": "Copia link",
-      "copied": "Link copiato.",
+      "copy": "{count, plural, =0 {Copia link} one {Copia link} other {Copia # link}}",
+      "copied": "{count, plural, one {Link copiato.} other {# link copiati, ognuno sotto il nome del regalo.}}",
       "copyFailed": "Copia non riuscita: seleziona il link e copialo.",
       "length": "{count, plural, one {# carattere} other {# caratteri}}",
       "long": "Un link lungo: alcune app di chat tagliano i link lunghi. Il file non ha questo limite.",
@@ -440,7 +440,9 @@
       "open": "Apri regali condivisi…",
       "openHelp": "Hai ricevuto un file con dei regali? Aprilo qui per vederli e aggiungerli al tuo gift tracker. Un link si apre da solo.",
       "invalidFile": "Questo non è un file di regali condivisi. Una copia di tutti i tuoi dati va invece nelle Impostazioni.",
-      "done": "Fatto"
+      "done": "Fatto",
+      "split": "Un link separato per ogni regalo",
+      "lengths": "{links, number} link, fino a {count, number} caratteri ciascuno"
     },
     "items": {
       "cards": "{count, plural, =0 {su nessuna scheda} one {su # scheda} other {su # schede}}",

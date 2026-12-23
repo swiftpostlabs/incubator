@@ -23,8 +23,8 @@ Plans gifts for others, tracks gifts received, and shows statistics per year. It
   reaches the site, and `/gift-tracker/share` reads it. Personal details are left out unless asked
   for. The card and option ids stay, so `services/shareMerge.ts` merges a link that comes back with
   Drive's merge rules. Each device keeps the versions it sent or took in (`utils/shareVersions.ts`)
-  and a link names its sender's, so the merge starts from a copy both sides had: never from merely
-  the last one sent. Ids made while reading a link follow from names, never random.
+  and a link names its sender's, so the merge starts, option by option, from the newest copy both
+  sides had: never from merely the last one sent. Ids made while reading a link follow from names, never random.
 - Style with Elysium components and `sx` on the page's theme, `theme.ts`: Elysium's gamut theme
   made dark, with CSS variables prefixed `gift`, so `sx` tokens such as `'primary.main'` resolve to
   them. Colours beyond the palette are in `giftColors`. Check at 390 px first.

@@ -18,11 +18,12 @@ import {
   toSharedCards,
   toSharedFile,
 } from '../../features/gifts';
-import type { Recipient, SharedCard } from '../../features/gifts';
+import type { GiftData, Recipient, SharedCard } from '../../features/gifts';
 import { useGiftTracker } from '../../GiftTrackerContext';
 import { sharePath } from '../../routes';
 import Modal from '../Modal';
 import SharePicker, { pickCards } from './SharePicker';
+import type { CardPick } from './SharePicker';
 
 /** Above this, some chat apps cut a link short. */
 const LONG_LINK = 2000;
@@ -33,6 +34,28 @@ const siteRoot = () => {
   const at = pathname.indexOf('/gift-tracker');
   return origin + (at < 0 ? '' : pathname.slice(0, at));
 };
+
+interface ShareLink {
+  /** Names the gift, when there is a link for each. */
+  title: string;
+  url: string;
+  cards: SharedCard[];
+}
+
+/** One pick for each option ticked, named after it. */
+const splitPick = ({ recipients }: GiftData, pick: CardPick) =>
+  recipients
+    .filter(({ id }) => pick.cardIds.includes(id))
+    .flatMap(({ id, year, ideas }) =>
+      ideas
+        .filter((idea) => pick.ideaIds.includes(idea.id))
+        .map((idea) => ({
+          title: `${idea.title} (${String(year)})`,
+          cardIds: [id],
+          ideaIds: [idea.id],
+          variantIds: pick.variantIds,
+        })),
+    );
 
 interface Props {
   recipient: Recipient;
@@ -52,65 +75,79 @@ const ShareDialog: React.FC<Props> = ({ recipient, ideaId, onClose }) => {
   const [picked, setPicked] = useState(() =>
     ideaId === undefined ?
       pickCards([recipient])
-    : { cardIds: [recipient.id], ideaIds: [ideaId] },
+    : { ...pickCards([recipient]), ideaIds: [ideaId] },
   );
   const [isPersonal, setIsPersonal] = useState(false);
-  const [link, setLink] = useState<{
-    url: string;
-    cards: SharedCard[];
-  } | null>(null);
+  const [isSplit, setIsSplit] = useState(false);
+  const [links, setLinks] = useState<ShareLink[]>([]);
 
   useEffect(() => {
-    // Never the link of an earlier choice, which may hold more than ticked.
-    setLink(null);
-    const cards = toSharedCards(
-      data,
-      { ...picked, isPersonal },
-      readShareVersions(),
-    );
-    if (cards.length === 0) {
-      return;
-    }
+    // Never the links of an earlier choice, which may hold more than ticked.
+    setLinks([]);
+    const versions = readShareVersions();
+    const picks =
+      isSplit ? splitPick(data, picked) : [{ ...picked, title: '' }];
     let isCurrent = true;
-    void encodeSharedCards(cards).then((hash) => {
+    void Promise.all(
+      picks
+        .map(({ title, ...pick }) => ({
+          title,
+          cards: toSharedCards(data, { ...pick, isPersonal }, versions),
+        }))
+        .filter(({ cards }) => cards.length > 0)
+        .map(async ({ title, cards }): Promise<ShareLink> => {
+          const hash = await encodeSharedCards(cards);
+          return { title, cards, url: `${siteRoot()}${sharePath}/#${hash}` };
+        }),
+    ).then((made) => {
       if (isCurrent) {
-        setLink({ url: `${siteRoot()}${sharePath}/#${hash}`, cards });
+        setLinks(made);
       }
     });
     return () => {
       isCurrent = false;
     };
-  }, [data, picked, isPersonal]);
+  }, [data, picked, isPersonal, isSplit]);
+
+  const isReady = links.length > 0;
+  const text = links
+    .map(({ title, url }) => (title === '' ? url : `${title}\n${url}`))
+    .join('\n\n');
+  const longest = Math.max(0, ...links.map(({ url }) => url.length));
+  const isLong = longest > LONG_LINK;
 
   const remember = () => {
-    if (link) {
-      saveShareVersions(link.cards);
-    }
+    saveShareVersions(links.flatMap(({ cards }) => cards));
   };
 
   const copy = async () => {
-    if (!link) {
+    if (!isReady) {
       return;
     }
     try {
-      await navigator.clipboard.writeText(link.url);
+      await navigator.clipboard.writeText(text);
       remember();
-      notify(t('copied'));
+      notify(t('copied', { count: links.length }));
     } catch {
       notify(t('copyFailed'));
     }
   };
 
   const download = () => {
-    if (!link) {
+    if (!isReady) {
       return;
     }
     const name = recipient.name.replace(/[^\p{L}\p{N}]+/gu, '_');
-    downloadJson(toSharedFile(link.cards), `gifts_${name}.json`);
-    remember();
+    // One file for it all, however many links there are.
+    const cards = toSharedCards(
+      data,
+      { ...picked, isPersonal },
+      readShareVersions(),
+    );
+    downloadJson(toSharedFile(cards), `gifts_${name}.json`);
+    saveShareVersions(cards);
   };
 
-  const isLong = link !== null && link.url.length > LONG_LINK;
   return (
     <Modal
       title={t('title', { name: recipient.name })}
@@ -125,6 +162,7 @@ const ShareDialog: React.FC<Props> = ({ recipient, ideaId, onClose }) => {
       <Stack spacing={1.5} data-testid="share-dialog">
         <SharePicker
           cards={getPersonCards(data, recipient)}
+          themes={data.themes}
           value={picked}
           onChange={setPicked}
         />
@@ -144,10 +182,28 @@ const ShareDialog: React.FC<Props> = ({ recipient, ideaId, onClose }) => {
           }
           label={t('personal')}
         />
+        {picked.ideaIds.length > 1 && (
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={isSplit}
+                onChange={() => {
+                  setIsSplit(!isSplit);
+                }}
+                slotProps={{
+                  input: {
+                    'data-testid': 'share-split',
+                  } as React.InputHTMLAttributes<HTMLInputElement>,
+                }}
+              />
+            }
+            label={t('split')}
+          />
+        )}
         <TextField
           size="small"
           label={t('link')}
-          value={link?.url ?? ''}
+          value={text}
           fullWidth
           multiline
           maxRows={3}
@@ -166,9 +222,12 @@ const ShareDialog: React.FC<Props> = ({ recipient, ideaId, onClose }) => {
           color={isLong ? 'warning.main' : 'text.secondary'}
           data-testid="share-length"
         >
-          {link ?
-            `${t('length', { count: link.url.length })}${isLong ? ` · ${t('long')}` : ''}`
-          : t('nothing')}
+          {!isReady ?
+            t('nothing')
+          : links.length > 1 ?
+            t('lengths', { links: links.length, count: longest })
+          : t('length', { count: longest })}
+          {isLong && ` · ${t('long')}`}
         </Text>
         <Box
           sx={{
@@ -180,7 +239,7 @@ const ShareDialog: React.FC<Props> = ({ recipient, ideaId, onClose }) => {
           <Button
             variant={isLong ? 'contained' : 'outlined'}
             startIcon={<FileDownloadOutlinedIcon />}
-            disabled={!link}
+            disabled={!isReady}
             onClick={download}
             data-testid="share-download"
           >
@@ -189,13 +248,13 @@ const ShareDialog: React.FC<Props> = ({ recipient, ideaId, onClose }) => {
           <Button
             variant={isLong ? 'outlined' : 'contained'}
             startIcon={<ContentCopyRoundedIcon />}
-            disabled={!link}
+            disabled={!isReady}
             onClick={() => {
               void copy();
             }}
             data-testid="share-copy"
           >
-            {t('copy')}
+            {t('copy', { count: links.length })}
           </Button>
         </Box>
       </Stack>
