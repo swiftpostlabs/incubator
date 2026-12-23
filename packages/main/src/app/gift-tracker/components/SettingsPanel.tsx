@@ -2,6 +2,8 @@ import DeleteForeverOutlinedIcon from '@mui/icons-material/DeleteForeverOutlined
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
 import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
+import FolderOpenOutlinedIcon from '@mui/icons-material/FolderOpenOutlined';
+import { useRouter } from 'next/navigation';
 import { useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import Box from '@swiftpost/elysium/ui/base/Box';
@@ -9,6 +11,7 @@ import Button from '@swiftpost/elysium/ui/base/Button';
 import Divider from '@swiftpost/elysium/ui/base/Divider';
 import Stack from '@swiftpost/elysium/ui/base/Stack';
 import Text from '@swiftpost/elysium/ui/base/Text';
+import { sharePath } from '../routes';
 
 export interface DataActions {
   onExportCsv: () => void;
@@ -36,6 +39,7 @@ const SettingsPanel: React.FC<Props> = ({
   onDone,
 }) => {
   const t = useTranslations('giftTracker');
+  const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const run = (action: () => void) => () => {
     onDone?.();
@@ -91,6 +95,18 @@ const SettingsPanel: React.FC<Props> = ({
             event.target.value = '';
           }}
         />
+        <Button
+          data-testid="settings-open-shared"
+          variant="outlined"
+          color="inherit"
+          startIcon={<FolderOpenOutlinedIcon />}
+          onClick={run(() => {
+            router.push(sharePath);
+          })}
+          sx={buttonSx}
+        >
+          {t('share.open')}
+        </Button>
         <Button
           data-testid="settings-csv"
           variant="outlined"

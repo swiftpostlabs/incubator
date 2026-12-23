@@ -26,11 +26,12 @@ import { routes } from '../../routes';
 import ConflictDialog from '../ConflictDialog';
 import { formatMoney } from '../formatMoney';
 import Markdown from '../Markdown';
+import SharedFileInput from './SharedFileInput';
 import SharedOptionRow from './SharedOptionRow';
 
 /**
- * Cards someone shared in a link, read from the address's `#` part, which
- * never reaches the site. They can be added to this browser's tracker; the
+ * Cards someone shared: in a link, read from the address's `#` part, which
+ * never reaches the site, or in a file opened here. They can be added to this browser's tracker; the
  * ones already here are merged with it.
  */
 const ShareView: React.FC = () => {
@@ -66,9 +67,15 @@ const ShareView: React.FC = () => {
   }
   if (shared === null) {
     return (
-      <Text sx={{ py: 3 }} data-testid="share-invalid">
-        {t('share.invalid')}
-      </Text>
+      <Stack spacing={2} sx={{ py: 3, alignItems: 'flex-start' }}>
+        <Text component="h2" variant="h5" sx={{ m: 0 }}>
+          {t('share.pageTitle')}
+        </Text>
+        {window.location.hash === '' ?
+          <Text sx={{ color: 'text.secondary' }}>{t('share.openHelp')}</Text>
+        : <Text data-testid="share-invalid">{t('share.invalid')}</Text>}
+        <SharedFileInput onOpen={setShared} />
+      </Stack>
     );
   }
 

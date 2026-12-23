@@ -3,7 +3,7 @@ import { categoryKeys, labelKeys, rejectionReasonKeys } from '../constants.ts';
 import type { Delivery, GiftData, Idea, IdeaLink, Variant } from '../types.ts';
 
 /**
- * Cards in a link, so they can be shared without sharing an account: one
+ * Cards in a link or a file, so they can be shared without sharing an account: one
  * option, a card, or a person's cards of every year. Short keys, defaults left
  * out, and ids shortened, then compressed into the part of the address after
  * `#`, which browsers never send to the site. The ids of cards and options
@@ -316,6 +316,25 @@ export const encodeSharedCards = async (cards: SharedCard[]) =>
       new CompressionStream('deflate-raw'),
     ),
   );
+
+/** What a shared file says it is, so it is not mistaken for a backup. */
+const FILE_FORMAT = 'gift-tracker-share';
+
+/** The cards as a file holds them: the link's content, without its limits. */
+export const toSharedFile = (cards: SharedCard[]) => ({
+  format: FILE_FORMAT,
+  version: 2,
+  k: cards,
+});
+
+/** The cards in a shared file, or null when it is another kind of file. */
+export const parseSharedFile = (value: unknown): SharedCard[] | null => {
+  const parsed = SharedLinkSchema.extend({
+    format: z.literal(FILE_FORMAT),
+    version: z.literal(2),
+  }).safeParse(value);
+  return parsed.success ? parsed.data.k : null;
+};
 
 /** The cards in an address's `#` part, or null when it holds none. */
 export const decodeSharedCards = async (

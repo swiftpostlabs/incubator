@@ -2,6 +2,8 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
+import FolderOpenOutlinedIcon from '@mui/icons-material/FolderOpenOutlined';
+import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import Chip from '@swiftpost/elysium/ui/base/Chip';
@@ -13,6 +15,7 @@ import MenuItem from '@swiftpost/elysium/ui/base/MenuItem';
 import Stack from '@swiftpost/elysium/ui/base/Stack';
 import { importYear } from '../features/gifts';
 import { useGiftTracker } from '../GiftTrackerContext';
+import { sharePath } from '../routes';
 
 interface Props {
   /** Whether to offer copying the people of the year before. */
@@ -22,6 +25,8 @@ interface Props {
 /** Picks the year the page shows, and adds, fills, or deletes one. */
 const YearNavigation: React.FC<Props> = ({ canImport = true }) => {
   const t = useTranslations('giftTracker.year');
+  const tShare = useTranslations('giftTracker.share');
+  const router = useRouter();
   const {
     data,
     years,
@@ -167,6 +172,18 @@ const YearNavigation: React.FC<Props> = ({ canImport = true }) => {
             </ListItemText>
           </MenuItem>
         )}
+        <MenuItem
+          data-testid="year-open-shared"
+          onClick={() => {
+            setIsMenuOpen(false);
+            router.push(sharePath);
+          }}
+        >
+          <ListItemIcon>
+            <FolderOpenOutlinedIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>{tShare('open')}</ListItemText>
+        </MenuItem>
         <MenuItem
           data-testid="year-delete"
           sx={{ color: 'error.main' }}

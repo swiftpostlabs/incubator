@@ -403,15 +403,14 @@
     "share": {
       "menu": "Condividi link…",
       "title": "Condividi i regali di {name}",
-      "intro": "Chi ha questo link può vedere ciò che è spuntato e aggiungerlo al proprio gift tracker, senza account. Viaggia dentro il link: nessun server lo conserva. Quando ti rimanda un link, aprirlo aggiorna le tue schede.",
+      "intro": "Invia un link o un file. Chi lo apre vede ciò che è spuntato e può aggiungerlo al proprio gift tracker, senza account. Nessun server lo conserva. Quando ti rimanda il suo, aprirlo aggiorna le tue schede.",
       "personal": "Includi i dettagli personali: note sulla persona, budget, date e per chi è ogni regalo",
       "link": "Link",
       "copy": "Copia link",
       "copied": "Link copiato.",
       "copyFailed": "Copia non riuscita: seleziona il link e copialo.",
       "length": "{count, plural, one {# carattere} other {# caratteri}}",
-      "long": "Un link lungo: alcune app di chat tagliano i link lunghi. Senza i dettagli personali è più corto.",
-      "close": "Fatto",
+      "long": "Un link lungo: alcune app di chat tagliano i link lunghi. Il file non ha questo limite.",
       "pageTitle": "Regali condivisi",
       "reading": "Lettura del link…",
       "invalid": "Questo link non contiene una scheda, o è stato troncato. Chiedi di nuovo il link.",
@@ -435,7 +434,13 @@
       "pickAll": "Tutto ({count} anni)",
       "pickCard": "{year} · {count, plural, one {# opzione} other {# opzioni}}",
       "nothing": "Spunta qualcosa da condividere.",
-      "variants": "Anche: {names}"
+      "variants": "Anche: {names}",
+      "download": "Scarica file",
+      "openFile": "Apri un file condiviso",
+      "open": "Apri regali condivisi…",
+      "openHelp": "Hai ricevuto un file con dei regali? Aprilo qui per vederli e aggiungerli al tuo gift tracker. Un link si apre da solo.",
+      "invalidFile": "Questo non è un file di regali condivisi. Una copia di tutti i tuoi dati va invece nelle Impostazioni.",
+      "done": "Fatto"
     },
     "items": {
       "cards": "{count, plural, =0 {su nessuna scheda} one {su # scheda} other {su # schede}}",

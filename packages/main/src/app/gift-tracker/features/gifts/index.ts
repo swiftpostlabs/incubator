@@ -47,8 +47,10 @@ export { useGifts, type GiftActions } from './hooks/useGifts.ts';
 export {
   decodeSharedCards,
   encodeSharedCards,
+  parseSharedFile,
   sharedCardId,
   toSharedCards,
+  toSharedFile,
 } from './services/shareLink.ts';
 export type { SharedCard, SharePick } from './services/shareLink.ts';
 export {

@@ -18,7 +18,7 @@ Plans gifts for others, tracks gifts received, and shows statistics per year. It
   to a card of the year shown. A card opens `ItemDetailsDialog`, which edits the item's own fields
   (`actions.updateItem`), so every card that has it changes; what a card holds for its person stays
   in the dashboard's `IdeaDetailsDialog`. Both build on `components/DetailsFields.tsx`.
-- Gifts are shared in a link, without an account: an option, a card, or a person's cards of every
+- Gifts are shared in a link or a file with the same content, without an account: an option, a card, or a person's cards of every
   year. `services/shareLink.ts` packs a compact copy into the address's `#` part, which never
   reaches the site, and `/gift-tracker/share` reads it. Personal details are left out unless asked
   for. The card and option ids stay, so `services/shareMerge.ts` merges a link that comes back with
