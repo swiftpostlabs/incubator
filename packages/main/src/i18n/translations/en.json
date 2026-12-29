@@ -426,7 +426,7 @@
       "haveIt": "You have a card for this already. Updating adds what is new, takes the changes from the link, and asks about anything changed both here and there.",
       "update": "Update mine",
       "updated": "Updated {name}'s gifts from the link.",
-      "unchanged": "You already have everything in this link.",
+      "unchanged": "Nothing new in this link: you already took it in. What you changed or removed since stays as it is.",
       "keepLink": "The link",
       "allLink": "All from the link",
       "conflictIntro": "{count, plural, one {# thing was} other {# things were}} changed differently here and in the link. Everything else is combined for you.",

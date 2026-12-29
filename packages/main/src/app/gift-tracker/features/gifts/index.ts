@@ -58,4 +58,8 @@ export {
   fromSharedCards,
   mergeSharedCards,
 } from './services/shareMerge.ts';
-export { readShareVersions, saveShareVersions } from './utils/shareVersions.ts';
+export {
+  clearShareVersions,
+  readShareVersions,
+  saveShareVersions,
+} from './utils/shareVersions.ts';

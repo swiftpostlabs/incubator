@@ -22,6 +22,7 @@ import type { AskOptions } from './components/AskDialog';
 import DriveControl from './components/DriveControl';
 import DriveNotice from './components/DriveNotice';
 import {
+  clearShareVersions,
   emptyStoredData,
   GIFT_SCHEMA_VERSION,
   getCsvRows,
@@ -189,13 +190,18 @@ const GiftTrackerShell: React.FC<Props> = ({
   );
   const actions = useGifts(setData);
 
-  const runUndoable = (message: string, action: () => void) => {
+  const runUndoable = (
+    message: string,
+    action: () => void,
+    onUndo?: () => void,
+  ) => {
     const before = stored;
     const yearBefore = selectedYear;
     action();
     showToast(message, () => {
       replaceStored(before);
       setSelectedYear(yearBefore);
+      onUndo?.();
     });
   };
 
@@ -238,6 +244,7 @@ const GiftTrackerShell: React.FC<Props> = ({
     ) {
       runUndoable(t('data.restored'), () => {
         replaceStored(restored);
+        clearShareVersions();
       });
     }
   };
@@ -262,6 +269,7 @@ const GiftTrackerShell: React.FC<Props> = ({
       discardUnreadable();
       runUndoable(t('data.wiped'), () => {
         replaceStored(freshData);
+        clearShareVersions();
         setSelectedYear(currentYear);
       });
     }
