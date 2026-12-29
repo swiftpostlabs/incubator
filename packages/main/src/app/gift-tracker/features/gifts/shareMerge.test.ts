@@ -584,4 +584,96 @@ describe('a link that comes back', () => {
     assert.equal(optionOf(mine.data, BOOK), undefined);
     assert.equal(optionOf(mine.data, SCARF)?.title, 'Wool scarf');
   });
+
+  test('personal details arrive from a link opened after a later plain one', () => {
+    const { mine, theirs } = pair();
+    mine.edit(change(SCARF, { personNotes: 'Loves wool' }));
+    const personal = mine.send({ isPersonal: true });
+    mine.edit(change(BOOK, { price: 13 }));
+    theirs.receive(mine.send());
+    theirs.receive(personal);
+    assert.equal(optionOf(theirs.data, SCARF)?.personNotes, 'Loves wool');
+    assert.equal(optionOf(theirs.data, BOOK)?.price, 13);
+  });
+
+  test('a personal note emptied there is emptied here', () => {
+    const mine = new Device(saved());
+    const theirs = new Device(emptyStoredData());
+    theirs.receive(mine.send({ isPersonal: true }));
+    mine.edit(change(BOOK, { price: 13 }));
+    theirs.receive(mine.send());
+    theirs.edit(change(SCARF, { personNotes: '' }));
+    mine.receive(theirs.send({ isPersonal: true }));
+    assert.equal(optionOf(mine.data, SCARF)?.personNotes, '');
+  });
+
+  test('many gifts sent one by one: one deleted since does not come back', () => {
+    const ids = Array.from({ length: 12 }, (_, index) => `gift${index}`);
+    const mine = new Device(
+      save([
+        createRecipient('Ada', 2026, {
+          id: CARD,
+          ideas: ids.map((id) => IdeaSchema.parse({ id, title: id })),
+        }),
+      ]),
+    );
+    const theirs = new Device(emptyStoredData());
+    ids.forEach((id) => {
+      theirs.receive(mine.send({ ideaIds: [id] }));
+    });
+    mine.edit((ideas) => ideas.filter(({ id }) => id !== 'gift0'));
+    theirs.edit((ideas) => ideas.filter(({ id }) => id !== 'gift1'));
+    mine.receive(theirs.send());
+    assert.equal(optionOf(mine.data, 'gift0'), undefined);
+    assert.equal(optionOf(mine.data, 'gift1'), undefined);
+    assert.equal(cardOf(mine.data)?.ideas.length, 10);
+  });
+
+  /** As the release before this wrote it. */
+  const asBefore = (cards: SharedCard[]) =>
+    cards.map(({ v: _release, ...card }) => ({
+      ...card,
+      o: card.o.map(({ vf: _notes, ...option }) => ({
+        ...option,
+        v: option.v?.map(({ t, $, c, m, l, d }) => ({ t, $, c, m, l, d })),
+      })),
+    }));
+
+  test('after a link of the release before, unknown notes ask', () => {
+    const mine = new Device(saved());
+    const theirs = new Device(emptyStoredData());
+    mine.edit((ideas) =>
+      ideas.map((idea) => ({
+        ...idea,
+        variants: idea.variants.map((variant) =>
+          variant.id === 'navy' ? { ...variant, appreciation: 9 } : variant,
+        ),
+      })),
+    );
+    const cards = asBefore(share(mine.data));
+    mine.remember(cards.map(({ b: _named, ...card }) => card));
+    theirs.receive(cards);
+    const asked = mine.merge(theirs.send());
+    assert.ok(asked.kind === 'conflict');
+    assert.ok(
+      asked.conflicts.some(({ path }) => path.includes('appreciation')),
+    );
+  });
+
+  test('a link of the release before is known on both sides', () => {
+    const { mine, theirs } = pair();
+    const mug = IdeaSchema.parse({ id: 'mug', title: 'Mug' });
+    mine.edit((ideas) => [...ideas, mug]);
+    const cards = asBefore(share(mine.data, {}, { [CARD]: mine.versions }));
+    mine.remember(cards.map(({ b: _named, ...card }) => card));
+    theirs.receive(cards);
+    mine.edit((ideas) => ideas.filter(({ id }) => id !== 'mug'));
+    theirs.edit(change(BOOK, { likelihood: 7 }));
+    const reply = mine.merge(theirs.send());
+    assert.ok(reply.kind === 'merged');
+    assert.equal(optionOf(reply.data, 'mug'), undefined);
+    theirs.edit((ideas) => ideas.filter(({ id }) => id !== 'mug'));
+    theirs.receive(cards);
+    assert.equal(optionOf(theirs.data, 'mug'), undefined);
+  });
 });
