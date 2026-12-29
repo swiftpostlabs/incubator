@@ -15,10 +15,10 @@ import type { Delivery, GiftData, Idea, IdeaLink, Variant } from '../types.ts';
 const SHARE_PREFIX = 'c2=';
 const SINGLE_CARD_PREFIX = 'c1=';
 
-/** How many versions a link names of each card. */
-const NAMED_VERSIONS = 8;
+/** How many of the newest versions of a card a link always names. */
+const NAMED_VERSIONS = 6;
 /** How many versions a device keeps of each option, however it was sent. */
-const KEPT_VERSIONS = 4;
+const KEPT_VERSIONS = 8;
 
 const SharedDeliveriesSchema = z.array(z.tuple([z.string(), z.number()]));
 
@@ -93,6 +93,8 @@ export const SharedCardSchema = z.object({
   m: z.string().optional(),
   g: z.number().optional(),
   o: z.array(SharedOptionSchema),
+  /** The release that made it; without it, `b` is not part of its stamp. */
+  v: z.literal(2).optional(),
   /** 1 when options were left out, so a missing one was not deleted. */
   z: z.literal(1).optional(),
   /**
@@ -189,10 +191,15 @@ export const stampOf = (text: string) => {
 /**
  * Names a version by its content and the versions before it, in the schema's
  * key order, so both sides give a card the same stamp. With the ones before,
- * a card changed back to how it was is still a new version.
+ * a card changed back to how it was is still a new version. Links made before
+ * stamps worked so (without `v`) keep the stamp they were named by.
  */
-export const versionOf = (shared: SharedCard) =>
-  stampOf(JSON.stringify(SharedCardSchema.parse(shared)));
+export const versionOf = (shared: SharedCard) => {
+  const card = SharedCardSchema.parse(shared);
+  return stampOf(
+    JSON.stringify(card.v === undefined ? { ...card, b: undefined } : card),
+  );
+};
 
 const isSameContent = (a: SharedCard, b: SharedCard) =>
   versionOf({ ...a, b: undefined }) === versionOf({ ...b, b: undefined });
@@ -339,9 +346,8 @@ const nameVersions = (versions: SharedCard[]) => {
     .filter(({ o }, index) => {
       const isFirst = o.some(({ i }) => !covered.has(i));
       o.forEach(({ i }) => covered.add(i));
-      return isFirst || index < NAMED_VERSIONS / 2;
+      return isFirst || index < NAMED_VERSIONS;
     })
-    .slice(0, NAMED_VERSIONS)
     .map(versionOf);
 };
 
@@ -366,6 +372,7 @@ export const toSharedCards = (
   );
   return cards.map(({ card, picked }) => {
     const shared: SharedCard = {
+      v: 2,
       i: shortenId(card.id),
       n: card.name,
       y: card.year,

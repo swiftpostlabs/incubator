@@ -3,6 +3,7 @@ import {
   SharedCardSchema,
   addVersion,
   sharedCardId,
+  versionOf,
 } from '../services/shareLink.ts';
 import type { KnownVersions, SharedCard } from '../services/shareLink.ts';
 
@@ -39,24 +40,51 @@ const writeShareVersions = (versions: KnownVersions) => {
 };
 
 /**
+ * Puts back the versions of before, and keeps what was added since the change
+ * being undone, such as a link copied meanwhile.
+ */
+const restore = (before: KnownVersions, changed: KnownVersions) => {
+  const now = readShareVersions();
+  const ids = new Set([...Object.keys(before), ...Object.keys(now)]);
+  writeShareVersions(
+    Object.fromEntries(
+      [...ids].map((id) => {
+        const stamps = new Set((changed[id] ?? []).map(versionOf));
+        const added = (now[id] ?? []).filter(
+          (version) => !stamps.has(versionOf(version)),
+        );
+        return [id, [...added, ...(before[id] ?? [])]];
+      }),
+    ),
+  );
+};
+
+/**
  * Remembers cards passed on or taken in. Returns what forgets them again, for
  * Undo: data that never took them in did not start from them, and a merge
  * would take every difference for a change made here.
  */
 export const saveShareVersions = (cards: SharedCard[]) => {
   const before = readShareVersions();
-  const versions = { ...before };
+  const changed = { ...before };
   for (const card of cards) {
     const id = sharedCardId(card);
-    versions[id] = addVersion(versions[id] ?? [], card);
+    changed[id] = addVersion(changed[id] ?? [], card);
   }
-  writeShareVersions(versions);
+  writeShareVersions(changed);
   return () => {
-    writeShareVersions(before);
+    restore(before, changed);
   };
 };
 
-/** Forgets every version, when other data takes the place of this one. */
+/**
+ * Forgets every version, when other data takes the place of this one. Returns
+ * what remembers them again, for Undo.
+ */
 export const clearShareVersions = () => {
+  const before = readShareVersions();
   writeShareVersions({});
+  return () => {
+    restore(before, {});
+  };
 };

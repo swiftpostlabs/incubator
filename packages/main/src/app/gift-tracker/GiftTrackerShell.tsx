@@ -242,10 +242,13 @@ const GiftTrackerShell: React.FC<Props> = ({
         { confirmLabel: t('data.restore'), isDanger: true },
       )
     ) {
-      runUndoable(t('data.restored'), () => {
-        replaceStored(restored);
-        clearShareVersions();
-      });
+      runUndoable(
+        t('data.restored'),
+        () => {
+          replaceStored(restored);
+        },
+        clearShareVersions(),
+      );
     }
   };
 
@@ -267,11 +270,14 @@ const GiftTrackerShell: React.FC<Props> = ({
     ) {
       drive.acceptDeletion();
       discardUnreadable();
-      runUndoable(t('data.wiped'), () => {
-        replaceStored(freshData);
-        clearShareVersions();
-        setSelectedYear(currentYear);
-      });
+      runUndoable(
+        t('data.wiped'),
+        () => {
+          replaceStored(freshData);
+          setSelectedYear(currentYear);
+        },
+        clearShareVersions(),
+      );
     }
   };
 
