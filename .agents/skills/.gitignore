@@ -4,6 +4,7 @@
 #   https://github.com/swiftpostlabs/agentic-tools
 # Ignores skill symlinks synced into this directory.
 ref-sp-agents-adversarial-review
+ref-sp-agents-clear-writing
 ref-sp-agents-cross-session-communication
 ref-sp-agents-hooks
 ref-sp-agents-instructions-authoring
@@ -13,6 +14,7 @@ ref-sp-agents-retro
 ref-sp-agents-security
 ref-sp-agents-shareable-skills
 ref-sp-agents-skills-authoring
+ref-sp-agents-user-communication
 ref-sp-agents-verification-discipline
 ref-sp-dev-coding-patterns
 ref-sp-dev-docs-authoring
@@ -38,5 +40,7 @@ tool-sp-maintain-skills
 tool-sp-make-skill-shareable
 tool-sp-migrate-agent-repo
 tool-sp-run-adversarial-review
+tool-sp-run-retro
 tool-sp-setup-agent-repo
 tool-sp-start-agents-collaboration
+tool-sp-triage-retros
