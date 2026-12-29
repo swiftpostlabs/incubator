@@ -32,6 +32,8 @@ it has one. Then search the docs and skills for its name: some use it as an exam
   subproject needs them.
 - Never import across subprojects. If two need the same thing, promote it first.
 - Add new user-facing strings to **every** catalog in `src/i18n/translations/`.
+- Before adding an action, search the strings and menus of the subproject for one that means the same.
+  Replace or rename it in the same change: two alike send people to the wrong one.
 - Logic that has no React or Next dependency and could serve more than one subproject belongs in
   its own package (as `@swiftpost/genetic-solver` does), not here.
 - In a new subproject, give each view its own route, with the shared state in a layout.

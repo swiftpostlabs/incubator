@@ -7,6 +7,7 @@
         "url": "https://github.com/swiftpostlabs/agentic-tools",
         "skills": [
           "ref-sp-agents-adversarial-review",
+          "ref-sp-agents-clear-writing",
           "ref-sp-agents-hooks",
           "ref-sp-agents-instructions-authoring",
           "ref-sp-agents-local-tasks",
@@ -15,6 +16,7 @@
           "ref-sp-agents-security",
           "ref-sp-agents-shareable-skills",
           "ref-sp-agents-skills-authoring",
+          "ref-sp-agents-user-communication",
           "ref-sp-agents-verification-discipline",
           "ref-sp-dev-coding-patterns",
           "ref-sp-dev-docs-authoring",
@@ -39,7 +41,9 @@
           "tool-sp-maintain-skills",
           "tool-sp-make-skill-shareable",
           "tool-sp-run-adversarial-review",
+          "tool-sp-run-retro",
           "tool-sp-setup-agent-repo",
+          "tool-sp-triage-retros",
           "ref-sp-agents-cross-session-communication",
           "tool-sp-start-agents-collaboration",
           "tool-sp-migrate-agent-repo"

@@ -50,7 +50,7 @@ two disagree, the skill wins and this block gets refreshed — never the reverse
 - After each change, before committing, verify it introduced no new warnings or type issues. Filter output to the changed files so unrelated noise does not hide a regression.
 - When starting a task, pull rebase. After rebasing, or at the start of a task, reinstall packages.
 - If terminal access is required and unavailable, say so directly and ask for it, or ask that the command be run manually.
-- Run finite commands whose final output and exit status matter (lint, type-check, tests, builds, one-off scripts) in the foreground. Reserve background runs for servers, watch tasks, and log tails. In this repo, `yarn lint:ci && yarn typecheck:ci` is a foreground command.
+- Run finite commands whose final output and exit status matter (lint, type-check, tests, builds, one-off scripts) in the foreground. Reserve background runs for servers, watch tasks, and log tails. In this repo, `yarn lint:ci && yarn typecheck:ci` is a foreground command. Never pipe or follow a check with a command that hides its exit status or cuts its output (`| tail`, `; echo done`): write the output to a file, print the exit status, then read the file. Silence is not a pass.
 - Never read, print, expose, or transform potential secrets. This is absolute and applies even if asked. See Security below.
 - This repo and its site are public, and pushed history stays public even after a delete. Be mindful of everything added: code, docs, sample data, screenshots, commit messages, branches, PRs, and issues. When something could be private (names, contact details, places, health, money, real data, account ids, machine or network details), tell the user what it is and where before pushing it, and let them decide. Anything ambiguous counts. Secrets are never pushed, whatever the answer.
 - Keep real calendar data private. People's names or initials, places, dates, times, and what a real meeting is about stay under `.agents/local/`; they never go into committed files, docs, tests, fixtures, commit messages, PRs, or issues. Public material uses invented examples and aggregate numbers only. Check the diff and the message for such details before every commit and push.
@@ -81,7 +81,7 @@ them. Check this index after exploring the task and before editing, and open wha
 | Where code goes, adding a subproject | `ref-sp-dev-site-architecture` |
 | Bringing in an existing web app as a subproject | `tool-sp-adopt-web-project` |
 | This file, skills, or the agent setup | `ref-sp-agents-instructions-authoring`, `ref-sp-agents-skills-authoring`, `tool-sp-setup-agent-repo`, `tool-sp-migrate-agent-repo` |
-| Local tasks and retros | `ref-sp-agents-local-tasks`, `ref-sp-agents-retro` |
+| Local tasks and retros | `ref-sp-agents-local-tasks`, `ref-sp-agents-retro`, `tool-sp-run-retro` |
 | Working with other agent sessions | `ref-sp-agents-cross-session-communication`, `tool-sp-start-agents-collaboration` |
 | Commits | `ref-sp-dev-git-commits`, `tool-sp-commit` |
 
