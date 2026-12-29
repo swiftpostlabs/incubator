@@ -113,7 +113,7 @@ const ShareView: React.FC = () => {
       return;
     }
     setConflicts(null);
-    saveShareVersions(shared);
+    const forget = saveShareVersions(shared);
     if (JSON.stringify(result.data) === JSON.stringify(stored)) {
       notify(t('share.unchanged'));
     } else {
@@ -122,6 +122,7 @@ const ShareView: React.FC = () => {
         () => {
           replaceStored(result.data);
         },
+        forget,
       );
     }
     openCards();

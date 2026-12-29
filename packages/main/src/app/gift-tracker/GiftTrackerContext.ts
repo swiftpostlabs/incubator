@@ -18,8 +18,15 @@ export interface GiftTrackerState {
   showArchived: boolean;
   setShowArchived: (showArchived: boolean) => void;
   actions: GiftActions;
-  /** Runs an action, then shows a message that can undo it. */
-  runUndoable: (message: string, action: () => void) => void;
+  /**
+   * Runs an action, then shows a message that can undo it. Undo restores the
+   * data; `onUndo` takes back what the action did besides.
+   */
+  runUndoable: (
+    message: string,
+    action: () => void,
+    onUndo?: () => void,
+  ) => void;
   /** Copies of the data, and deleting it, for the settings. */
   dataActions: DataActions;
   /**

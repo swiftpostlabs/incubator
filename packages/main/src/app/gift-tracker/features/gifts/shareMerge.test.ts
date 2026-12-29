@@ -21,6 +21,7 @@ import type { KnownVersions, SharedCard } from './services/shareLink.ts';
 import { mergeSharedCards } from './services/shareMerge.ts';
 import { IdeaSchema } from './types.ts';
 import type { Idea, Recipient, StoredGiftData } from './types.ts';
+import { applyIdeaChanges } from './utils/gifts.ts';
 
 const CARD = '1b4e28ba-2fa1-11d2-883f-0016d3cca427';
 const LAST_YEAR = '7d444840-9dc0-41d1-b245-5ffdce74fad2';
@@ -474,5 +475,113 @@ describe('a link that comes back', () => {
     theirs.receive(mine.send({ ideaIds: [SCARF], variantIds: [] }));
     assert.equal(optionOf(theirs.data, SCARF)?.notes, 'Softest');
     assert.deepEqual(titles(theirs), ['Grey', 'Navy']);
+  });
+
+  test('Undo forgets the link: answering then deletes and reverts nothing', () => {
+    const { mine, theirs } = pair();
+    mine.edit((ideas) => [
+      ...change(BOOK, { price: 20 })(ideas),
+      IdeaSchema.parse({ id: 'mug', title: 'Mug' }),
+    ]);
+    const { data, versions } = theirs;
+    const second = mine.send();
+    theirs.receive(second);
+    Object.assign(theirs, { data, versions });
+    mine.receive(theirs.send());
+    assert.equal(optionOf(mine.data, BOOK)?.price, 20);
+    assert.equal(optionOf(mine.data, 'mug')?.title, 'Mug');
+    theirs.receive(second);
+    assert.equal(optionOf(theirs.data, 'mug')?.title, 'Mug');
+  });
+
+  test('a link opened again changes nothing back', () => {
+    const { mine, theirs } = pair();
+    const again = mine.send();
+    theirs.edit((ideas) =>
+      change(SCARF, { notes: 'Mine' })(ideas.filter(({ id }) => id !== BOOK)),
+    );
+    theirs.receive(again);
+    assert.equal(optionOf(theirs.data, BOOK), undefined);
+    assert.equal(optionOf(theirs.data, SCARF)?.notes, 'Mine');
+  });
+
+  test('an older link opened late changes nothing back', () => {
+    const { mine, theirs } = pair();
+    mine.edit((ideas) => [
+      ...change(BOOK, { price: 15 })(ideas),
+      IdeaSchema.parse({ id: 'mug', title: 'Mug' }),
+    ]);
+    const older = mine.send();
+    mine.edit((ideas) =>
+      change(BOOK, { price: 12 })(ideas.filter(({ id }) => id !== 'mug')),
+    );
+    const newer = mine.send();
+    theirs.receive(newer);
+    theirs.receive(older);
+    assert.equal(optionOf(theirs.data, BOOK)?.price, 12);
+    assert.equal(optionOf(theirs.data, 'mug'), undefined);
+  });
+
+  test('a change back to an earlier value still arrives', () => {
+    const { mine, theirs } = pair();
+    for (const price of [15, 12]) {
+      mine.edit(change(BOOK, { price }));
+      theirs.receive(mine.send());
+      assert.equal(optionOf(theirs.data, BOOK)?.price, price);
+    }
+  });
+
+  test('another variant chosen or renamed there keeps its own record here', () => {
+    const { mine, theirs } = pair();
+    const noted = { boughtDate: '2026-12-20', appreciation: 9 };
+    mine.edit((ideas) =>
+      ideas.map((idea) => ({
+        ...idea,
+        variants: idea.variants.map((variant) =>
+          variant.id === 'navy' ? { ...variant, ...noted } : variant,
+        ),
+      })),
+    );
+    theirs.receive(mine.send());
+    const navyOf = (data: StoredGiftData) =>
+      optionOf(data, SCARF)?.variants.find(({ title }) =>
+        title.startsWith('Navy'),
+      );
+    theirs.edit((ideas) =>
+      ideas.map((idea) => ({
+        ...idea,
+        variants: idea.variants.map((variant) =>
+          variant.title === 'Navy' ?
+            { ...variant, title: 'Navy blue' }
+          : variant,
+        ),
+      })),
+    );
+    mine.receive(theirs.send());
+    assert.equal(navyOf(mine.data)?.title, 'Navy blue');
+    assert.equal(navyOf(mine.data)?.boughtDate, '2026-12-20');
+
+    theirs.edit((ideas) =>
+      ideas.map((idea) =>
+        idea.id === SCARF ?
+          applyIdeaChanges(idea, { chosenVariant: navyOf(theirs.data)?.id })
+        : idea,
+      ),
+    );
+    mine.receive(theirs.send());
+    assert.equal(optionOf(mine.data, SCARF)?.chosenVariant, 'navy');
+    assert.equal(navyOf(mine.data)?.boughtDate, '2026-12-20');
+    assert.equal(navyOf(mine.data)?.appreciation, 9);
+    const grey = optionOf(mine.data, SCARF)?.variants[0];
+    assert.equal(grey?.boughtDate, '2026-11-02');
+  });
+
+  test('a gift sent alone and deleted there goes here too', () => {
+    const { mine, theirs } = pair({ ideaIds: [BOOK] });
+    theirs.receive(mine.send({ ideaIds: [SCARF] }));
+    theirs.edit((ideas) => ideas.filter(({ id }) => id !== BOOK));
+    mine.receive(theirs.send());
+    assert.equal(optionOf(mine.data, BOOK), undefined);
+    assert.equal(optionOf(mine.data, SCARF)?.title, 'Wool scarf');
   });
 });

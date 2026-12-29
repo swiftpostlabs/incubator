@@ -23,8 +23,10 @@ import { newItemId, resolveGiftData, storeGiftData } from './pool.ts';
 import {
   expandId,
   getPickable,
+  nameOfId,
   sharedCardId,
   stampOf,
+  toLinkedId,
   versionOf,
 } from './shareLink.ts';
 import type { KnownVersions, SharedCard, SharedOption } from './shareLink.ts';
@@ -51,7 +53,7 @@ const matchByName = <TEntry extends { id: string }>(
     }
     seen.push(name);
     const count = seen.filter((other) => other === name).length;
-    return { id: `s~${stampOf(JSON.stringify([seed, name, count]))}` };
+    return { id: toLinkedId(stampOf(JSON.stringify([seed, name, count]))) };
   };
 };
 
@@ -84,6 +86,26 @@ const pickKeys = (idea: Idea, keys: readonly (keyof Idea)[]) =>
 /** Whether personal details are the link's, this side's, or blank. */
 type Personal = 'link' | 'mine' | 'blank';
 
+/** An option's or a variant's personal fields, from where they are taken. */
+const getPersonal = (
+  shared: Pick<SharedOption, 'bd' | 'gd' | 'as'>,
+  own: Variant | undefined,
+  personal: Personal,
+) =>
+  personal === 'link' ?
+    {
+      boughtDate: shared.bd ?? '',
+      deliveryDate: shared.gd ?? '',
+      assignees: shared.as ?? null,
+    }
+  : personal === 'mine' && own ?
+    {
+      boughtDate: own.boughtDate,
+      deliveryDate: own.deliveryDate,
+      assignees: own.assignees,
+    }
+  : { boughtDate: '', deliveryDate: '', assignees: null };
+
 /** Where an option's names are looked up on this side. */
 interface Names {
   /** The option itself, when its card is here with it. */
@@ -95,30 +117,59 @@ interface Names {
 }
 
 /**
- * Variants by name, keeping this side's ids and per-card fields; a new one
- * starts like the option, as on a card.
+ * Variants by the name of their id, or by title in a link that lacks it,
+ * keeping this side's ids. What the link does not say about a variant is
+ * this side's; a new one then starts like the option, as on a card.
  */
-const toVariants = (option: SharedOption, idea: Idea, names: Names) => {
-  const known = names.before ?? names.sameItem;
-  const match = matchByName(
-    known?.variants ?? [],
+const toVariants = (
+  option: SharedOption,
+  idea: Idea,
+  names: Names,
+  personal: Personal,
+) => {
+  const known = (names.before ?? names.sameItem)?.variants ?? [];
+  const shared = option.v ?? [];
+  const byId = shared.map(({ i }) =>
+    known.find(({ id }) => i !== undefined && nameOfId(id) === i),
+  );
+  const matchTitle = matchByName(
+    known.filter((entry) => !byId.includes(entry)),
     ({ title }) => title,
     `${names.seed}|variant`,
   );
-  return (option.v ?? []).map((variant): Variant => {
-    const { id, entry } = match(variant.t);
-    return VariantSchema.parse({
+  return shared.map((variant, index): Variant => {
+    const matched = byId[index];
+    const { id, entry } =
+      matched ? { id: matched.id, entry: matched } : matchTitle(variant.t);
+    // What another card noted about its variant is not this card's.
+    const own = names.before && entry;
+    const deliveries = toDeliveries(variant.d, entry?.deliveries ?? [], id);
+    const parsed = VariantSchema.parse({
       ...pickKeys(idea, describingFieldKeys),
-      // What another card noted about its variant is not this card's.
-      ...(names.before && entry),
-      id,
+      ...own,
+      id: entry || variant.i === undefined ? id : toLinkedId(variant.i),
       title: variant.t,
       price: variant.$ ?? 0,
       category: variant.c ?? 'NONE',
       notes: variant.m ?? '',
       links: toLinks(variant.l, entry?.links ?? [], id),
-      deliveries: toDeliveries(variant.d, entry?.deliveries ?? [], id),
+      deliveries,
     });
+    if (option.vf !== 1) {
+      return parsed;
+    }
+    const pickable = getPickable(idea.deliveries, parsed);
+    return {
+      ...parsed,
+      qty: variant.q ?? 1,
+      likelihood: variant.k ?? 5,
+      isResearched: variant.r === 1,
+      appreciation: variant.a ?? 0,
+      rejectionReason: variant.x ?? '',
+      deliveryId: pickable[variant.e ?? -1]?.id ?? '',
+      deliveryCost: variant.f ?? 0,
+      ...getPersonal(variant, own, personal),
+    };
   });
 };
 
@@ -162,13 +213,13 @@ const getNaming = (data: GiftData, cards: SharedCard[]) => {
 /**
  * The link's cards as this side shows them, with the themes they name added.
  * Where this side has the card, entries of the same names keep their ids, and
- * what the link left out as personal stays as it is here. `getPersonal` can
+ * what the link left out as personal stays as it is here. `getSource` can
  * say otherwise, for an option, or for the card when it gets none.
  */
 export const fromSharedCards = (
   data: GiftData,
   cards: SharedCard[],
-  getPersonal: (shared: SharedCard, optionId?: string) => Personal = ({ x }) =>
+  getSource: (shared: SharedCard, optionId?: string) => Personal = ({ x }) =>
     x === 1 ? 'link' : 'mine',
 ): { data: GiftData; cards: Recipient[] } => {
   let next = data;
@@ -176,7 +227,7 @@ export const fromSharedCards = (
     if (name === undefined) {
       return '';
     }
-    const added = addTheme(next, name, `s~${stampOf(themeKey(name))}`);
+    const added = addTheme(next, name, toLinkedId(stampOf(themeKey(name))));
     next = added.data;
     return added.themeId;
   };
@@ -206,21 +257,11 @@ export const fromSharedCards = (
       deliveryCost: option.f ?? 0,
       appreciation: option.a ?? 0,
       rejectionReason: option.x ?? '',
-      ...(personal === 'link' ?
-        {
-          personNotes: option.pn ?? '',
-          boughtDate: option.bd ?? '',
-          deliveryDate: option.gd ?? '',
-          assignees: option.as ?? null,
-        }
-      : {
-          personNotes: own?.personNotes ?? '',
-          boughtDate: own?.boughtDate ?? '',
-          deliveryDate: own?.deliveryDate ?? '',
-          assignees: own?.assignees ?? null,
-        }),
+      personNotes:
+        personal === 'link' ? (option.pn ?? '') : (own?.personNotes ?? ''),
+      ...getPersonal(option, own, personal),
     });
-    const variants = toVariants(option, idea, names);
+    const variants = toVariants(option, idea, names, personal);
     const chosen = option.w === undefined ? undefined : variants[option.w];
     const delivery =
       option.e === undefined ?
@@ -230,6 +271,15 @@ export const fromSharedCards = (
       ...idea,
       deliveryId: delivery?.id ?? '',
       chosenVariant: chosen?.id ?? '',
+      // Another variant chosen there: the dates here of the one before are
+      // not its own.
+      ...(personal === 'mine' &&
+        chosen &&
+        getPersonal(
+          option,
+          before?.variants.find(({ id: known }) => known === chosen.id),
+          personal,
+        )),
     };
     return {
       ...shown,
@@ -246,7 +296,7 @@ export const fromSharedCards = (
   const shown = cards.map((shared): Recipient => {
     const id = sharedCardId(shared);
     const known = data.recipients.find((card) => card.id === id);
-    const personal = getPersonal(shared);
+    const personal = getSource(shared);
     const own = personal === 'mine' ? known : undefined;
     return {
       id,
@@ -254,7 +304,7 @@ export const fromSharedCards = (
       members: shared.p.length > 0 ? shared.p : [shared.n],
       year: shared.y,
       ideas: shared.o.map((option) =>
-        toIdea(option, getPersonal(shared, option.i)),
+        toIdea(option, getSource(shared, option.i)),
       ),
       isArchived: known?.isArchived ?? false,
       isResearched: shared.r === 1,
@@ -307,33 +357,76 @@ interface Agreed {
   personal: Set<string>;
 }
 
+/** An option without the variants another copy of it left out. */
+const limitVariants = (option: SharedOption, to: SharedOption) => {
+  if (to.u !== 1 || option.v === undefined) {
+    return option;
+  }
+  const chosen = option.v[option.w ?? -1];
+  const variants = option.v.filter(({ i }) =>
+    to.v?.some((variant) => variant.i === i),
+  );
+  const index = variants.indexOf(chosen);
+  return { ...option, v: variants, w: index < 0 ? undefined : index };
+};
+
 /**
  * The copy both sides started from: of each option, the newest version both
  * know that holds it. Gifts may have been sent one by one, so no single
  * version need hold them all. A whole card ends the search: an option it
  * lacks was gone by then.
+ *
+ * A link opened again, or after a newer one, is itself a copy this side
+ * started from. It then changes nothing: what differs was changed since.
  */
 const findAgreed = (shared: SharedCard, known: SharedCard[]): Agreed | null => {
-  const versions = (shared.b ?? []).flatMap(
-    (stamp) => known.find((version) => versionOf(version) === stamp) ?? [],
+  const stamp = versionOf(shared);
+  const later = known.filter(
+    (version) =>
+      versionOf(version) === stamp || (version.b ?? []).includes(stamp),
   );
-  if (versions.length === 0) {
+  const versions = (shared.b ?? []).flatMap(
+    (name) => known.find((version) => versionOf(version) === name) ?? [],
+  );
+  const newest = later.length > 0 ? shared : versions[0];
+  if (newest === undefined) {
     return null;
   }
-  const whole = versions.findIndex(({ z }) => z !== 1);
   const options = new Map<string, SharedOption>();
   const personal = new Set<string>();
-  for (const { o, x } of whole < 0 ? versions : versions.slice(0, whole + 1)) {
-    for (const option of o) {
-      if (!options.has(option.i)) {
-        options.set(option.i, option);
-        if (x === 1) {
-          personal.add(option.i);
-        }
+  const add = (option: SharedOption, { x }: SharedCard) => {
+    if (!options.has(option.i)) {
+      options.set(option.i, option);
+      if (x === 1) {
+        personal.add(option.i);
+      }
+    }
+  };
+  for (const option of shared.o) {
+    const taken = later.flatMap(
+      ({ o }) => o.find(({ i }) => i === option.i) ?? [],
+    );
+    const whole = taken.find(({ u }) => u !== 1) ?? taken[0];
+    if (whole) {
+      add(limitVariants(option, whole), shared);
+    } else if (later.some(({ z }) => z !== 1)) {
+      // Gone from a later whole card: this link does not bring it back.
+      add(option, shared);
+    }
+  }
+  const isInLink = ({ i }: SharedOption) => shared.o.some((o) => o.i === i);
+  const isLater = ({ i }: SharedOption) =>
+    later.some(({ o, z }) => z !== 1 || o.some((option) => option.i === i));
+  const end = versions.findIndex(({ z }) => z !== 1);
+  for (const version of end < 0 ? versions : versions.slice(0, end + 1)) {
+    for (const option of version.o) {
+      // Back after this link was made, so the link does not delete it.
+      if (isInLink(option) || !isLater(option)) {
+        add(option, version);
       }
     }
   }
-  return { card: { ...versions[0], o: [...options.values()] }, personal };
+  return { card: { ...newest, o: [...options.values()] }, personal };
 };
 
 export type SharedMerge =

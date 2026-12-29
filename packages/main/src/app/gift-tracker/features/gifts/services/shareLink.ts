@@ -16,7 +16,7 @@ const SHARE_PREFIX = 'c2=';
 const SINGLE_CARD_PREFIX = 'c1=';
 
 /** How many versions a link names of each card. */
-const NAMED_VERSIONS = 6;
+const NAMED_VERSIONS = 8;
 /** How many versions a device keeps of each option, however it was sent. */
 const KEPT_VERSIONS = 4;
 
@@ -29,6 +29,20 @@ const SharedVariantSchema = z.object({
   m: z.string().optional(),
   l: z.array(z.string()).optional(),
   d: SharedDeliveriesSchema.optional(),
+  /** Tells the variant apart when its name changes. */
+  i: z.string().optional(),
+  // What the card notes about it, as on an option, unless it is the chosen
+  // one: that one has the option's.
+  q: z.number().optional(),
+  k: z.number().optional(),
+  r: z.literal(1).optional(),
+  a: z.number().optional(),
+  x: z.enum(rejectionReasonKeys).optional(),
+  e: z.number().int().optional(),
+  f: z.number().optional(),
+  bd: z.string().optional(),
+  gd: z.string().optional(),
+  as: z.array(z.string()).optional(),
 });
 
 const SharedOptionSchema = z.object({
@@ -46,6 +60,8 @@ const SharedOptionSchema = z.object({
   m: z.string().optional(),
   l: z.array(z.string()).optional(),
   v: z.array(SharedVariantSchema).optional(),
+  /** 1 when the variants tell what the card notes about each. */
+  vf: z.literal(1).optional(),
   /** 1 when variants were left out, so a missing one was not deleted. */
   u: z.literal(1).optional(),
   /** The chosen variant's place in `v`. */
@@ -171,11 +187,21 @@ export const stampOf = (text: string) => {
 };
 
 /**
- * Names a version by its content, in the schema's key order, so both sides
- * give a card the same stamp.
+ * Names a version by its content and the versions before it, in the schema's
+ * key order, so both sides give a card the same stamp. With the ones before,
+ * a card changed back to how it was is still a new version.
  */
 export const versionOf = (shared: SharedCard) =>
-  stampOf(JSON.stringify({ ...SharedCardSchema.parse(shared), b: undefined }));
+  stampOf(JSON.stringify(SharedCardSchema.parse(shared)));
+
+const isSameContent = (a: SharedCard, b: SharedCard) =>
+  versionOf({ ...a, b: undefined }) === versionOf({ ...b, b: undefined });
+
+/** Names a variant in a link: the id read from one names the same again. */
+const LINKED_ID = 's~';
+export const toLinkedId = (name: string) => LINKED_ID + name;
+export const nameOfId = (id: string) =>
+  id.startsWith(LINKED_ID) ? id.slice(LINKED_ID.length) : stampOf(id);
 
 /**
  * Puts a version first in a card's list, newest first. Older ones go once
@@ -183,19 +209,17 @@ export const versionOf = (shared: SharedCard) =>
  * push out the only version of another.
  */
 export const addVersion = (known: SharedCard[], added: SharedCard) => {
-  const { b: _named, ...version } = added;
-  const stamp = versionOf(version);
+  const stamp = versionOf(added);
   const counts = new Map<string, number>();
-  return [
-    version,
-    ...known.filter((other) => versionOf(other) !== stamp),
-  ].filter(({ o }, index) => {
-    const isNeeded = o.some(({ i }) => (counts.get(i) ?? 0) < KEPT_VERSIONS);
-    for (const { i } of o) {
-      counts.set(i, (counts.get(i) ?? 0) + 1);
-    }
-    return isNeeded || index < KEPT_VERSIONS;
-  });
+  return [added, ...known.filter((other) => versionOf(other) !== stamp)].filter(
+    ({ o }, index) => {
+      const isNeeded = o.some(({ i }) => (counts.get(i) ?? 0) < KEPT_VERSIONS);
+      for (const { i } of o) {
+        counts.set(i, (counts.get(i) ?? 0) + 1);
+      }
+      return isNeeded || index < KEPT_VERSIONS;
+    },
+  );
 };
 
 /** Leaves a value out when it is the default, so the link stays short. */
@@ -219,6 +243,25 @@ export const getPickable = (own: Delivery[], chosen: Variant | undefined) => [
   ...own,
   ...(chosen?.deliveries ?? []),
 ];
+
+/** What a card notes about an option, or about one of its variants. */
+const toNoted = (noted: Variant, pickable: Delivery[], isPersonal: boolean) => {
+  const deliveryIndex = pickable.findIndex(({ id }) => id === noted.deliveryId);
+  return {
+    q: unless(noted.qty, 1),
+    k: unless(noted.likelihood, 5),
+    r: noted.isResearched ? (1 as const) : undefined,
+    a: unless(noted.appreciation, 0),
+    x: unless(noted.rejectionReason, ''),
+    e: deliveryIndex < 0 ? undefined : deliveryIndex,
+    f: unless(noted.deliveryCost, 0),
+    ...(isPersonal && {
+      bd: unless(noted.boughtDate, ''),
+      gd: unless(noted.deliveryDate, ''),
+      as: noted.assignees ?? undefined,
+    }),
+  };
+};
 
 const toSharedOption = (
   idea: Idea,
@@ -250,16 +293,20 @@ const toSharedOption = (
     m: unless(idea.notes, ''),
     l: urls(idea.links),
     v: unless(
-      variants.map((variant) => ({
+      variants.map((variant, index) => ({
+        i: nameOfId(variant.id),
         t: variant.title,
         $: unless(variant.price, 0),
         c: unless(variant.category, 'NONE'),
         m: unless(variant.notes, ''),
         l: urls(variant.links),
         d: pairs(variant.deliveries),
+        ...(index !== chosenIndex &&
+          toNoted(variant, getPickable(idea.deliveries, variant), isPersonal)),
       })),
       [],
     ),
+    vf: variants.length > 0 ? 1 : undefined,
     u: variants.length < idea.variants.length ? 1 : undefined,
     w: chosenIndex < 0 ? undefined : chosenIndex,
     d: pairs(idea.deliveries),
@@ -275,6 +322,27 @@ const toSharedOption = (
       as: idea.assignees ?? undefined,
     }),
   };
+};
+
+/** The versions that say something about what a card carries. */
+const getRelevant = (shared: SharedCard, versions: SharedCard[]) =>
+  versions.filter(
+    ({ o }) =>
+      // A whole card also says which options are gone.
+      shared.z !== 1 || o.some(({ i }) => shared.o.some((own) => own.i === i)),
+  );
+
+/** The newest versions, and the newest that holds each option. */
+const nameVersions = (versions: SharedCard[]) => {
+  const covered = new Set<string>();
+  return versions
+    .filter(({ o }, index) => {
+      const isFirst = o.some(({ i }) => !covered.has(i));
+      o.forEach(({ i }) => covered.add(i));
+      return isFirst || index < NAMED_VERSIONS / 2;
+    })
+    .slice(0, NAMED_VERSIONS)
+    .map(versionOf);
 };
 
 /**
@@ -317,20 +385,19 @@ export const toSharedCards = (
         ),
       ),
       z: picked.length < card.ideas.length ? 1 : undefined,
-      b: unless(
-        (versions[card.id] ?? [])
-          .filter((version) =>
-            version.o.some(({ i }) =>
-              picked.some(({ id }) => shortenId(id) === i),
-            ),
-          )
-          .slice(0, NAMED_VERSIONS)
-          .map(versionOf),
-        [],
-      ),
+    };
+    const known = getRelevant(shared, versions[card.id] ?? []);
+    const [latest] = known;
+    // The same again is the same version, not one after it.
+    if (latest && isSameContent(latest, shared)) {
+      return latest;
+    }
+    const named: SharedCard = {
+      ...shared,
+      b: unless(nameVersions(known), []),
     };
     // Drops the undefined ones, as the link does.
-    return JSON.parse(JSON.stringify(shared)) as SharedCard;
+    return JSON.parse(JSON.stringify(named)) as SharedCard;
   });
 };
 

@@ -426,7 +426,7 @@
       "haveIt": "Hai già una scheda per questi regali. Aggiornare aggiunge le novità, prende le modifiche dal link e chiede di ciò che è cambiato sia qui sia lì.",
       "update": "Aggiorna i miei",
       "updated": "Regali di {name} aggiornati dal link.",
-      "unchanged": "Hai già tutto ciò che c’è in questo link.",
+      "unchanged": "Niente di nuovo in questo link: l’hai già aggiunto. Ciò che hai cambiato o tolto dopo resta com’è.",
       "keepLink": "Il link",
       "allLink": "Tutto dal link",
       "conflictIntro": "{count, plural, one {# cosa è stata cambiata} other {# cose sono state cambiate}} in modo diverso qui e nel link. Tutto il resto è unito per te.",

@@ -30,15 +30,33 @@ export const readShareVersions = (): KnownVersions => {
   }
 };
 
-export const saveShareVersions = (cards: SharedCard[]) => {
-  const versions = readShareVersions();
-  for (const card of cards) {
-    const id = sharedCardId(card);
-    versions[id] = addVersion(versions[id] ?? [], card);
-  }
+const writeShareVersions = (versions: KnownVersions) => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(versions));
   } catch {
     // Full or blocked storage: a later merge asks about more, nothing breaks.
   }
+};
+
+/**
+ * Remembers cards passed on or taken in. Returns what forgets them again, for
+ * Undo: data that never took them in did not start from them, and a merge
+ * would take every difference for a change made here.
+ */
+export const saveShareVersions = (cards: SharedCard[]) => {
+  const before = readShareVersions();
+  const versions = { ...before };
+  for (const card of cards) {
+    const id = sharedCardId(card);
+    versions[id] = addVersion(versions[id] ?? [], card);
+  }
+  writeShareVersions(versions);
+  return () => {
+    writeShareVersions(before);
+  };
+};
+
+/** Forgets every version, when other data takes the place of this one. */
+export const clearShareVersions = () => {
+  writeShareVersions({});
 };
